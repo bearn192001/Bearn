@@ -83,7 +83,7 @@ Deno.serve(async (req) => {
   let lookupError = null;
   for (const column of ["provider_merchant_reference", "provider_reference"]) {
     const result = await db.from("auto_link_orders")
-      .select("id,status,gross_amount,provider")
+      .select("id,status,gross_amount,provider,provider_payload")
       .eq("provider", "CASHI")
       .eq("gross_amount", 3500)
       .eq(column, orderId)
@@ -104,6 +104,19 @@ Deno.serve(async (req) => {
 
   if (order.status === "paid") {
     return json({ ok: true, alreadyPaid: true, paymentId: order.id });
+  }
+
+  // Validate the settled amount when Cashi supplies it. The create-order
+  // response is retained as a fallback because webhook docs may omit amount.
+  const rawPaidAmount = [data.amount, data.paid_amount, data.total_amount, payload?.amount,
+    order.provider_payload?.amount, order.provider_payload?.data?.amount]
+    .find(value => value !== undefined && value !== null && String(value).trim() !== "");
+  const expectedAmount = Number(order.gross_amount);
+  const paidAmount = Number(rawPaidAmount);
+  const maxAllowed = expectedAmount + Math.ceil(expectedAmount * 0.03) + 100;
+  if (!Number.isSafeInteger(paidAmount) || paidAmount < expectedAmount || paidAmount > maxAllowed) {
+    console.warn("Cashi webhook amount mismatch", { orderId, expectedAmount, paidAmount: Number.isFinite(paidAmount) ? paidAmount : null });
+    return json({ ok: false, message: "Nominal transaksi Cashi tidak cocok dengan tagihan." }, 400);
   }
 
   // This status update fires the existing credit_auto_link_order trigger.
