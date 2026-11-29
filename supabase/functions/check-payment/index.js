@@ -26,6 +26,18 @@ function unwrap(payload) {
 function pickAmount(...values) {
   return values.find(value => value !== undefined && value !== null && String(value).trim() !== "");
 }
+function parseMoney(value) {
+  if (typeof value === "number") return Number.isFinite(value) ? value : NaN;
+  const normalized = String(value ?? "").trim().replace(/[\sRp]/gi, "").replace(/,/g, "");
+  return normalized ? Number(normalized) : NaN;
+}
+function validCashiPaidAmount(expected, paid) {
+  // Cashi documents a 0.7% admin fee. Accept the requested amount itself,
+  // or the requested amount plus at most that fee; do not add the fee twice.
+  const feeCeiling = Math.ceil(expected * 0.007);
+  return Number.isSafeInteger(expected) && Number.isSafeInteger(paid) &&
+    paid >= expected && paid <= expected + feeCeiling;
+}
 async function checkCashiStatus(orderId, apiKey) {
   const response = await fetch(`https://cashi.id/api/check-status/${encodeURIComponent(orderId)}`, {
     method: "GET", headers: { "x-api-key": apiKey, "Accept": "application/json" },
@@ -91,11 +103,12 @@ Deno.serve(async (req) => {
 
   const expected = Number(order.gross_amount);
   const rawPaid = pickAmount(transaction?.amount, transaction?.paid_amount, transaction?.total_amount);
-  const paid = Number(rawPaid);
-  // Cashi's documented example may include a gateway fee in returned amount.
-  const maxAllowed = expected + Math.ceil(expected * 0.03) + 100;
-  if (!Number.isSafeInteger(expected) || !Number.isSafeInteger(paid) || paid < expected || paid > maxAllowed) {
-    return json({ ok: false, status: order.status, message: "Nominal transaksi Cashi tidak cocok dengan tagihan.", expectedAmount: expected, paidAmount: Number.isFinite(paid) ? paid : null }, 409);
+  const paid = parseMoney(rawPaid);
+  if (!validCashiPaidAmount(expected, paid)) {
+    return json({ ok: false, status: order.status,
+      message: "Nominal transaksi Cashi tidak cocok dengan tagihan setelah memperhitungkan biaya admin maksimal 0,7%.",
+      expectedAmount: expected, paidAmount: Number.isFinite(paid) ? paid : null,
+      maxExpectedAmount: expected + Math.ceil(expected * 0.007) }, 409);
   }
 
   const { error: updateError } = await db.from("auto_link_orders")
