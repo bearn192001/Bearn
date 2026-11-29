@@ -7,6 +7,16 @@ function safeEqual(a, b) {
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
+function parseMoney(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
+  const normalized = String(value ?? '').trim().replace(/[\sRp]/gi, '').replace(/,/g, '');
+  return normalized ? Number(normalized) : NaN;
+}
+function validCashiPaidAmount(expected, paid) {
+  const feeCeiling = Math.ceil(expected * 0.007);
+  return Number.isSafeInteger(expected) && Number.isSafeInteger(paid) &&
+    paid >= expected && paid <= expected + feeCeiling;
+}
 async function verifySignature(payload, signature, secret) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const digest = await crypto.subtle.sign('HMAC', key, payload);
@@ -44,10 +54,10 @@ export async function onRequestPost({ request, env }) {
     const orderId = String(data.order_id || '').trim();
     if (!orderId) return json({ ok: false, message: 'Missing order_id.' }, 400);
 
-    let rows = await db(env, `auto_link_orders?select=id,gross_amount,status,provider,provider_payload&provider_reference=eq.${encodeURIComponent(orderId)}&limit=1`, { method: 'GET' });
+    let rows = await db(env, `auto_link_orders?select=id,gross_amount,status,provider&provider_reference=eq.${encodeURIComponent(orderId)}&limit=1`, { method: 'GET' });
     let order = Array.isArray(rows) ? rows[0] : null;
     if (!order) {
-      rows = await db(env, `auto_link_orders?select=id,gross_amount,status,provider,provider_payload&provider_merchant_reference=eq.${encodeURIComponent(orderId)}&limit=1`, { method: 'GET' });
+      rows = await db(env, `auto_link_orders?select=id,gross_amount,status,provider&provider_merchant_reference=eq.${encodeURIComponent(orderId)}&limit=1`, { method: 'GET' });
       order = Array.isArray(rows) ? rows[0] : null;
     }
     if (!order || order.provider !== 'CASHI' || Number(order.gross_amount) !== 3500) {
@@ -55,14 +65,15 @@ export async function onRequestPost({ request, env }) {
       return json({ ok: true, ignored: true });
     }
     if (order.status !== 'paid') {
-      const rawPaidAmount = [data.amount, data.paid_amount, data.total_amount, payload?.amount,
-        order.provider_payload?.amount, order.provider_payload?.data?.amount]
+      const rawPaidAmount = [data.amount, data.paid_amount, data.total_amount, payload?.amount]
         .find(value => value !== undefined && value !== null && String(value).trim() !== '');
       const expectedAmount = Number(order.gross_amount);
-      const paidAmount = Number(rawPaidAmount);
-      const maxAllowed = expectedAmount + Math.ceil(expectedAmount * 0.03) + 100;
-      if (!Number.isSafeInteger(paidAmount) || paidAmount < expectedAmount || paidAmount > maxAllowed) {
-        return json({ ok: false, message: 'Nominal transaksi Cashi tidak cocok dengan tagihan.' }, 400);
+      const paidAmount = parseMoney(rawPaidAmount);
+      // If webhook does not carry amount, leave it pending for authenticated
+      // check-status verification instead of rejecting the webhook repeatedly.
+      if (rawPaidAmount === undefined) return json({ ok: true, pendingVerification: true });
+      if (!validCashiPaidAmount(expectedAmount, paidAmount)) {
+        return json({ ok: false, message: 'Nominal transaksi Cashi tidak cocok dengan tagihan setelah memperhitungkan biaya admin maksimal 0,7%.' }, 400);
       }
       await db(env, `auto_link_orders?id=eq.${encodeURIComponent(order.id)}&status=in.(pending,failed,expired)`, {
         method: 'PATCH', body: JSON.stringify({ status: 'paid', paid_at: new Date().toISOString() })
