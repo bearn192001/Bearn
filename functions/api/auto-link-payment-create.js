@@ -75,13 +75,17 @@ export async function onRequestPost({ request, env }) {
       throw error;
     }
 
-    const providerOrderId = String(cashiResponse.orderId || merchantOrderId);
+    const providerOrderId = String(cashiResponse.orderId || cashiResponse.order_id || '').trim();
+    if (!providerOrderId) throw new Error('Respons Cashi tidak berisi orderId.');
     const qrUrl = typeof cashiResponse.qrUrl === 'string' ? cashiResponse.qrUrl : '';
     const checkoutUrl = typeof cashiResponse.checkout_url === 'string' ? cashiResponse.checkout_url : '';
-    if (!qrUrl && !checkoutUrl) throw new Error('Cashi berhasil membuat order, tetapi respons tidak berisi qrUrl atau checkout_url.');
+    if (!qrUrl && !checkoutUrl) {
+      await db(env, `auto_link_orders?id=eq.${encodeURIComponent(order.id)}&status=eq.pending`, { method: 'PATCH', body: JSON.stringify({ status: 'failed' }) }).catch(() => {});
+      throw new Error('Cashi berhasil membuat order, tetapi respons tidak berisi qrUrl atau checkout_url.');
+    }
 
     await db(env, `auto_link_orders?id=eq.${encodeURIComponent(order.id)}`, {
-      method: 'PATCH', body: JSON.stringify({ provider_reference: providerOrderId, provider_merchant_reference: merchantOrderId })
+      method: 'PATCH', body: JSON.stringify({ provider_reference: providerOrderId, provider_merchant_reference: merchantOrderId, provider_payload: cashiResponse })
     });
 
     return json({

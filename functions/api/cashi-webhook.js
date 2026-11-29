@@ -44,10 +44,10 @@ export async function onRequestPost({ request, env }) {
     const orderId = String(data.order_id || '').trim();
     if (!orderId) return json({ ok: false, message: 'Missing order_id.' }, 400);
 
-    let rows = await db(env, `auto_link_orders?select=id,gross_amount,status,provider&provider_reference=eq.${encodeURIComponent(orderId)}&limit=1`, { method: 'GET' });
+    let rows = await db(env, `auto_link_orders?select=id,gross_amount,status,provider,provider_payload&provider_reference=eq.${encodeURIComponent(orderId)}&limit=1`, { method: 'GET' });
     let order = Array.isArray(rows) ? rows[0] : null;
     if (!order) {
-      rows = await db(env, `auto_link_orders?select=id,gross_amount,status,provider&provider_merchant_reference=eq.${encodeURIComponent(orderId)}&limit=1`, { method: 'GET' });
+      rows = await db(env, `auto_link_orders?select=id,gross_amount,status,provider,provider_payload&provider_merchant_reference=eq.${encodeURIComponent(orderId)}&limit=1`, { method: 'GET' });
       order = Array.isArray(rows) ? rows[0] : null;
     }
     if (!order || order.provider !== 'CASHI' || Number(order.gross_amount) !== 3500) {
@@ -55,7 +55,16 @@ export async function onRequestPost({ request, env }) {
       return json({ ok: true, ignored: true });
     }
     if (order.status !== 'paid') {
-      await db(env, `auto_link_orders?id=eq.${encodeURIComponent(order.id)}&status=eq.pending`, {
+      const rawPaidAmount = [data.amount, data.paid_amount, data.total_amount, payload?.amount,
+        order.provider_payload?.amount, order.provider_payload?.data?.amount]
+        .find(value => value !== undefined && value !== null && String(value).trim() !== '');
+      const expectedAmount = Number(order.gross_amount);
+      const paidAmount = Number(rawPaidAmount);
+      const maxAllowed = expectedAmount + Math.ceil(expectedAmount * 0.03) + 100;
+      if (!Number.isSafeInteger(paidAmount) || paidAmount < expectedAmount || paidAmount > maxAllowed) {
+        return json({ ok: false, message: 'Nominal transaksi Cashi tidak cocok dengan tagihan.' }, 400);
+      }
+      await db(env, `auto_link_orders?id=eq.${encodeURIComponent(order.id)}&status=in.(pending,failed,expired)`, {
         method: 'PATCH', body: JSON.stringify({ status: 'paid', paid_at: new Date().toISOString() })
       });
     }
