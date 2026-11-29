@@ -20,12 +20,15 @@ Deno.serve(async (req) => {
   const merchantOrderId="BEARNAL-"+String(order.id).replaceAll("-","").toUpperCase();
   try {
     // kode_channel tidak dikirim agar Cashi memakai QRIS Utama default merchant.
-    const response=await fetch("https://cashi.id/api/create-order",{method:"POST",headers:{"x-api-key":cashiKey,"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({amount:3500,order_id:merchantOrderId})});
-    const gateway=await response.json().catch(()=>({}));
+    const response=await fetch("https://cashi.id/api/create-order",{method:"POST",headers:{"x-api-key":cashiKey,"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({amount:3500,order_id:merchantOrderId}),signal:AbortSignal.timeout(20000)});
+    const raw=await response.text();
+    let gateway={}; try{gateway=raw?JSON.parse(raw):{};}catch{throw new Error("Respons Cashi bukan JSON yang valid.");}
     if(!response.ok||gateway?.success!==true) throw new Error(gateway?.message||gateway?.error||`Cashi menolak pembuatan pembayaran (HTTP ${response.status}).`);
-    const providerReference=String(gateway.orderId||merchantOrderId), qrUrl=typeof gateway.qrUrl==="string"?gateway.qrUrl:"", checkoutUrl=typeof gateway.checkout_url==="string"?gateway.checkout_url:"";
+    const providerReference=String(gateway.orderId||gateway.order_id||"").trim();
+    const qrUrl=typeof gateway.qrUrl==="string"?gateway.qrUrl:"", checkoutUrl=typeof gateway.checkout_url==="string"?gateway.checkout_url:"";
+    if(!providerReference) throw new Error("Respons Cashi tidak berisi orderId.");
     if(!qrUrl&&!checkoutUrl) throw new Error("Respons Cashi tidak berisi qrUrl maupun checkout_url.");
-    const {error:updateError}=await db.from("auto_link_orders").update({provider_reference:providerReference,provider_merchant_reference:merchantOrderId}).eq("id",order.id).eq("status","pending");
+    const {error:updateError}=await db.from("auto_link_orders").update({provider_reference:providerReference,provider_merchant_reference:merchantOrderId,provider_payload:gateway}).eq("id",order.id).eq("status","pending");
     if(updateError) throw new Error("Pembayaran dibuat tetapi referensi gagal disimpan: "+updateError.message);
     return json({ok:true,paymentId:order.id,orderId:providerReference,amount:3500,fee:1500,creatorNet:2000,qrUrl,checkoutUrl,expiresAt:gateway.expires_at??null},201);
   } catch(error) {
