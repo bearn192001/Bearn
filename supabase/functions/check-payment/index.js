@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
 
   const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: order, error: readError } = await db.from("auto_link_orders")
-    .select("id,status,gross_amount,provider,provider_reference,provider_merchant_reference,provider_payload")
+    .select("id,status,gross_amount,provider,provider_reference,provider_merchant_reference")
     .eq("id", paymentId).maybeSingle();
   if (readError) return json({ ok: false, message: `Gagal membaca order Supabase: ${readError.message}` }, 500);
   if (!order || order.provider !== "CASHI" || Number(order.gross_amount) !== 3500) return json({ ok: false, message: "Transaksi tidak ditemukan atau tidak valid." }, 404);
@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
   }
 
   const expected = Number(order.gross_amount);
-  const rawPaid = pickAmount(transaction?.amount, transaction?.paid_amount, transaction?.total_amount, order.provider_payload?.amount, order.provider_payload?.data?.amount);
+  const rawPaid = pickAmount(transaction?.amount, transaction?.paid_amount, transaction?.total_amount);
   const paid = Number(rawPaid);
   // Cashi's documented example may include a gateway fee in returned amount.
   const maxAllowed = expected + Math.ceil(expected * 0.03) + 100;
