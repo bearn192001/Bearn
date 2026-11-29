@@ -1,0 +1,35 @@
+// Supabase Edge Function: create-payment
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const cors = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
+const json = (body, status=200) => new Response(JSON.stringify(body), {status, headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
+Deno.serve(async (req) => {
+  if (req.method==="OPTIONS") return new Response("ok",{headers:cors});
+  if (req.method!=="POST") return json({ok:false,message:"Method tidak diizinkan."},405);
+  const url=Deno.env.get("SUPABASE_URL")||"", key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"", cashiKey=Deno.env.get("CASHI_API_KEY")||"";
+  if(!url||!key) return json({ok:false,message:"Konfigurasi Supabase belum lengkap."},503);
+  if(!cashiKey) return json({ok:false,message:"CASHI_API_KEY belum dipasang pada Supabase Secrets."},503);
+  let body; try{body=await req.json()}catch{return json({ok:false,message:"Data permintaan tidak valid."},400)}
+  const slug=String(body?.slug||"").trim();
+  if(!/^[A-Za-z0-9_-]{3,80}$/.test(slug)) return json({ok:false,message:"Auto Link tidak valid."},400);
+  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+  const {data:link,error:linkError}=await db.from("auto_links").select("id,slug,is_published,access_mode").eq("slug",slug).eq("is_published",true).maybeSingle();
+  if(linkError) return json({ok:false,message:"Gagal membaca Auto Link: "+linkError.message},500);
+  if(!link||!["paid_direct","choice"].includes(link.access_mode)) return json({ok:false,message:"Auto Link tidak tersedia untuk akses langsung berbayar."},404);
+  const {data:order,error:orderError}=await db.from("auto_link_orders").insert({auto_link_id:link.id,gross_amount:3500,platform_fee:1500,creator_net:2000,status:"pending",provider:"CASHI"}).select("id").single();
+  if(orderError||!order?.id) return json({ok:false,message:"Gagal membuat order di Supabase: "+(orderError?.message||"ID order tidak ditemukan")},500);
+  const merchantOrderId="BEARNAL-"+String(order.id).replaceAll("-","").toUpperCase();
+  try {
+    // kode_channel tidak dikirim agar Cashi memakai QRIS Utama default merchant.
+    const response=await fetch("https://cashi.id/api/create-order",{method:"POST",headers:{"x-api-key":cashiKey,"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({amount:3500,order_id:merchantOrderId})});
+    const gateway=await response.json().catch(()=>({}));
+    if(!response.ok||gateway?.success!==true) throw new Error(gateway?.message||gateway?.error||`Cashi menolak pembuatan pembayaran (HTTP ${response.status}).`);
+    const providerReference=String(gateway.orderId||merchantOrderId), qrUrl=typeof gateway.qrUrl==="string"?gateway.qrUrl:"", checkoutUrl=typeof gateway.checkout_url==="string"?gateway.checkout_url:"";
+    if(!qrUrl&&!checkoutUrl) throw new Error("Respons Cashi tidak berisi qrUrl maupun checkout_url.");
+    const {error:updateError}=await db.from("auto_link_orders").update({provider_reference:providerReference,provider_merchant_reference:merchantOrderId}).eq("id",order.id).eq("status","pending");
+    if(updateError) throw new Error("Pembayaran dibuat tetapi referensi gagal disimpan: "+updateError.message);
+    return json({ok:true,paymentId:order.id,orderId:providerReference,amount:3500,fee:1500,creatorNet:2000,qrUrl,checkoutUrl,expiresAt:gateway.expires_at??null},201);
+  } catch(error) {
+    await db.from("auto_link_orders").update({status:"failed"}).eq("id",order.id).eq("status","pending");
+    return json({ok:false,message:error instanceof Error?error.message:"Gagal membuat pembayaran Auto Link."},502);
+  }
+});
