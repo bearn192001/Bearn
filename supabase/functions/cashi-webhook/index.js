@@ -16,6 +16,16 @@ function safeEqual(a, b) {
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
+function parseMoney(value) {
+  if (typeof value === "number") return Number.isFinite(value) ? value : NaN;
+  const normalized = String(value ?? "").trim().replace(/[\sRp]/gi, "").replace(/,/g, "");
+  return normalized ? Number(normalized) : NaN;
+}
+function validCashiPaidAmount(expected, paid) {
+  const feeCeiling = Math.ceil(expected * 0.007);
+  return Number.isSafeInteger(expected) && Number.isSafeInteger(paid) &&
+    paid >= expected && paid <= expected + feeCeiling;
+}
 async function verifySignature(rawBody, signature, secret) {
   const key = await crypto.subtle.importKey(
     "raw", new TextEncoder().encode(secret),
@@ -111,11 +121,15 @@ Deno.serve(async (req) => {
   const rawPaidAmount = [data.amount, data.paid_amount, data.total_amount, payload?.amount]
     .find(value => value !== undefined && value !== null && String(value).trim() !== "");
   const expectedAmount = Number(order.gross_amount);
-  const paidAmount = Number(rawPaidAmount);
-  const maxAllowed = expectedAmount + Math.ceil(expectedAmount * 0.03) + 100;
-  if (!Number.isSafeInteger(paidAmount) || paidAmount < expectedAmount || paidAmount > maxAllowed) {
+  const paidAmount = parseMoney(rawPaidAmount);
+  // Some Cashi webhook payloads only include order_id/status. Do not credit from
+  // an amount-less webhook; acknowledge it and let check-payment verify Cashi API.
+  if (rawPaidAmount === undefined) {
+    return json({ ok: true, pendingVerification: true, reason: "amount_missing_check_status_required", orderId });
+  }
+  if (!validCashiPaidAmount(expectedAmount, paidAmount)) {
     console.warn("Cashi webhook amount mismatch", { orderId, expectedAmount, paidAmount: Number.isFinite(paidAmount) ? paidAmount : null });
-    return json({ ok: false, message: "Nominal transaksi Cashi tidak cocok dengan tagihan." }, 400);
+    return json({ ok: false, message: "Nominal transaksi Cashi tidak cocok dengan tagihan setelah memperhitungkan biaya admin maksimal 0,7%." }, 400);
   }
 
   // This status update fires the existing credit_auto_link_order trigger.
