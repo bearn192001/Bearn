@@ -28,7 +28,9 @@ Deno.serve(async (req) => {
     const qrUrl=typeof gateway.qrUrl==="string"?gateway.qrUrl:"", checkoutUrl=typeof gateway.checkout_url==="string"?gateway.checkout_url:"";
     if(!providerReference) throw new Error("Respons Cashi tidak berisi orderId.");
     if(!qrUrl&&!checkoutUrl) throw new Error("Respons Cashi tidak berisi qrUrl maupun checkout_url.");
-    const {error:updateError}=await db.from("auto_link_orders").update({provider_reference:providerReference,provider_merchant_reference:merchantOrderId,provider_payload:gateway}).eq("id",order.id).eq("status","pending");
+    // provider_payload is optional until migration 20 is applied. The essential
+    // Cashi references must still be persisted even if PostgREST schema cache is stale.
+    const {error:updateError}=await db.from("auto_link_orders").update({provider_reference:providerReference,provider_merchant_reference:merchantOrderId}).eq("id",order.id).eq("status","pending");
     if(updateError) throw new Error("Pembayaran dibuat tetapi referensi gagal disimpan: "+updateError.message);
     return json({ok:true,paymentId:order.id,orderId:providerReference,amount:3500,fee:1500,creatorNet:2000,qrUrl,checkoutUrl,expiresAt:gateway.expires_at??null},201);
   } catch(error) {
