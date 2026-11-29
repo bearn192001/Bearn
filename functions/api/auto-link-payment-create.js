@@ -58,11 +58,11 @@ export async function onRequestPost({ request, env }) {
     const merchantOrderId = `BEARNAL-${String(order.id).replace(/-/g, '').toUpperCase()}`;
     let cashiResponse;
     try {
-      // CASHI adalah kode channel QRIS Utama milik PITUCODE TECH; jangan gunakan QRIS_CUSTOM.
+      // Biarkan Cashi memilih QRIS Utama default merchant; kode_channel tidak dikirim.
       const response = await fetch(`${CASHI_URL}/api/create-order`, {
         method: 'POST',
         headers: { 'x-api-key': env.CASHI_API_KEY, 'content-type': 'application/json' },
-        body: JSON.stringify({ amount: AMOUNT, order_id: merchantOrderId, kode_channel: 'CASHI' })
+        body: JSON.stringify({ amount: AMOUNT, order_id: merchantOrderId })
       });
       cashiResponse = await response.json().catch(() => ({}));
       if (!response.ok || cashiResponse?.success !== true) {
