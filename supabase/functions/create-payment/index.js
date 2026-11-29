@@ -30,9 +30,23 @@ Deno.serve(async (req) => {
     if(!qrUrl&&!checkoutUrl) throw new Error("Respons Cashi tidak berisi qrUrl maupun checkout_url.");
     // provider_payload is optional until migration 20 is applied. The essential
     // Cashi references must still be persisted even if PostgREST schema cache is stale.
-    const {error:updateError}=await db.from("auto_link_orders").update({provider_reference:providerReference,provider_merchant_reference:merchantOrderId}).eq("id",order.id).eq("status","pending");
+    // Persist the references first; these are essential for later status checks.
+    const {error:updateError}=await db.from("auto_link_orders")
+      .update({provider_reference:providerReference,provider_merchant_reference:merchantOrderId})
+      .eq("id",order.id).eq("status","pending");
     if(updateError) throw new Error("Pembayaran dibuat tetapi referensi gagal disimpan: "+updateError.message);
-    return json({ok:true,paymentId:order.id,orderId:providerReference,amount:3500,fee:1500,creatorNet:2000,qrUrl,checkoutUrl,expiresAt:gateway.expires_at??null},201);
+
+    // Keep the full Cashi response for reconciliation when the optional column exists.
+    // A missing provider_payload column must never invalidate the saved payment reference.
+    await db.from("auto_link_orders")
+      .update({provider_payload:gateway})
+      .eq("id",order.id).eq("status","pending");
+
+    const gatewayAmount=Number(gateway.amount);
+    return json({ok:true,paymentId:order.id,orderId:providerReference,
+      amount:Number.isSafeInteger(gatewayAmount)&&gatewayAmount>0?gatewayAmount:3500,
+      requestedAmount:3500,cashiFeeRate:gateway.fee??null,platformFee:1500,creatorNet:2000,
+      qrUrl,checkoutUrl,expiresAt:gateway.expires_at??null},201);
   } catch(error) {
     await db.from("auto_link_orders").update({status:"failed"}).eq("id",order.id).eq("status","pending");
     return json({ok:false,message:error instanceof Error?error.message:"Gagal membuat pembayaran Auto Link."},502);
