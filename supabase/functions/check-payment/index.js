@@ -1,7 +1,6 @@
 // Supabase Edge Function: check-payment
-// Uses Cashi's documented GET /api/check-status/:orderId endpoint.
-// A successful signed webhook remains supported; this endpoint also reconciles
-// payments immediately when the buyer presses "Cek Pembayaran".
+// Cashi docs: GET /api/check-status/:orderId; SETTLED is accepted only for
+// a stored BEARN reference and a matching paid amount.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const cors = {
@@ -10,29 +9,35 @@ const cors = {
   "Access-Control-Allow-Methods": "POST, OPTIONS"
 };
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
-  status,
-  headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" }
+  status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" }
 });
 
-async function checkCashiStatus(orderId, apiKey) {
-  const url = `https://cashi.id/api/check-status/${encodeURIComponent(orderId)}`;
-  const response = await fetch(url, {
-    method: "GET",
-    headers: {
-      "x-api-key": apiKey,
-      "Accept": "application/json"
-    },
-    cache: "no-store"
-  });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok || payload?.success !== true) {
-    return {
-      ok: false,
-      httpStatus: response.status,
-      message: payload?.message || payload?.error || `Cashi check-status gagal (HTTP ${response.status}).`
-    };
+function unwrap(payload) {
+  let current = payload;
+  for (let i = 0; i < 4; i++) {
+    if (!current || typeof current !== "object") break;
+    if (current.data && typeof current.data === "object") current = current.data;
+    else if (current.result && typeof current.result === "object") current = current.result;
+    else if (current.transaction && typeof current.transaction === "object") current = current.transaction;
+    else break;
   }
-  return { ok: true, payload };
+  return current || {};
+}
+function pickAmount(...values) {
+  return values.find(value => value !== undefined && value !== null && String(value).trim() !== "");
+}
+async function checkCashiStatus(orderId, apiKey) {
+  const response = await fetch(`https://cashi.id/api/check-status/${encodeURIComponent(orderId)}`, {
+    method: "GET", headers: { "x-api-key": apiKey, "Accept": "application/json" },
+    cache: "no-store", signal: AbortSignal.timeout(15000)
+  });
+  const raw = await response.text();
+  let payload;
+  try { payload = raw ? JSON.parse(raw) : {}; }
+  catch { return { ok: false, message: "Respons check-status Cashi bukan JSON yang valid." }; }
+  const success = payload?.success === true || payload?.data?.success === true || payload?.result?.success === true;
+  if (!response.ok || !success) return { ok: false, message: payload?.message || payload?.error || `Cashi check-status gagal (HTTP ${response.status}).` };
+  return { ok: true, payload, transaction: unwrap(payload) };
 }
 
 Deno.serve(async (req) => {
@@ -42,115 +47,64 @@ Deno.serve(async (req) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   const cashiApiKey = Deno.env.get("CASHI_API_KEY") || "";
-  if (!supabaseUrl || !serviceKey) {
-    return json({ ok: false, message: "Konfigurasi Supabase belum lengkap." }, 503);
-  }
-  if (!cashiApiKey) {
-    return json({ ok: false, message: "CASHI_API_KEY belum dipasang pada Supabase Secrets." }, 503);
-  }
+  if (!supabaseUrl || !serviceKey) return json({ ok: false, message: "Konfigurasi Supabase belum lengkap." }, 503);
+  if (!cashiApiKey) return json({ ok: false, message: "CASHI_API_KEY belum dipasang pada Supabase Secrets." }, 503);
 
   let body;
-  try { body = await req.json(); }
-  catch { return json({ ok: false, message: "Data permintaan tidak valid." }, 400); }
-
+  try { body = await req.json(); } catch { return json({ ok: false, message: "Data permintaan tidak valid." }, 400); }
   const paymentId = String(body?.paymentId || "").trim();
-  if (!/^[0-9a-f-]{36}$/i.test(paymentId)) {
-    return json({ ok: false, message: "ID pembayaran tidak valid." }, 400);
-  }
+  if (!/^[0-9a-f-]{36}$/i.test(paymentId)) return json({ ok: false, message: "ID pembayaran tidak valid." }, 400);
 
-  const db = createClient(supabaseUrl, serviceKey, {
-    auth: { persistSession: false, autoRefreshToken: false }
-  });
-
-  const { data: order, error: readError } = await db
-    .from("auto_link_orders")
-    .select("id,status,gross_amount,provider,provider_reference,provider_merchant_reference")
-    .eq("id", paymentId)
-    .maybeSingle();
-
+  const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: order, error: readError } = await db.from("auto_link_orders")
+    .select("id,status,gross_amount,provider,provider_reference,provider_merchant_reference,provider_payload")
+    .eq("id", paymentId).maybeSingle();
   if (readError) return json({ ok: false, message: `Gagal membaca order Supabase: ${readError.message}` }, 500);
-  if (!order || order.provider !== "CASHI" || Number(order.gross_amount) !== 3500) {
-    return json({ ok: false, message: "Transaksi tidak ditemukan atau tidak valid." }, 404);
-  }
+  if (!order || order.provider !== "CASHI" || Number(order.gross_amount) !== 3500) return json({ ok: false, message: "Transaksi tidak ditemukan atau tidak valid." }, 404);
   if (order.status === "paid") return json({ ok: true, status: "paid", verifiedBy: "database" });
 
-  // Cashi's create-order response contains orderId, while the merchant also
-  // sends its own order_id. Check both because Cashi may identify either value.
-  const candidates = [...new Set([
-    String(order.provider_reference || "").trim(),
-    String(order.provider_merchant_reference || "").trim()
-  ].filter(Boolean))];
+  const candidates = [...new Set([String(order.provider_reference || "").trim(), String(order.provider_merchant_reference || "").trim()].filter(Boolean))];
+  if (!candidates.length) return json({ ok: true, status: order.status, message: "Referensi transaksi Cashi belum tersimpan pada order BEARN." });
 
-  if (!candidates.length) {
-    return json({
-      ok: true,
-      status: order.status,
-      message: "Referensi transaksi Cashi belum tersimpan pada order BEARN."
-    });
-  }
-
-  let settled = false;
-  let lastStatus = "";
-  let lastMessage = "";
-
+  let transaction = null, gatewayStatus = "", lastMessage = "";
   for (const candidate of candidates) {
     const result = await checkCashiStatus(candidate, cashiApiKey);
-    if (!result.ok) {
-      lastMessage = result.message;
-      continue;
-    }
-
-    const gateway = result.payload;
-    const returnedOrderId = String(gateway.order_id || "").trim();
-    // If Cashi returns an order_id, it must match one of the references
-    // created and stored by BEARN before we accept its SETTLED status.
-    if (returnedOrderId && !candidates.includes(returnedOrderId)) {
-      lastMessage = "Order ID dari Cashi tidak cocok dengan referensi transaksi BEARN.";
-      continue;
-    }
-
-    lastStatus = String(gateway.status || "").toUpperCase();
-    if (lastStatus === "SETTLED") {
-      settled = true;
-      break;
-    }
+    if (!result.ok) { lastMessage = result.message; continue; }
+    const returnedId = String(result.transaction.order_id ?? result.transaction.orderId ?? result.payload.order_id ?? result.payload.orderId ?? "").trim();
+    if (returnedId && !candidates.includes(returnedId)) { lastMessage = "Order ID dari Cashi tidak cocok dengan referensi transaksi BEARN."; continue; }
+    transaction = result.transaction;
+    gatewayStatus = String(transaction.status ?? result.payload.status ?? "").toUpperCase();
+    if (gatewayStatus === "SETTLED") break;
   }
 
-  if (!settled) {
-    return json({
-      ok: true,
-      status: order.status,
-      gatewayStatus: lastStatus || null,
-      message: lastMessage || "Cashi belum mengonfirmasi pembayaran sebagai SETTLED."
-    });
+  if (gatewayStatus !== "SETTLED") {
+    if (["FAILED", "EXPIRED", "CANCELLED", "CANCELED"].includes(gatewayStatus)) {
+      const localStatus = gatewayStatus === "EXPIRED" ? "expired" : "failed";
+      const { error: stateError } = await db.from("auto_link_orders").update({ status: localStatus })
+        .eq("id", order.id).eq("status", "pending");
+      if (stateError) return json({ ok: false, message: `Gagal memperbarui status transaksi: ${stateError.message}` }, 500);
+      return json({ ok: true, status: localStatus, gatewayStatus });
+    }
+    if (!gatewayStatus && lastMessage) return json({ ok: false, status: order.status, message: lastMessage }, 502);
+    return json({ ok: true, status: order.status, gatewayStatus: gatewayStatus || null, message: "Cashi belum mengonfirmasi pembayaran sebagai SETTLED." });
   }
 
-  // A verified Cashi SETTLED response is authoritative. Update atomically
-  // from eligible non-paid states; the database trigger credits the creator once.
-  const { error: updateError } = await db
-    .from("auto_link_orders")
+  const expected = Number(order.gross_amount);
+  const rawPaid = pickAmount(transaction?.amount, transaction?.paid_amount, transaction?.total_amount, order.provider_payload?.amount, order.provider_payload?.data?.amount);
+  const paid = Number(rawPaid);
+  // Cashi's documented example may include a gateway fee in returned amount.
+  const maxAllowed = expected + Math.ceil(expected * 0.03) + 100;
+  if (!Number.isSafeInteger(expected) || !Number.isSafeInteger(paid) || paid < expected || paid > maxAllowed) {
+    return json({ ok: false, status: order.status, message: "Nominal transaksi Cashi tidak cocok dengan tagihan.", expectedAmount: expected, paidAmount: Number.isFinite(paid) ? paid : null }, 409);
+  }
+
+  const { error: updateError } = await db.from("auto_link_orders")
     .update({ status: "paid", paid_at: new Date().toISOString() })
-    .eq("id", order.id)
-    .in("status", ["pending", "failed", "expired"]);
+    .eq("id", order.id).in("status", ["pending", "failed", "expired"]);
+  if (updateError) return json({ ok: false, message: `Cashi menyatakan SETTLED, tetapi Supabase gagal memperbarui order: ${updateError.message}` }, 500);
 
-  if (updateError) {
-    return json({ ok: false, message: `Cashi menyatakan SETTLED, tetapi Supabase gagal memperbarui order: ${updateError.message}` }, 500);
-  }
-
-  // Re-read to handle a concurrent webhook/manual check safely.
-  const { data: confirmed, error: confirmError } = await db
-    .from("auto_link_orders")
-    .select("status")
-    .eq("id", order.id)
-    .maybeSingle();
-
-  if (confirmError) {
-    return json({ ok: false, message: `Pembayaran terverifikasi Cashi, tetapi status database gagal dibaca: ${confirmError.message}` }, 500);
-  }
-
-  return json({
-    ok: true,
-    status: confirmed?.status || "paid",
-    verifiedBy: "cashi_check_status"
-  });
+  const { data: confirmed, error: confirmError } = await db.from("auto_link_orders")
+    .select("status").eq("id", order.id).maybeSingle();
+  if (confirmError) return json({ ok: false, message: `Status pembayaran gagal dibaca ulang: ${confirmError.message}` }, 500);
+  return json({ ok: true, status: confirmed?.status || "paid", verifiedBy: "cashi_check_status" });
 });
