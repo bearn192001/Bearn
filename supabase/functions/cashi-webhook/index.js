@@ -83,7 +83,7 @@ Deno.serve(async (req) => {
   let lookupError = null;
   for (const column of ["provider_merchant_reference", "provider_reference"]) {
     const result = await db.from("auto_link_orders")
-      .select("id,status,gross_amount,provider,provider_payload")
+      .select("id,status,gross_amount,provider")
       .eq("provider", "CASHI")
       .eq("gross_amount", 3500)
       .eq(column, orderId)
@@ -108,8 +108,7 @@ Deno.serve(async (req) => {
 
   // Validate the settled amount when Cashi supplies it. The create-order
   // response is retained as a fallback because webhook docs may omit amount.
-  const rawPaidAmount = [data.amount, data.paid_amount, data.total_amount, payload?.amount,
-    order.provider_payload?.amount, order.provider_payload?.data?.amount]
+  const rawPaidAmount = [data.amount, data.paid_amount, data.total_amount, payload?.amount]
     .find(value => value !== undefined && value !== null && String(value).trim() !== "");
   const expectedAmount = Number(order.gross_amount);
   const paidAmount = Number(rawPaidAmount);
