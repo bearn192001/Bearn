@@ -1,0 +1,11 @@
+[functions.create-payment]
+verify_jwt = false
+entrypoint = "./functions/create-payment/index.js"
+
+[functions.check-payment]
+verify_jwt = false
+entrypoint = "./functions/check-payment/index.js"
+
+[functions.cashi-webhook]
+verify_jwt = false
+entrypoint = "./functions/cashi-webhook/index.js"
