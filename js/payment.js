@@ -7,13 +7,7 @@ let activePaymentId = '';
 let statusTimer = null;
 let statusBusy = false;
 let redirecting = false;
-
-async function readJson(response) {
-  const text = await response.text();
-  if (!text) throw new Error(`Server mengirim respons kosong (HTTP ${response.status}).`);
-  try { return JSON.parse(text); }
-  catch { throw new Error(`Respons server tidak valid (HTTP ${response.status}).`); }
-}
+let activeClient = null;
 
 function showAutoPanel(panel) {
   ['prePayment', 'processingPanel', 'qrisPanel', 'paidPanel'].forEach(id => { $(id).hidden = id !== panel; });
@@ -31,15 +25,16 @@ function stopStatusPolling() {
   statusTimer = null;
 }
 
-async function createAutoPayment(slug) {
-  const response = await fetch('/api/auto-link-payment-create', {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ slug }), cache: 'no-store'
-  });
-  const result = await readJson(response);
-  if (!response.ok || !result.ok) throw new Error(result.message || 'Gagal membuat QRIS.');
-  if (!result.paymentId || !result.qrUrl) throw new Error('Cashi belum mengirim gambar QRIS. Silakan coba lagi.');
-  return result;
+async function createAutoPayment(client, slug) {
+  const { data, error } = await client.functions.invoke('create-payment', { body: { slug } });
+  if (error) {
+    let detail = error.message || 'Supabase gagal membuat pembayaran.';
+    try { const payload = await error.context?.json?.(); if (payload?.message) detail = payload.message; } catch {}
+    throw new Error(detail);
+  }
+  if (!data?.ok) throw new Error(data?.message || 'Gagal membuat QRIS.');
+  if (!data.paymentId || (!data.qrUrl && !data.checkoutUrl)) throw new Error('Cashi tidak mengirim QRIS atau tautan checkout.');
+  return data;
 }
 
 async function checkAutoPayment(manual = false) {
@@ -48,12 +43,15 @@ async function checkAutoPayment(manual = false) {
   const button = $('checkPayment');
   if (manual) { button.disabled = true; button.textContent = 'Memeriksa pembayaran…'; }
   try {
-    const response = await fetch('/api/auto-link-payment-status', {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ paymentId: activePaymentId }), cache: 'no-store'
+    const { data: result, error } = await activeClient.functions.invoke('check-payment', {
+      body: { paymentId: activePaymentId }
     });
-    const result = await readJson(response);
-    if (!response.ok || !result.ok) throw new Error(result.message || 'Belum dapat memeriksa status pembayaran.');
+    if (error) {
+      let detail = error.message || 'Belum dapat memeriksa status pembayaran.';
+      try { const payload = await error.context?.json?.(); if (payload?.message) detail = payload.message; } catch {}
+      throw new Error(detail);
+    }
+    if (!result?.ok) throw new Error(result?.message || 'Belum dapat memeriksa status pembayaran.');
     if (result.status === 'paid') {
       redirecting = true; stopStatusPolling(); showAutoPanel('paidPanel');
       $('paymentMessage').textContent = 'Pembayaran terverifikasi. Mengalihkan…';
@@ -72,7 +70,8 @@ async function checkAutoPayment(manual = false) {
   }
 }
 
-async function initAutoCheckout(slug) {
+async function initAutoCheckout(slug, client) {
+  activeClient = client;
   $('autoCheckout').hidden = false;
   $('legacyCheckout').hidden = true;
   $('startAutoPayment').addEventListener('click', async () => {
@@ -88,16 +87,29 @@ async function initAutoCheckout(slug) {
     }, 1000);
     try {
       const [payment] = await Promise.all([
-        createAutoPayment(slug),
+        createAutoPayment(client, slug),
         new Promise(resolve => setTimeout(resolve, 3000))
       ]);
       activePaymentId = payment.paymentId;
       $('qrisAmount').textContent = money(AUTO_AMOUNT);
       $('paymentOrderId').textContent = payment.orderId || payment.paymentId;
-      $('paymentQr').src = payment.qrUrl;
-      $('paymentQr').hidden = false;
-      $('qrFallback').hidden = true;
-      $('paymentQr').onerror = () => { $('paymentQr').hidden = true; $('qrFallback').hidden = false; };
+      const checkoutLink = $('paymentCheckoutLink');
+      checkoutLink.hidden = !payment.checkoutUrl;
+      if (payment.checkoutUrl) checkoutLink.href = payment.checkoutUrl;
+      if (payment.qrUrl) {
+        $('paymentQr').src = payment.qrUrl;
+        $('paymentQr').hidden = false;
+        $('qrFallback').hidden = true;
+        $('paymentQr').onerror = () => {
+          $('paymentQr').hidden = true;
+          $('qrFallback').hidden = false;
+          $('qrFallback').textContent = 'QRIS tidak dapat ditampilkan. Gunakan tombol Buka Halaman Pembayaran di bawah.';
+        };
+      } else {
+        $('paymentQr').hidden = true;
+        $('qrFallback').hidden = false;
+        $('qrFallback').textContent = 'Cashi menyediakan pembayaran melalui halaman checkout.';
+      }
       showAutoPanel('qrisPanel');
       $('autoCheckText').textContent = 'Memeriksa pembayaran secara berkala…';
       statusTimer = setInterval(() => checkAutoPayment(false), 5000);
@@ -142,6 +154,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   const type = param('type');
   const slug = param('slug');
   const client = window.BEARN?.client;
-  if (type === 'auto' && slug) await initAutoCheckout(slug);
+  if (type === 'auto' && slug && client) await initAutoCheckout(slug, client);
   else await initLegacyPayment(type, slug, client);
 });
