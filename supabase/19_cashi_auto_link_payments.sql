@@ -9,6 +9,9 @@ alter table public.auto_link_orders
   add column if not exists provider_merchant_reference text unique;
 
 alter table public.auto_link_orders
+  add column if not exists provider_payload jsonb;
+
+alter table public.auto_link_orders
   alter column creator_net set default 2000;
 
 -- New Auto Link direct purchases always settle as Rp3,500 gross:
