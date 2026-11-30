@@ -1,1 +1,46 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f7fb"><title>Profil & Akun — BEARN</title><link rel="stylesheet" href="/css/akun.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script type="module" src="/js/akun.js"></script></head><body data-auth="required"><div data-component="navbar"></div><main class="app"><section class="hero"><span class="eyebrow">ACCOUNT</span><h1>Profil & Akun</h1><p class="muted">Kelola informasi profil akun BEARN.</p></section><section class="card"><div class="empty">Modul Profil & Akun disiapkan pada struktur BEARN. Alur operasional dan tampilan admin akan diaktifkan pada tahap berikutnya.</div></section></main><div data-component="footer"></div></body></html>
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb"><title>Profil Saya — BEARN</title>
+  <link rel="stylesheet" href="/css/akun.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="module" src="/js/akun.js"></script>
+</head>
+<body data-auth="required">
+  <div data-component="navbar"></div>
+  <main class="app profile-app">
+    <section class="profile-hero">
+      <div><span class="eyebrow">BEARN ACCOUNT</span><h1>Profil Saya</h1><p>Ringkasan akun, saldo, tautan, dan perangkat yang sedang menggunakan akunmu.</p></div>
+      <div class="profile-avatar" id="profileAvatar">B</div>
+    </section>
+    <section class="profile-card identity-card">
+      <div class="profile-card-heading"><div><span class="profile-kicker">INFORMASI AKUN</span><h2>Identitas</h2></div><a class="profile-outline-btn" href="/pengaturan.html"><i class="fa-solid fa-gear"></i> Pengaturan</a></div>
+      <div class="identity-grid">
+        <div><span>Nama</span><strong id="profileName">Memuat…</strong></div>
+        <div><span>Username</span><strong id="profileUsername">Memuat…</strong></div>
+        <div><span>Email</span><strong id="profileEmail">Memuat…</strong><a class="profile-email-change" href="/pengaturan.html#email-settings">Ganti email</a></div>
+      </div>
+    </section>
+    <section class="profile-balance-grid">
+      <article class="profile-stat-card balance-current"><span><i class="fa-solid fa-wallet"></i> Saldo saat ini</span><strong id="profileCurrentBalance">Memuat…</strong><small>Gabungan saldo top up dan saldo pendapatan yang tersedia</small></article>
+      <article class="profile-stat-card"><span><i class="fa-solid fa-arrow-down-to-line"></i> Total saldo withdraw</span><strong id="profileWithdrawTotal">Memuat…</strong><small>Total pencairan berstatus berhasil dibayar</small></article>
+      <article class="profile-stat-card"><span><i class="fa-solid fa-chart-line"></i> Total pendapatan</span><strong id="profileEarningsTotal">Memuat…</strong><small>Total pendapatan yang tercatat di saldo earning</small></article>
+    </section>
+    <section class="profile-card link-section">
+      <div class="profile-card-heading"><div><span class="profile-kicker">LINK MANAGEMENT</span><h2>My Auto Link</h2><p>Lima Auto Link terbaru milikmu.</p></div><a class="profile-primary-btn" href="/my-link.html?type=auto">Lihat semua <i class="fa-solid fa-arrow-right"></i></a></div>
+      <div class="profile-link-list" id="profileAutoLinks"><div class="profile-empty">Memuat Auto Link…</div></div>
+    </section>
+    <section class="profile-card link-section">
+      <div class="profile-card-heading"><div><span class="profile-kicker">LINK MANAGEMENT</span><h2>My Payment Link</h2><p>Lima Payment Link terbaru milikmu.</p></div><a class="profile-primary-btn" href="/my-link.html?type=payment">Lihat semua <i class="fa-solid fa-arrow-right"></i></a></div>
+      <div class="profile-link-list" id="profilePaymentLinks"><div class="profile-empty">Memuat Payment Link…</div></div>
+    </section>
+    <section class="profile-card devices-section">
+      <div class="profile-card-heading"><div><span class="profile-kicker">SECURITY</span><h2>Perangkat login</h2><p>Perangkat yang baru-baru ini menggunakan akun BEARN-mu.</p></div><span class="device-count" id="deviceCount">0 perangkat</span></div>
+      <div class="device-list" id="profileDevices"><div class="profile-empty">Memuat perangkat…</div></div>
+      <div class="device-footer"><p>Perangkat lain yang dikeluarkan akan kembali ke halaman login saat mendeteksi perubahan sesi. Perangkat ini tetap login.</p><button type="button" class="profile-danger-btn" id="logoutOtherDevices"><i class="fa-solid fa-right-from-bracket"></i> Keluarkan akun di semua perangkat lain</button></div>
+    </section>
+    <div class="profile-bottom-actions"><button type="button" class="profile-logout-btn" id="profileLogout"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</button></div>
+  </main>
+  <div data-component="footer"></div>
+</body></html>

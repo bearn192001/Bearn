@@ -17,6 +17,23 @@
       <div class="last-updated"><span class="live-dot"></span><span>Pengaturan akun</span></div>
     </section>
 
+    <section class="settings-section" id="email-settings">
+      <div class="section-heading">
+        <div class="section-heading-icon payment-heading-icon"><i class="fa-solid fa-envelope" aria-hidden="true"></i></div>
+        <div><span class="section-kicker">ACCOUNT EMAIL</span><h2>Email saat ini & ganti email</h2><p>Perbarui alamat email yang digunakan untuk masuk ke BEARN.</p></div>
+      </div>
+      <div class="email-settings-card">
+        <div class="email-current"><span>Email saat ini</span><strong id="currentAccountEmail">Memuat…</strong></div>
+        <form id="changeEmailForm" class="email-change-form">
+          <label for="newAccountEmail">Email baru</label>
+          <input id="newAccountEmail" name="email" type="email" autocomplete="email" placeholder="nama@gmail.com" required>
+          <button class="btn settings-submit" id="changeEmailButton" type="submit">Ganti email</button>
+          <p class="settings-footnote">BEARN tidak meminta konfirmasi dari email lama. Jika verifikasi email baru diwajibkan oleh pengaturan keamanan Supabase, tautan verifikasi tetap dikirim ke email baru.</p>
+          <p class="email-feedback" id="emailChangeFeedback" role="status"></p>
+        </form>
+      </div>
+    </section>
+
     <section class="settings-section" id="bank-ewallet">
       <div class="section-heading">
         <div class="section-heading-icon payment-heading-icon"><i class="fa-solid fa-building-columns" aria-hidden="true"></i></div>
