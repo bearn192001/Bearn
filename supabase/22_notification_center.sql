@@ -167,3 +167,104 @@ as $$
 $$;
 revoke all on function public.bearn_unread_notification_count() from public, anon;
 grant execute on function public.bearn_unread_notification_count() to authenticated;
+
+
+-- LOGIN ANNOUNCEMENT POPUP: repeat the latest published announcement every 24 hours
+-- after the member acknowledges it. A newly published announcement appears immediately.
+create table if not exists public.announcement_prompt_acknowledgements (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  announcement_id uuid not null references public.announcements(id) on delete cascade,
+  acknowledged_at timestamptz not null default now(),
+  primary key (user_id, announcement_id)
+);
+
+alter table public.announcement_prompt_acknowledgements enable row level security;
+drop policy if exists "announcement prompt ack self select" on public.announcement_prompt_acknowledgements;
+create policy "announcement prompt ack self select"
+  on public.announcement_prompt_acknowledgements
+  for select to authenticated using (user_id = auth.uid());
+revoke all on public.announcement_prompt_acknowledgements from anon, authenticated;
+grant select on public.announcement_prompt_acknowledgements to authenticated;
+
+create or replace function public.get_login_announcement()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_announcement public.announcements%rowtype;
+  v_acknowledged_at timestamptz;
+begin
+  if v_uid is null then
+    return null;
+  end if;
+
+  select * into v_announcement
+  from public.announcements
+  where is_published = true
+  order by coalesce(published_at, created_at) desc, created_at desc
+  limit 1;
+
+  if not found then
+    return null;
+  end if;
+
+  select acknowledged_at into v_acknowledged_at
+  from public.announcement_prompt_acknowledgements
+  where user_id = v_uid and announcement_id = v_announcement.id;
+
+  if v_acknowledged_at is not null and v_acknowledged_at > now() - interval '24 hours' then
+    return null;
+  end if;
+
+  return jsonb_build_object(
+    'id', v_announcement.id,
+    'title', v_announcement.title,
+    'body', v_announcement.body,
+    'published_at', coalesce(v_announcement.published_at, v_announcement.created_at)
+  );
+end;
+$$;
+
+create or replace function public.acknowledge_login_announcement(p_announcement_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    raise exception 'Silakan login terlebih dahulu.';
+  end if;
+
+  if not exists (
+    select 1 from public.announcements
+    where id = p_announcement_id and is_published = true
+  ) then
+    raise exception 'Pengumuman tidak ditemukan atau sudah tidak aktif.';
+  end if;
+
+  insert into public.announcement_prompt_acknowledgements(user_id, announcement_id, acknowledged_at)
+  values (v_uid, p_announcement_id, now())
+  on conflict (user_id, announcement_id)
+  do update set acknowledged_at = excluded.acknowledged_at;
+
+  -- Also clear the regular announcement unread marker for this member.
+  insert into public.announcement_reads(user_id, announcement_id, read_at)
+  values (v_uid, p_announcement_id, now())
+  on conflict (user_id, announcement_id)
+  do update set read_at = excluded.read_at;
+
+  return jsonb_build_object('success', true, 'acknowledged_at', now());
+end;
+$$;
+
+revoke all on function public.get_login_announcement() from public, anon;
+revoke all on function public.acknowledge_login_announcement(uuid) from public, anon;
+grant execute on function public.get_login_announcement() to authenticated;
+grant execute on function public.acknowledge_login_announcement(uuid) to authenticated;
