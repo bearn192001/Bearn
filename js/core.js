@@ -26,6 +26,11 @@ export async function init(){
   if(balanceWrap) balanceWrap.hidden=!isLoggedIn;
 
   if(isLoggedIn){
+    try {
+      const { initNotificationBadge } = await import('/js/notifications-ui.js');
+      await initNotificationBadge(client, user);
+    } catch (error) { console.warn('[BEARN notifications]', error); }
+
     const balance=document.getElementById('navBalance');
     if(balance&&client){
       const {data:w,error}=await client.from('wallet_accounts')
