@@ -63,8 +63,110 @@ create table if not exists public.endorse_requests(id uuid primary key default g
 
 -- ===== 06_announcements_notifications.sql =====
 -- ADMIN ANNOUNCEMENTS + USER NOTIFICATIONS.
-create table if not exists public.announcements(id uuid primary key default gen_random_uuid(), title text not null, body text not null, is_published boolean not null default false, published_at timestamptz, created_at timestamptz not null default now()); create table if not exists public.notifications(id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade, title text not null, body text, read_at timestamptz, created_at timestamptz not null default now()); alter table public.announcements enable row level security; alter table public.notifications enable row level security; create policy "published announcements public" on public.announcements for select using(is_published=true); create policy "notifications self read" on public.notifications for select to authenticated using(user_id=auth.uid()); create policy "notifications self update" on public.notifications for update to authenticated using(user_id=auth.uid()) with check(user_id=auth.uid());
+create table if not exists public.announcements (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  body text not null,
+  is_published boolean not null default false,
+  published_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  title text not null,
+  body text,
+  read_at timestamptz,
+  created_at timestamptz not null default now()
+);
 
+alter table public.announcements enable row level security;
+alter table public.notifications enable row level security;
+
+drop policy if exists "published announcements public" on public.announcements;
+create policy "published announcements public" on public.announcements
+  for select using (is_published = true);
+drop policy if exists "notifications self read" on public.notifications;
+create policy "notifications self read" on public.notifications
+  for select to authenticated using (user_id = auth.uid());
+drop policy if exists "notifications self update" on public.notifications;
+create policy "notifications self update" on public.notifications
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "notifications self delete read" on public.notifications;
+create policy "notifications self delete read" on public.notifications
+  for delete to authenticated using (user_id = auth.uid() and read_at is not null);
+
+-- Members may only read, mark read, and delete notifications that are already read.
+-- Notification creation is performed by trusted SECURITY DEFINER database functions.
+revoke insert, update, delete on public.notifications from anon, authenticated;
+grant select, delete on public.notifications to authenticated;
+grant update(read_at) on public.notifications to authenticated;
+grant select on public.announcements to authenticated;
+create table if not exists public.announcement_reads (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  announcement_id uuid not null references public.announcements(id) on delete cascade,
+  read_at timestamptz not null default now(),
+  primary key (user_id, announcement_id)
+);
+alter table public.announcement_reads enable row level security;
+drop policy if exists "announcement reads self select" on public.announcement_reads;
+create policy "announcement reads self select" on public.announcement_reads
+  for select to authenticated using (user_id = auth.uid());
+drop policy if exists "announcement reads self insert" on public.announcement_reads;
+create policy "announcement reads self insert" on public.announcement_reads
+  for insert to authenticated with check (user_id = auth.uid() and exists (select 1 from public.announcements a where a.id = announcement_id and a.is_published = true));
+grant select, insert on public.announcement_reads to authenticated;
+
+create or replace function public.get_my_unread_notification_count()
+returns integer language plpgsql security definer set search_path = public as $$
+declare v_uid uuid := auth.uid(); v_count integer;
+begin
+  if v_uid is null then raise exception 'Silakan login terlebih dahulu.'; end if;
+  select (select count(*) from public.notifications n where n.user_id=v_uid and n.read_at is null)
+       + (select count(*) from public.announcements a where a.is_published=true
+          and not exists (select 1 from public.announcement_reads ar where ar.user_id=v_uid and ar.announcement_id=a.id))
+    into v_count;
+  return coalesce(v_count,0);
+end;
+$$;
+
+create or replace function public.mark_announcement_read(p_announcement_id uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_uid uuid := auth.uid();
+begin
+  if v_uid is null then raise exception 'Silakan login terlebih dahulu.'; end if;
+  insert into public.announcement_reads(user_id,announcement_id)
+  select v_uid,a.id from public.announcements a where a.id=p_announcement_id and a.is_published=true
+  on conflict(user_id,announcement_id) do nothing;
+  if not found then
+    if not exists(select 1 from public.announcements where id=p_announcement_id and is_published=true) then
+      raise exception 'Pengumuman tidak ditemukan atau belum diterbitkan.';
+    end if;
+  end if;
+  return jsonb_build_object('announcement_id',p_announcement_id,'read',true);
+end;
+$$;
+
+create or replace function public.mark_all_notifications_read()
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_uid uuid := auth.uid(); v_updated integer := 0; v_announcements integer := 0;
+begin
+  if v_uid is null then raise exception 'Silakan login terlebih dahulu.'; end if;
+  update public.notifications set read_at=now() where user_id=v_uid and read_at is null;
+  get diagnostics v_updated = row_count;
+  insert into public.announcement_reads(user_id,announcement_id)
+  select v_uid,a.id from public.announcements a where a.is_published=true
+  on conflict(user_id,announcement_id) do nothing;
+  get diagnostics v_announcements = row_count;
+  return jsonb_build_object('notifications_marked',v_updated,'announcements_marked',v_announcements);
+end;
+$$;
+revoke all on function public.get_my_unread_notification_count() from public;
+revoke all on function public.mark_announcement_read(uuid) from public;
+revoke all on function public.mark_all_notifications_read() from public;
+grant execute on function public.get_my_unread_notification_count() to authenticated;
+grant execute on function public.mark_announcement_read(uuid) to authenticated;
+grant execute on function public.mark_all_notifications_read() to authenticated;
 
 -- ===== 07_withdraw_chat_referral.sql =====
 -- WITHDRAW, SUPPORT CHAT AND REFERRAL.
@@ -1125,9 +1227,50 @@ begin
   values(v_uid,'earning','debit',p_amount,'withdraw_request',v_request.id,
     case when p_withdraw_type='instant' then 'Pengajuan withdraw instan (prioritas)' else 'Pengajuan withdraw manual' end);
 
+  insert into public.notifications(user_id,title,body)
+  values(v_uid,
+    'Pengajuan withdraw diterima',
+    format('Pengajuan withdraw %s sebesar Rp%s sudah diterima dan menunggu pemeriksaan admin. Tujuan: %s · %s · %s. ID: %s.',
+      case when p_withdraw_type='instant' then 'instan' else 'manual' end,
+      to_char(p_amount,'FM999G999G999G999'), v_method.provider, v_method.account_name,
+      v_method.account_number, v_request.id));
+
   return jsonb_build_object('id',v_request.id,'amount',v_request.amount,'provider_fee',v_request.provider_fee,
     'tax_amount',v_request.tax_amount,'net_amount',v_request.net_amount,'status',v_request.status,
     'withdraw_type',v_request.withdraw_type,'created_at',v_request.created_at);
+end;
+$$;
+
+create or replace function public.admin_get_withdraw_requests(
+  p_status text default null,
+  p_limit integer default 100
+) returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_admin uuid := auth.uid();
+  v_role text;
+  v_rows jsonb;
+begin
+  if v_admin is null then raise exception 'Login admin diperlukan.'; end if;
+  select role into v_role from public.profiles where user_id = v_admin;
+  if v_role is distinct from 'admin' then raise exception 'Akses ditolak. Hanya admin yang dapat melihat pengajuan withdraw.'; end if;
+  if p_status is not null and p_status not in ('pending','processing','approved','paid','returned','rejected') then
+    raise exception 'Filter status withdraw tidak valid.';
+  end if;
+
+  select coalesce(jsonb_agg(to_jsonb(q) order by q.created_at desc), '[]'::jsonb)
+    into v_rows
+  from (
+    select w.id, w.user_id, coalesce(nullif(trim(p.full_name),''), p.username, 'Member') as member_name,
+      p.username, w.withdraw_type, w.amount, w.provider_fee, w.tax_amount, w.net_amount,
+      w.destination_type, w.destination_provider, w.destination_name, w.destination_account,
+      w.status, w.admin_note, w.created_at, w.updated_at, w.processed_at, w.paid_at
+    from public.withdraw_requests w
+    left join public.profiles p on p.user_id = w.user_id
+    where p_status is null or w.status = p_status
+    order by w.created_at desc
+    limit least(greatest(coalesce(p_limit,100),1),250)
+  ) q;
+  return v_rows;
 end;
 $$;
 
@@ -1137,26 +1280,69 @@ create or replace function public.admin_update_withdraw_status(
   p_admin_note text default null
 ) returns jsonb language plpgsql security definer set search_path = public as $$
 declare
-  v_admin uuid := auth.uid(); v_role text; v_request public.withdraw_requests%rowtype;
+  v_admin uuid := auth.uid();
+  v_role text;
+  v_request public.withdraw_requests%rowtype;
+  v_title text;
+  v_body text;
+  v_note text := nullif(trim(p_admin_note),'');
+  v_destination text;
 begin
   if v_admin is null then raise exception 'Login admin diperlukan.'; end if;
   select role into v_role from public.profiles where user_id = v_admin;
   if v_role is distinct from 'admin' then raise exception 'Akses ditolak. Hanya admin yang dapat memproses withdraw.'; end if;
-  if p_status not in ('processing','paid','returned','rejected') then raise exception 'Status withdraw tidak valid.'; end if;
+  if p_status is null or p_status not in ('processing','paid','rejected') then raise exception 'Status withdraw tidak valid.'; end if;
+  if p_status = 'rejected' and v_note is null then raise exception 'Alasan penolakan wajib diisi.'; end if;
+
   select * into v_request from public.withdraw_requests where id = p_request_id for update;
   if not found then raise exception 'Pengajuan withdraw tidak ditemukan.'; end if;
   if v_request.status in ('paid','returned','rejected') then raise exception 'Pengajuan ini sudah selesai diproses.'; end if;
-  if p_status in ('returned','rejected') then
+  if p_status = 'processing' and v_request.status <> 'pending' then
+    raise exception 'Pengajuan ini hanya dapat ditandai diproses satu kali dari status menunggu.';
+  end if;
+  if v_note is null then v_note := nullif(trim(v_request.admin_note),''); end if;
+
+  if p_status = 'rejected' then
     insert into public.wallet_accounts(user_id) values(v_request.user_id) on conflict(user_id) do nothing;
     update public.wallet_accounts set earning_balance = earning_balance + v_request.amount, updated_at = now()
       where user_id = v_request.user_id;
     insert into public.wallet_transactions(user_id,bucket,direction,amount,reference_type,reference_id,note)
-    values(v_request.user_id,'earning','credit',v_request.amount,'withdraw_refund',v_request.id,
-      coalesce(nullif(trim(p_admin_note),''),'Dana withdraw dikembalikan oleh admin'));
+    values(v_request.user_id,'earning','credit',v_request.amount,'withdraw_refund',v_request.id,v_note);
   end if;
-  update public.withdraw_requests set status=p_status, admin_note=nullif(trim(p_admin_note),''),
-    processed_by=v_admin, processed_at=now(), paid_at=case when p_status='paid' then now() else paid_at end, updated_at=now()
-    where id=p_request_id returning * into v_request;
+
+  update public.withdraw_requests set status=p_status, admin_note=v_note,
+    processed_by=v_admin, processed_at=now(),
+    paid_at=case when p_status='paid' then now() else paid_at end,
+    updated_at=now()
+  where id=p_request_id returning * into v_request;
+
+  v_destination := format('%s · %s · %s', coalesce(v_request.destination_provider,'—'),
+    coalesce(v_request.destination_name,'—'), coalesce(v_request.destination_account,'—'));
+  if p_status = 'processing' then
+    v_title := 'Withdraw sedang diproses';
+    v_body := format('Pengajuan withdraw %s sebesar Rp%s sedang diproses admin. Tujuan: %s. Dana bersih: Rp%s.%s ID: %s.',
+      case when v_request.withdraw_type='instant' then 'instan' else 'manual' end,
+      to_char(v_request.amount,'FM999G999G999G999'), v_destination,
+      to_char(v_request.net_amount,'FM999G999G999G999'),
+      case when v_note is not null then ' Catatan admin: '||v_note||'.' else '' end, v_request.id);
+  elsif p_status = 'paid' then
+    v_title := 'Withdraw sudah dibayar';
+    v_body := format('Withdraw %s sebesar Rp%s sudah berhasil dibayar. Atas nama %s, tujuan %s. Dana bersih yang dibayarkan: Rp%s.%s ID: %s.',
+      case when v_request.withdraw_type='instant' then 'instan' else 'manual' end,
+      to_char(v_request.amount,'FM999G999G999G999'), coalesce(v_request.destination_name,'—'),
+      v_destination, to_char(v_request.net_amount,'FM999G999G999G999'),
+      case when v_note is not null then ' Catatan admin: '||v_note||'.' else '' end, v_request.id);
+  else
+    v_title := 'Withdraw ditolak';
+    v_body := format('Pengajuan withdraw %s sebesar Rp%s ditolak dan saldo Rp%s dikembalikan ke saldo penghasilan. Atas nama %s, tujuan %s. Alasan penolakan: %s. ID: %s.',
+      case when v_request.withdraw_type='instant' then 'instan' else 'manual' end,
+      to_char(v_request.amount,'FM999G999G999G999'), to_char(v_request.amount,'FM999G999G999G999'),
+      coalesce(v_request.destination_name,'—'), v_destination, v_note, v_request.id);
+  end if;
+
+  insert into public.notifications(user_id,title,body)
+  values(v_request.user_id,v_title,v_body);
+
   return jsonb_build_object('id',v_request.id,'status',v_request.status,'admin_note',v_request.admin_note,
     'processed_at',v_request.processed_at,'paid_at',v_request.paid_at);
 end;
@@ -1179,15 +1365,14 @@ revoke all on function public.get_withdrawal_config() from public;
 revoke all on function public.get_my_withdraw_usage() from public;
 revoke all on function public.submit_withdraw_request(text,bigint,uuid,boolean) from public;
 revoke all on function public.admin_update_withdraw_status(uuid,text,text) from public;
+revoke all on function public.admin_get_withdraw_requests(text,integer) from public;
 revoke all on function public.admin_set_withdraw_tax(bigint) from public;
 grant execute on function public.get_withdrawal_config() to authenticated;
 grant execute on function public.get_my_withdraw_usage() to authenticated;
 grant execute on function public.submit_withdraw_request(text,bigint,uuid,boolean) to authenticated;
 grant execute on function public.admin_update_withdraw_status(uuid,text,text) to authenticated;
+grant execute on function public.admin_get_withdraw_requests(text,integer) to authenticated;
 grant execute on function public.admin_set_withdraw_tax(bigint) to authenticated;
-
-
-
 
 -- ===== 18_go_endorse_slots.sql =====
 -- BEARN GO: managed endorse creatives for the three public Go page placements.
