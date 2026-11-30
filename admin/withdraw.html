@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f4f6fb">
+  <title>Kelola Withdraw — BEARN Admin</title>
+  <link rel="stylesheet" href="/css/admin-withdraw.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="module" src="/js/admin-withdraw.js"></script>
+</head>
+<body data-auth="required">
+  <header class="admin-topbar">
+    <a class="admin-brand" href="/dashboard.html"><span class="brand-mark">B</span><span>BEARN <small>ADMIN PANEL</small></span></a>
+    <nav><a href="/dashboard.html">Dashboard member</a><a class="active" href="/admin/withdraw.html">Withdraw</a></nav>
+    <button id="adminLogout" class="logout-button" type="button">Keluar</button>
+  </header>
+  <main class="admin-shell">
+    <section class="admin-heading">
+      <div><span class="eyebrow">PAYOUT MANAGEMENT</span><h1>Kelola Withdraw</h1><p>Periksa pengajuan withdraw instan dan manual, proses, selesaikan pembayaran, atau tolak dengan alasan.</p></div>
+      <button id="refreshWithdrawals" class="button button-light" type="button"><i class="fa-solid fa-rotate"></i> Muat ulang</button>
+    </section>
+    <div id="adminMessage" class="admin-message" role="status" aria-live="polite">Memeriksa akses admin…</div>
+    <section id="adminContent" hidden>
+      <div class="summary-grid">
+        <article><span>Menunggu</span><strong id="countPending">0</strong></article>
+        <article><span>Diproses</span><strong id="countProcessing">0</strong></article>
+        <article><span>Sudah dibayar</span><strong id="countPaid">0</strong></article>
+        <article><span>Ditolak</span><strong id="countRejected">0</strong></article>
+      </div>
+      <section class="queue-card">
+        <div class="queue-heading"><div><h2>Daftar pengajuan</h2><p>Data terbaru ditampilkan terlebih dahulu.</p></div>
+          <label class="filter-label">Status
+            <select id="statusFilter"><option value="all">Semua status</option><option value="pending">Menunggu</option><option value="processing">Diproses</option><option value="paid">Sudah dibayar</option><option value="rejected">Ditolak</option></select>
+          </label>
+        </div>
+        <div id="withdrawQueue" class="withdraw-queue"><div class="queue-empty">Memuat pengajuan…</div></div>
+      </section>
+    </section>
+    <section id="accessDenied" class="access-denied" hidden><i class="fa-solid fa-lock"></i><h2>Akses admin diperlukan</h2><p>Akun ini tidak memiliki role admin. Silakan masuk menggunakan akun admin BEARN.</p><a class="button" href="/dashboard.html">Kembali ke dashboard</a></section>
+  </main>
+</body>
+</html>
