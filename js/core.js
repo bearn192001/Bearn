@@ -1,5 +1,6 @@
 import {loadComponents} from '/components/components.js';
 import {SUPABASE_URL,SUPABASE_ANON_KEY} from '/js/config.js';
+import {initLoginAnnouncement} from '/js/login-announcement.js';
 let client=null;
 
 export async function init(){
@@ -42,6 +43,8 @@ export async function init(){
       if(toggle) toggle.setAttribute('aria-label',unread?`Buka menu, ${unread} notifikasi belum dibaca`:'Buka menu');
     }catch(error){console.warn('[BEARN notifications badge]',error.message);}
   }
+  if(isLoggedIn && client) await initLoginAnnouncement(client, user);
+
   const guestMenu=document.querySelector('[data-guest-only]');
   const memberMenu=document.querySelector('[data-member-only]');
   const balanceWrap=document.getElementById('navBalanceWrap');
