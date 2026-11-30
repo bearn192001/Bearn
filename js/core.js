@@ -18,12 +18,18 @@ export async function init(){
   }
 
   const isLoggedIn=!!user;
+  const adminLink=document.getElementById('navAdminLink');
+  if(adminLink) adminLink.hidden=true;
   if(isLoggedIn && client){
     try{
-      const {data:profile}=await client.from('profiles').select('role').eq('user_id',user.id).maybeSingle();
-      const adminLink=document.getElementById('navAdminLink');
+      const {data:profile,error:profileError}=await client.from('profiles').select('role').eq('user_id',user.id).maybeSingle();
+      if(profileError) throw profileError;
       if(adminLink) adminLink.hidden=profile?.role!=='admin';
-    }catch(error){console.warn('[BEARN profile role]',error.message);}
+    }catch(error){
+      // Fail closed: never expose the admin menu if the role cannot be verified.
+      if(adminLink) adminLink.hidden=true;
+      console.warn('[BEARN profile role]',error.message);
+    }
     try{
       const {data:unreadData,error}=await client.rpc('get_my_unread_notification_count');
       if(error) throw error;
