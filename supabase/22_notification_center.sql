@@ -20,6 +20,18 @@ drop policy if exists "announcement reads self update" on public.announcement_re
 create policy "announcement reads self update" on public.announcement_reads
   for update to authenticated using(user_id = auth.uid()) with check(user_id = auth.uid());
 
+
+-- Client permissions and safe deletion rules:
+-- members may delete only their own notifications after they have read them.
+grant select, update, delete on public.notifications to authenticated;
+drop policy if exists "notifications self delete read" on public.notifications;
+create policy "notifications self delete read" on public.notifications
+  for delete to authenticated
+  using (user_id = auth.uid() and read_at is not null);
+
+grant select, insert, update on public.announcement_reads to authenticated;
+grant select on public.announcements to authenticated;
+
 create index if not exists notifications_user_unread_created_idx
   on public.notifications(user_id, read_at, created_at desc);
 create index if not exists announcements_published_created_idx
