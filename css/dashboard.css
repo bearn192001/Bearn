@@ -10,3 +10,23 @@
 @media(max-width:650px){.dashboard-app{padding:22px 15px 50px}.dashboard-hero{align-items:flex-start;flex-direction:column;padding:22px 19px;margin:7px 0 28px;border-radius:19px}.last-updated{align-self:flex-start}.section-heading{gap:10px;flex-wrap:wrap}.section-heading-icon{width:40px;height:40px;flex-basis:40px;border-radius:12px}.section-heading h2{font-size:17px}.section-heading p{font-size:10px}.section-action{margin-left:50px;margin-top:0;padding:9px 11px;font-size:10px}.auto-metric-grid{gap:10px}.payment-metric-grid{gap:10px}.metric-card{padding:15px 14px 14px;border-radius:15px}.metric-card-top{margin-bottom:14px}.metric-icon{width:34px;height:34px;border-radius:11px}.metric-value{font-size:clamp(20px,6vw,25px)}.metric-label{font-size:10px}.metric-bottom{gap:6px;margin-top:12px;font-size:8px}.trend-chip{font-size:8px;padding:4px 6px}.trend-panel{padding:17px 14px 12px;border-radius:17px}.trend-panel-head{gap:8px}.trend-panel-head h3{font-size:13px}.trend-range{font-size:8px;padding:6px 8px}.chart-tabs{margin-top:14px}.chart-tab{padding:7px 9px;font-size:9px}.trend-chart{min-height:175px}.chart-empty{height:175px}.quick-grid{grid-template-columns:1fr;gap:9px}.quick-card{padding:13px}.notice-card{align-items:flex-start;flex-wrap:wrap}.notice-card a{margin-left:48px}}
 @media(max-width:380px){.auto-metric-grid{grid-template-columns:1fr 1fr}.payment-metric-grid{grid-template-columns:1fr 1fr}.metric-value{font-size:20px}.metric-card{padding:13px 11px}.metric-bottom{align-items:flex-start;flex-direction:column}.section-action{margin-left:0}.trend-range{font-size:0}.trend-range i{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.metric-card,.quick-card,.section-action,.chart-tab{transition:none}}
+
+/* Dashboard period selector and net-income overview */
+.dashboard-controls{display:flex;align-items:flex-end;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+.net-total{display:grid;gap:4px;padding:10px 14px;border:1px solid #dcefe7;border-radius:13px;background:#f3fbf7;min-width:155px}
+.net-total small{color:#668b7a;font-size:9px;font-weight:800}.net-total strong{color:#16865b;font-size:18px;font-weight:900;letter-spacing:-.5px}
+.period-control{display:grid;gap:5px;color:#8490a3;font-size:9px;font-weight:800}
+.period-control select{min-width:116px;padding:10px 28px 10px 11px;border:1px solid #e5eaf2;border-radius:10px;background:#fff;color:#34415a;font:700 10px 'DM Sans',sans-serif;outline:none}
+.period-control select:focus{border-color:#9aadef;box-shadow:0 0 0 3px rgba(83,117,230,.1)}
+.chart-point{cursor:pointer;transition:r .15s ease}.chart-point:hover,.chart-point:focus{r:6;outline:none;stroke-width:4}
+.chart-point-detail{min-height:34px;margin:3px 0 2px;padding:9px 11px;border-radius:9px;background:#f7f9fd;color:#69768d;font-size:10px;line-height:1.55}
+.report-section{margin-top:38px}.report-heading-icon{background:#edf7f4;color:#188d69}
+.report-table-wrap{width:100%;overflow-x:auto;border:1px solid #e8edf5;border-radius:14px;background:#fff}
+.report-table{width:100%;min-width:640px;border-collapse:collapse;text-align:left}
+.report-table th{padding:12px 14px;background:#f8faff;color:#8792a5;font-size:9px;font-weight:900;white-space:nowrap}
+.report-table td{padding:12px 14px;border-top:1px solid #f0f2f7;color:#657188;font-size:10px;line-height:1.5;vertical-align:top}
+.report-table tbody tr:hover{background:#fbfcff}.report-table .report-net{color:#16865b;font-weight:900;white-space:nowrap}.report-empty{text-align:center!important;color:#9aa4b5!important;padding:22px!important}
+.report-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:11px 2px 25px;color:#98a2b3;font-size:9px}
+.report-pagination>div{display:flex;gap:6px}.report-pagination button{padding:7px 10px;border:1px solid #e5eaf2;border-radius:8px;background:#fff;color:#53627b;font-size:9px;font-weight:800;cursor:pointer}.report-pagination button:disabled{opacity:.4;cursor:not-allowed}
+.monthly-report-head{display:flex;align-items:center;justify-content:space-between;margin:4px 0 12px}.monthly-report-head h3{margin:0;color:#26334d;font-size:14px}.monthly-report-head p{margin:4px 0 0;color:#98a2b3;font-size:10px}
+@media(max-width:650px){.dashboard-controls{width:100%;justify-content:flex-start;align-items:stretch}.net-total{flex:1;min-width:140px}.period-control{min-width:120px}.period-control select{width:100%}.dashboard-hero .last-updated{align-self:flex-start}.chart-point-detail{font-size:9px}.report-pagination{align-items:flex-start;flex-direction:column}}
