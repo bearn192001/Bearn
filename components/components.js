@@ -53,15 +53,19 @@ function bindNavigation() {
   const closeButton = document.getElementById('navClose');
   if (!toggle || !menu || toggle.dataset.bound) return;
   toggle.dataset.bound = '1';
+  const unreadBadge = () => document.getElementById('navNotificationCount');
+  const syncMenuDot = () => { const dot=toggle.querySelector('.menu-notification-dot'); const badge=unreadBadge(); if(dot) dot.hidden=!badge || badge.hidden; };
+  const menuAria = () => { const badge=unreadBadge(); return badge && !badge.hidden ? `Buka menu, ${badge.textContent} notifikasi belum dibaca` : 'Buka menu'; };
 
   const closeMenu = () => {
     menu.classList.remove('is-open');
     backdrop?.classList.remove('is-visible');
     document.body.classList.remove('nav-drawer-open');
     toggle.setAttribute('aria-expanded','false');
-    toggle.setAttribute('aria-label','Buka menu');
+    toggle.setAttribute('aria-label',menuAria());
     const icon = toggle.querySelector('.menu-icon');
-    if (icon) icon.innerHTML = '<i class="fa-solid fa-bars" aria-hidden="true"></i>';
+    if (icon) icon.innerHTML = '<i class="fa-solid fa-bars" aria-hidden="true"></i><span class="menu-notification-dot" id="menuNotificationDot" hidden></span>';
+    syncMenuDot();
     window.setTimeout(() => {
       if (!menu.classList.contains('is-open')) menu.hidden = true;
       if (backdrop && !backdrop.classList.contains('is-visible')) backdrop.hidden = true;
@@ -78,7 +82,8 @@ function bindNavigation() {
     toggle.setAttribute('aria-expanded','true');
     toggle.setAttribute('aria-label','Tutup menu');
     const icon = toggle.querySelector('.menu-icon');
-    if (icon) icon.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+    if (icon) icon.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i><span class="menu-notification-dot" id="menuNotificationDot" hidden></span>';
+    syncMenuDot();
   };
 
   toggle.addEventListener('click', event => {

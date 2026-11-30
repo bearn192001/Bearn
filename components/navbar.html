@@ -8,7 +8,7 @@
       <span class="balance-copy"><small>Saldo tersedia</small><b id="navBalance">Rp0</b></span>
     </a>
     <button class="mobile-menu" id="menuToggle" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="mainNav">
-      <span class="menu-icon"><i class="fa-solid fa-bars" aria-hidden="true"></i></span>
+      <span class="menu-icon"><i class="fa-solid fa-bars" aria-hidden="true"></i><span class="menu-notification-dot" id="menuNotificationDot" hidden></span></span>
       <span class="menu-label">Menu</span>
     </button>
   </div>
@@ -50,10 +50,11 @@
 
       <a class="nav-item" href="/saldo.html"><i class="fa-solid fa-wallet" aria-hidden="true"></i><span>Saldo</span><i class="fa-solid fa-chevron-right nav-chevron" aria-hidden="true"></i></a>
       <a class="nav-item" href="/withdraw.html"><i class="fa-solid fa-money-bill-transfer" aria-hidden="true"></i><span>Withdraw</span><i class="fa-solid fa-chevron-right nav-chevron" aria-hidden="true"></i></a>
-      <a class="nav-item nav-notifications-link" href="/notifikasi.html"><i class="fa-solid fa-bell" aria-hidden="true"></i><span>Notifikasi</span><span class="nav-notification-badge nav-notification-badge-menu" hidden aria-label="Notifikasi belum dibaca"></span><i class="fa-solid fa-chevron-right nav-chevron" aria-hidden="true"></i></a>
+      <a class="nav-item nav-notification-item" href="/notifikasi.html"><i class="fa-solid fa-bell" aria-hidden="true"></i><span>Notifikasi</span><b class="nav-notification-count" id="navNotificationCount" hidden>0</b><i class="fa-solid fa-chevron-right nav-chevron" aria-hidden="true"></i></a>
       <a class="nav-item" href="/endorse.html"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i><span>Endorse</span><i class="fa-solid fa-chevron-right nav-chevron" aria-hidden="true"></i></a>
       <a class="nav-item" href="/akun.html"><i class="fa-solid fa-user" aria-hidden="true"></i><span>Profil</span><i class="fa-solid fa-chevron-right nav-chevron" aria-hidden="true"></i></a>
       <a class="nav-item" href="/pengaturan.html"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Pengaturan</span><i class="fa-solid fa-chevron-right nav-chevron" aria-hidden="true"></i></a>
+      <a class="nav-item nav-admin-link" id="navAdminLink" href="/admin/withdraw.html" hidden><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>Panel Admin</span><i class="fa-solid fa-chevron-right nav-chevron" aria-hidden="true"></i></a>
 
       <section class="nav-accordion nav-switcher" id="navAccountSwitcher" hidden>
         <button class="nav-item nav-accordion-toggle" type="button" aria-expanded="false" aria-controls="switchAccountSubmenu">
