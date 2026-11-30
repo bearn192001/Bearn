@@ -1,248 +1,109 @@
-import { init, client } from '/js/core.js';
-
-const $ = (selector, root = document) => root.querySelector(selector);
+import { init, client, user, toast } from '/js/core.js';
+const $ = id => document.getElementById(id);
 const PAGE_SIZE = 7;
-let currentUser = null;
-let activityItems = [];
-let currentPage = 1;
-let activeItem = null;
-let announcementItems = [];
-
-const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({
-  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-}[c]));
-const dateLabel = value => {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? 'Waktu tidak tersedia'
-    : new Intl.DateTimeFormat('id-ID', {dateStyle:'long',timeStyle:'short'}).format(date);
-};
-function setStatus(message, error = false) {
-  const node = $('#noticeStatus');
-  if (!node) return;
-  node.textContent = message;
-  node.classList.toggle('is-error', error);
+let currentUser = null, notices = [], announcements = [], page = 1, activeNotice = null;
+const dateText = value => value ? new Intl.DateTimeFormat('id-ID',{dateStyle:'full',timeStyle:'short',timeZone:'Asia/Jakarta'}).format(new Date(value)) : 'Tanggal tidak tersedia';
+function empty(host, text) { host.replaceChildren(); const el=document.createElement('div'); el.className='empty-state'; el.textContent=text; host.append(el); }
+function makeNoticeCard(row, isAnnouncement=false) {
+  const card=document.createElement('article'); card.className=`notice-card${row.read_at?' is-read':''}`;
+  const top=document.createElement('div'); top.className='notice-card-top';
+  const label=document.createElement('span'); label.className=isAnnouncement?'notice-label announcement-label':'notice-label'; label.textContent=isAnnouncement?(row.read_at?'PENGUMUMAN · DIBACA':'PENGUMUMAN ADMIN'):(row.read_at?'SUDAH DIBACA':'BARU');
+  const date=document.createElement('time'); date.textContent=dateText(isAnnouncement?(row.published_at||row.created_at):row.created_at); top.append(label,date);
+  const title=document.createElement('h3'); title.textContent=row.title||'Notifikasi';
+  const preview=document.createElement('p'); preview.textContent=String(row.body||'').slice(0,180)+(String(row.body||'').length>180?'…':'');
+  const actions=document.createElement('div'); actions.className='notice-card-actions';
+  const open=document.createElement('button'); open.type='button'; open.className='open-notice'; open.textContent='Lihat detail'; open.addEventListener('click',()=>openDetail(row,isAnnouncement)); actions.append(open);
+  if(!isAnnouncement && row.read_at){const del=document.createElement('button');del.type='button';del.className='delete-notice';del.innerHTML='<i class="fa-solid fa-trash"></i> Hapus';del.addEventListener('click',()=>deleteOne(row));actions.append(del);}
+  card.append(top,title,preview,actions); return card;
 }
-function iconFor(title = '') {
-  const value = title.toLowerCase();
-  if (value.includes('withdraw') || value.includes('penarikan')) return 'fa-money-bill-transfer';
-  if (value.includes('pembelian') || value.includes('payment') || value.includes('pembayaran')) return 'fa-credit-card';
-  if (value.includes('pendapatan') || value.includes('earning') || value.includes('view')) return 'fa-chart-line';
-  if (value.includes('saldo') || value.includes('top up')) return 'fa-wallet';
-  return 'fa-bell';
+function render() {
+  const announcementHost=$('announcementList'); announcementHost.replaceChildren();
+  if(!announcements.length) empty(announcementHost,'Belum ada pengumuman admin.');
+  else announcements.forEach(row=>announcementHost.append(makeNoticeCard(row,true)));
+  const host=$('notificationList'); host.replaceChildren();
+  if(!notices.length) empty(host,'Belum ada notifikasi aktivitas.');
+  const totalPages=Math.max(1,Math.ceil(notices.length/PAGE_SIZE)); page=Math.min(page,totalPages);
+  notices.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE).forEach(row=>host.append(makeNoticeCard(row,false)));
+  const pagination=$('notificationPagination'); pagination.hidden=notices.length<=PAGE_SIZE;
+  $('pageInfo').textContent=`Halaman ${page} dari ${totalPages}`;
+  $('previousPage').disabled=page<=1; $('nextPage').disabled=page>=totalPages;
+  const unreadNotices=notices.filter(row=>!row.read_at).length;
+  const unreadAnnouncements=announcements.filter(row=>!row.read_at).length;
+  const unread=unreadNotices+unreadAnnouncements;
+  $('notificationCount').textContent=`${unread} belum dibaca · ${notices.length+announcements.length} total`;
+  const navBadge=$('navNotificationCount'); if(navBadge){navBadge.hidden=unread===0;navBadge.textContent=unread>999?'999+':String(unread);}
+  const navDot=$('menuNotificationDot'); if(navDot) navDot.hidden=unread===0;
+  $('markAllRead').disabled=unread===0; $('deleteReadAll').disabled=!notices.some(row=>!!row.read_at);
 }
-function cardMarkup(item) {
-  const unread = !item.read;
-  return `<article class="notice-item ${unread ? 'is-unread' : ''}" data-kind="${item.kind}" data-id="${escapeHTML(item.id)}">
-    <span class="notice-icon"><i class="fa-solid ${item.kind === 'announcement' ? 'fa-bullhorn' : item.icon}" aria-hidden="true"></i></span>
-    <button type="button" class="notice-open" data-open-notice>
-      <span class="notice-heading">${escapeHTML(item.title)}${unread ? '<i class="notice-unread-dot" aria-label="Belum dibaca"></i>' : ''}</span>
-      <span class="notice-preview">${escapeHTML(item.body || 'Tidak ada keterangan tambahan.')}</span>
-      <time>${escapeHTML(dateLabel(item.created_at))}</time>
-    </button>
-    ${item.kind === 'announcement'
-      ? '<span class="notice-protected">Pengumuman resmi</span>'
-      : `<button type="button" class="notice-delete" data-delete-notice ${unread ? 'disabled title="Tandai sudah dibaca sebelum menghapus"' : ''} aria-label="Hapus notifikasi"><i class="fa-solid fa-trash"></i></button>`}
-  </article>`;
-}
-async function fetchAll(queryFactory, size = 500) {
-  const rows = [];
-  for (let offset = 0; ; offset += size) {
-    const {data,error} = await queryFactory().range(offset, offset + size - 1);
-    if (error) return {data:rows,error};
-    const page = data || [];
-    rows.push(...page);
-    if (page.length < size) return {data:rows,error:null};
-  }
-}
-function renderAnnouncements(items) {
-  $('#announcementList').innerHTML = items.map(cardMarkup).join('');
-  $('#announcementEmpty').hidden = items.length !== 0;
-}
-function renderActivity() {
-  const total = activityItems.length;
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  currentPage = Math.min(Math.max(currentPage, 1), pages);
-  const start = (currentPage - 1) * PAGE_SIZE;
-  const pageItems = activityItems.slice(start, start + PAGE_SIZE);
-  $('#noticeList').innerHTML = pageItems.map(cardMarkup).join('');
-  $('#noticeEmpty').hidden = total !== 0;
-  $('#activityCount').textContent = `${total} notifikasi`;
-  const pagination = $('#noticePagination');
-  pagination.hidden = total <= PAGE_SIZE;
-  $('#noticePageLabel').textContent = `Halaman ${currentPage} dari ${pages}`;
-  $('#noticePrev').disabled = currentPage <= 1;
-  $('#noticeNext').disabled = currentPage >= pages;
-}
-async function loadNotifications() {
-  if (!client || !currentUser) return;
-  setStatus('Memuat notifikasi…');
-  const [notifications, announcements, reads] = await Promise.all([
-    fetchAll(() => client.from('notifications').select('id,title,body,read_at,created_at')
-      .eq('user_id', currentUser.id).order('created_at',{ascending:false})),
-    fetchAll(() => client.from('announcements').select('id,title,body,published_at,created_at')
-      .eq('is_published',true).order('published_at',{ascending:false,nullsFirst:false})),
-    fetchAll(() => client.from('announcement_reads').select('announcement_id')
-      .eq('user_id',currentUser.id))
+async function load() {
+  const [noticeResult,announcementResult,readResult]=await Promise.all([
+    client.from('notifications').select('id,title,body,read_at,created_at').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(1000),
+    client.from('announcements').select('id,title,body,published_at,created_at').eq('is_published',true).order('published_at',{ascending:false}).limit(50),
+    client.from('announcement_reads').select('announcement_id,read_at').eq('user_id',currentUser.id)
   ]);
-  const failed = [notifications,announcements,reads].filter(result => result.error);
-  if (failed.length) {
-    console.error('[BEARN notification load]', failed.map(x => x.error));
-    const messages = failed.map(x => x.error?.message || '').join(' | ');
-    setStatus(`Gagal memuat data notifikasi: ${messages}. Pastikan migrasi SQL pusat notifikasi sudah dijalankan.`, true);
-  } else setStatus('');
-
-  const readIds = new Set((reads.data || []).map(row => row.announcement_id));
-  announcementItems = (announcements.data || []).map(row => ({
-    id:row.id,title:row.title,body:row.body,created_at:row.published_at || row.created_at,
-    kind:'announcement',read:readIds.has(row.id)
-  }));
-  activityItems = (notifications.data || []).map(row => ({
-    ...row,kind:'notification',read:!!row.read_at,icon:iconFor(row.title)
-  }));
-  renderAnnouncements(announcementItems);
-  renderActivity();
-  if (!failed.length && !announcementItems.length && !activityItems.length) {
-    setStatus('Belum ada notifikasi. Pengumuman admin dan aktivitas akun akan muncul di sini.');
-  }
+  if(noticeResult.error) throw noticeResult.error;
+  if(announcementResult.error) console.warn('[BEARN announcements]',announcementResult.error.message);
+  if(readResult.error) console.warn('[BEARN announcement reads]',readResult.error.message);
+  const readMap=new Map((readResult.data||[]).map(item=>[item.announcement_id,item.read_at]));
+  notices=noticeResult.data||[];
+  announcements=(announcementResult.data||[]).map(item=>({...item,read_at:readMap.get(item.id)||null}));
+  render();
 }
-async function markRead(item) {
-  if (item.read) return true;
-  let result;
-  if (item.kind === 'announcement') {
-    result = await client.from('announcement_reads').upsert(
-      {user_id:currentUser.id,announcement_id:item.id},
-      {onConflict:'user_id,announcement_id'}
-    );
-  } else {
-    result = await client.from('notifications').update({read_at:new Date().toISOString()})
-      .eq('id',item.id).eq('user_id',currentUser.id);
-  }
-  if (result.error) throw result.error;
-  return true;
+function openDetail(row,isAnnouncement) {
+  activeNotice={...row,isAnnouncement};
+  $('dialogTitle').textContent=row.title||'Notifikasi';
+  $('dialogDate').textContent=dateText(isAnnouncement?(row.published_at||row.created_at):row.created_at);
+  $('dialogBody').textContent=row.body||'Tidak ada detail tambahan.';
+  $('dialogDelete').hidden=isAnnouncement||!row.read_at;
+  $('notificationDialog').showModal();
+  if(isAnnouncement && !row.read_at) markAnnouncementRead(row.id);
+  else if(!isAnnouncement && !row.read_at) markRead(row.id);
 }
-async function deleteReadNotification(item) {
-  if (item.kind !== 'notification' || !item.read) return;
-  const {error} = await client.from('notifications').delete()
-    .eq('id',item.id).eq('user_id',currentUser.id).not('read_at','is',null);
-  if (error) throw error;
+async function markRead(id) {
+  const {error}=await client.from('notifications').update({read_at:new Date().toISOString()}).eq('id',id).eq('user_id',currentUser.id).is('read_at',null);
+  if(error){toast(error.message||'Gagal menandai notifikasi.');return;}
+  const row=notices.find(item=>item.id===id); if(row) row.read_at=new Date().toISOString();
+  if(activeNotice?.id===id) { activeNotice.read_at = row?.read_at || new Date().toISOString(); $('dialogDelete').hidden=false; }
+  render();
 }
-function openModal(item) {
-  activeItem = item;
-  $('#modalKicker').textContent = item.kind === 'announcement' ? 'PENGUMUMAN ADMIN' : 'DETAIL NOTIFIKASI';
-  $('#modalTitle').textContent = item.title;
-  $('#modalDate').textContent = dateLabel(item.created_at);
-  $('#modalBody').textContent = item.body || 'Tidak ada keterangan tambahan.';
-  const actions = $('#modalActions');
-  actions.innerHTML = '';
-  if (item.kind === 'notification') {
-    if (!item.read) {
-      const readButton = document.createElement('button');
-      readButton.className = 'notice-btn notice-btn-primary';
-      readButton.textContent = 'Tandai sudah dibaca';
-      readButton.addEventListener('click', async () => {
-        readButton.disabled = true;
-        try { await markRead(item); closeModal(); await loadNotifications(); notifyBadges(); }
-        catch (error) { setStatus(`Gagal menandai dibaca: ${error.message}`,true); readButton.disabled=false; }
-      });
-      actions.append(readButton);
-    } else {
-      const deleteButton = document.createElement('button');
-      deleteButton.className = 'notice-btn notice-btn-danger';
-      deleteButton.innerHTML = '<i class="fa-solid fa-trash"></i> Hapus notifikasi';
-      deleteButton.addEventListener('click', async () => {
-        deleteButton.disabled = true;
-        try { await deleteReadNotification(item); closeModal(); currentPage=1; await loadNotifications(); notifyBadges(); }
-        catch (error) { setStatus(`Gagal menghapus notifikasi: ${error.message}`,true); deleteButton.disabled=false; }
-      });
-      actions.append(deleteButton);
-    }
-  } else if (!item.read) {
-    const readButton = document.createElement('button');
-    readButton.className = 'notice-btn notice-btn-primary';
-    readButton.textContent = 'Tandai sudah dibaca';
-    readButton.addEventListener('click', async () => {
-      readButton.disabled = true;
-      try { await markRead(item); closeModal(); await loadNotifications(); notifyBadges(); }
-      catch (error) { setStatus(`Gagal menandai pengumuman: ${error.message}`,true); readButton.disabled=false; }
-    });
-    actions.append(readButton);
-  }
-  $('#noticeModal').hidden = false;
-  document.body.classList.add('notice-modal-open');
-  $('#modalClose').focus();
-}
-function closeModal() {
-  $('#noticeModal').hidden = true;
-  document.body.classList.remove('notice-modal-open');
-  activeItem = null;
-}
-function notifyBadges() {
-  window.dispatchEvent(new Event('bearn:notifications-updated'));
-  try { localStorage.setItem('bearn:notifications-updated',String(Date.now())); } catch (_) {}
-}
-async function handleCardAction(event) {
-  const card = event.target.closest('.notice-item');
-  if (!card) return;
-  const item = card.dataset.kind === 'announcement'
-    ? announcementItems.find(x => x.id === card.dataset.id)
-    : activityItems.find(x => x.id === card.dataset.id);
-  if (!item) return;
-  if (event.target.closest('[data-open-notice]')) {
-    try { await markRead(item); item.read = true; await loadNotifications(); notifyBadges(); openModal(item); }
-    catch (error) { setStatus(`Gagal membuka notifikasi: ${error.message}`,true); }
-  } else if (event.target.closest('[data-delete-notice]') && item.kind === 'notification' && item.read) {
-    try { await deleteReadNotification(item); await loadNotifications(); notifyBadges(); }
-    catch (error) { setStatus(`Gagal menghapus notifikasi: ${error.message}`,true); }
-  }
+async function markAnnouncementRead(id) {
+  const {error}=await client.rpc('mark_announcement_read',{p_announcement_id:id});
+  if(error){toast(error.message||'Gagal menandai pengumuman.');return;}
+  const row=announcements.find(item=>item.id===id); if(row) row.read_at=new Date().toISOString();
+  if(activeNotice?.id===id) activeNotice.read_at=row?.read_at;
+  render();
 }
 async function markAllRead() {
-  const button = $('#markAllRead');
-  button.disabled = true;
-  try {
-    const {error:notificationError} = await client.from('notifications')
-      .update({read_at:new Date().toISOString()}).eq('user_id',currentUser.id).is('read_at',null);
-    if (notificationError) throw notificationError;
-    const {data:announcements,error:announcementError} = await client.from('announcements')
-      .select('id').eq('is_published',true);
-    if (announcementError) throw announcementError;
-    if (announcements?.length) {
-      const rows = announcements.map(row => ({user_id:currentUser.id,announcement_id:row.id}));
-      const {error} = await client.from('announcement_reads').upsert(rows,{onConflict:'user_id,announcement_id'});
-      if (error) throw error;
-    }
-    currentPage=1; await loadNotifications(); notifyBadges();
-  } catch (error) {
-    console.error('[BEARN mark all]',error);
-    setStatus(`Gagal menandai semua dibaca: ${error.message}`,true);
-  } finally { button.disabled=false; }
+  const unread=notices.some(row=>!row.read_at)||announcements.some(row=>!row.read_at); if(!unread)return;
+  const {error}=await client.rpc('mark_all_notifications_read');
+  if(error){toast(error.message||'Gagal menandai semua notifikasi.');return;}
+  const now=new Date().toISOString();
+  notices=notices.map(row=>({...row,read_at:row.read_at||now}));
+  announcements=announcements.map(row=>({...row,read_at:row.read_at||now}));
+  render(); toast('Semua notifikasi dan pengumuman ditandai sudah dibaca.');
 }
-async function deleteAllRead() {
-  const button = $('#deleteAllRead');
-  button.disabled = true;
-  try {
-    const {error} = await client.from('notifications').delete()
-      .eq('user_id',currentUser.id).not('read_at','is',null);
-    if (error) throw error;
-    currentPage=1; await loadNotifications(); notifyBadges();
-  } catch (error) {
-    console.error('[BEARN delete read]',error);
-    setStatus(`Gagal menghapus notifikasi yang sudah dibaca: ${error.message}`,true);
-  } finally { button.disabled=false; }
+async function deleteOne(row) {
+  if(!row.read_at){toast('Notifikasi harus dibaca sebelum dihapus.');return;}
+  if(!window.confirm('Hapus notifikasi ini?'))return;
+  const {error}=await client.from('notifications').delete().eq('id',row.id).eq('user_id',currentUser.id).not('read_at','is',null);
+  if(error){toast(error.message||'Gagal menghapus notifikasi.');return;}
+  notices=notices.filter(item=>item.id!==row.id); $('notificationDialog').close(); activeNotice=null; render(); toast('Notifikasi dihapus.');
 }
-document.addEventListener('DOMContentLoaded', async () => {
-  await init();
-  if (!client) { setStatus('Koneksi Supabase belum tersedia. Periksa konfigurasi aplikasi.',true); return; }
-  const {data,error} = await client.auth.getUser();
-  if (error || !data?.user) { setStatus('Sesi login tidak ditemukan. Silakan masuk kembali.',true); return; }
-  currentUser=data.user;
-  await loadNotifications();
-  $('#announcementList').addEventListener('click',handleCardAction);
-  $('#noticeList').addEventListener('click',handleCardAction);
-  $('#markAllRead').addEventListener('click',markAllRead);
-  $('#deleteAllRead').addEventListener('click',deleteAllRead);
-  $('#noticePrev').addEventListener('click',()=>{currentPage--;renderActivity();});
-  $('#noticeNext').addEventListener('click',()=>{currentPage++;renderActivity();});
-  $('#modalClose').addEventListener('click',closeModal);
-  $('#noticeModal').addEventListener('click',event=>{if(event.target.matches('[data-close-modal]'))closeModal();});
-  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('#noticeModal').hidden)closeModal();});
+async function deleteReadAll() {
+  const count=notices.filter(row=>!!row.read_at).length; if(!count)return;
+  if(!window.confirm(`Hapus ${count} notifikasi yang sudah dibaca? Notifikasi yang belum dibaca tidak akan dihapus.`))return;
+  const {error}=await client.from('notifications').delete().eq('user_id',currentUser.id).not('read_at','is',null);
+  if(error){toast(error.message||'Gagal menghapus notifikasi.');return;}
+  notices=notices.filter(row=>!row.read_at); page=1; render(); toast('Semua notifikasi yang sudah dibaca dihapus.');
+}
+$('markAllRead')?.addEventListener('click',markAllRead);
+$('deleteReadAll')?.addEventListener('click',deleteReadAll);
+$('previousPage')?.addEventListener('click',()=>{page=Math.max(1,page-1);render();});
+$('nextPage')?.addEventListener('click',()=>{page=Math.min(Math.ceil(notices.length/PAGE_SIZE),page+1);render();});
+$('closeNotification')?.addEventListener('click',()=>$('notificationDialog').close());
+$('dialogCloseBottom')?.addEventListener('click',()=>$('notificationDialog').close());
+$('dialogDelete')?.addEventListener('click',()=>{if(activeNotice&&!activeNotice.isAnnouncement)deleteOne(activeNotice);});
+document.addEventListener('DOMContentLoaded',async()=>{
+  try{await init();currentUser=await user();if(!currentUser||!client)throw new Error('Sesi login tidak tersedia.');await load();}
+  catch(error){console.error('[BEARN notifications]',error);empty($('notificationList'),error.message||'Notifikasi gagal dimuat. Periksa migrasi database.');}
 });

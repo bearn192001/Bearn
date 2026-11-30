@@ -18,6 +18,24 @@ export async function init(){
   }
 
   const isLoggedIn=!!user;
+  if(isLoggedIn && client){
+    try{
+      const {data:profile}=await client.from('profiles').select('role').eq('user_id',user.id).maybeSingle();
+      const adminLink=document.getElementById('navAdminLink');
+      if(adminLink) adminLink.hidden=profile?.role!=='admin';
+    }catch(error){console.warn('[BEARN profile role]',error.message);}
+    try{
+      const {data:unreadData,error}=await client.rpc('get_my_unread_notification_count');
+      if(error) throw error;
+      const unread=Math.max(0,Number(unreadData||0));
+      const badge=document.getElementById('navNotificationCount');
+      if(badge){badge.hidden=unread===0;badge.textContent=unread>999?'999+':String(unread);}
+      const dot=document.getElementById('menuNotificationDot');
+      if(dot) dot.hidden=unread===0;
+      const toggle=document.getElementById('menuToggle');
+      if(toggle) toggle.setAttribute('aria-label',unread?`Buka menu, ${unread} notifikasi belum dibaca`:'Buka menu');
+    }catch(error){console.warn('[BEARN notifications badge]',error.message);}
+  }
   const guestMenu=document.querySelector('[data-guest-only]');
   const memberMenu=document.querySelector('[data-member-only]');
   const balanceWrap=document.getElementById('navBalanceWrap');
@@ -26,11 +44,6 @@ export async function init(){
   if(balanceWrap) balanceWrap.hidden=!isLoggedIn;
 
   if(isLoggedIn){
-    try {
-      const { initNotificationBadge } = await import('/js/notifications-ui.js');
-      await initNotificationBadge(client, user);
-    } catch (error) { console.warn('[BEARN notifications]', error); }
-
     const balance=document.getElementById('navBalance');
     if(balance&&client){
       const {data:w,error}=await client.from('wallet_accounts')
