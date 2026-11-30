@@ -18,7 +18,15 @@
         <h1>Dashboard</h1>
         <p class="muted">Pantau performa link, transaksi sukses, dan penghasilan dalam satu tampilan.</p>
       </div>
-      <div class="last-updated"><span class="live-dot"></span><span id="lastUpdated">Memuat statistik…</span></div>
+      <div class="dashboard-controls">
+        <div class="net-total"><small>Total penghasilan bersih</small><strong id="totalNetRevenue">Rp0</strong></div>
+        <label class="period-control" for="dashboardPeriod">Periode laporan
+          <select id="dashboardPeriod">
+            <option value="7">7 hari</option><option value="15">15 hari</option><option value="30">1 bulan</option><option value="90">3 bulan</option><option value="365">12 bulan</option>
+          </select>
+        </label>
+        <div class="last-updated"><span class="live-dot"></span><span id="lastUpdated">Memuat statistik…</span></div>
+      </div>
     </section>
 
     <section class="analytics-section" aria-labelledby="autoSectionTitle">
@@ -32,34 +40,34 @@
         <article class="metric-card metric-blue">
           <div class="metric-card-top"><span class="metric-icon"><i class="fa-solid fa-link" aria-hidden="true"></i></span><span class="metric-period">TOTAL</span></div>
           <div class="metric-label">Total Auto Link</div><div class="metric-value" id="autoLinkCount">0</div>
-          <div class="metric-bottom"><span class="trend-chip" id="autoLinkCountTrend">— 0%</span><span>link baru · 7 hari</span></div>
+          <div class="metric-bottom"><span class="trend-chip" id="autoLinkCountTrend">— 0%</span><span>link baru · periode terpilih</span></div>
         </article>
         <article class="metric-card metric-violet">
           <div class="metric-card-top"><span class="metric-icon"><i class="fa-solid fa-eye" aria-hidden="true"></i></span><span class="metric-period">TOTAL</span></div>
-          <div class="metric-label">View Gratis Berhasil</div><div class="metric-value" id="autoLinkViewCount">0</div>
-          <div class="metric-bottom"><span class="trend-chip" id="autoLinkViewsTrend">— 0%</span><span>vs 7 hari sebelumnya</span></div>
+          <div class="metric-label">Total View Berhasil</div><div class="metric-value" id="autoLinkViewCount">0</div>
+          <div class="metric-bottom"><span class="trend-chip" id="autoLinkViewsTrend">— 0%</span><span>vs periode sebelumnya</span></div>
         </article>
         <article class="metric-card metric-amber">
           <div class="metric-card-top"><span class="metric-icon"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i></span><span class="metric-period">PAID</span></div>
           <div class="metric-label">Direct Access Terjual</div><div class="metric-value" id="autoLinkPaidCount">0</div>
-          <div class="metric-bottom"><span class="trend-chip" id="autoLinkSalesTrend">— 0%</span><span>vs 7 hari sebelumnya</span></div>
+          <div class="metric-bottom"><span class="trend-chip" id="autoLinkSalesTrend">— 0%</span><span>vs periode sebelumnya</span></div>
         </article>
         <article class="metric-card metric-green">
           <div class="metric-card-top"><span class="metric-icon"><i class="fa-solid fa-wallet" aria-hidden="true"></i></span><span class="metric-period">BERSIH</span></div>
           <div class="metric-label">Total Penghasilan Auto Link</div><div class="metric-value" id="autoLinkTotalRevenue">Rp0</div>
-          <div class="metric-bottom"><span class="trend-chip" id="autoLinkRevenueTrend">— 0%</span><span>vs 7 hari sebelumnya</span></div>
+          <div class="metric-bottom"><span class="trend-chip" id="autoLinkRevenueTrend">— 0%</span><span>vs periode sebelumnya</span></div>
         </article>
       </div>
 
       <section class="trend-panel" aria-label="Grafik tren Auto Link">
-        <div class="trend-panel-head"><div><h3>Performa Auto Link</h3><p>Pergerakan harian selama 7 hari terakhir.</p></div><span class="trend-range"><i class="fa-regular fa-calendar" aria-hidden="true"></i> 7 hari terakhir</span></div>
+        <div class="trend-panel-head"><div><h3>Performa Auto Link</h3><p>Pergerakan harian sesuai periode laporan.</p></div><span class="trend-range" id="autoTrendRange"><i class="fa-regular fa-calendar" aria-hidden="true"></i> 7 hari terakhir</span></div>
         <div class="chart-tabs" role="group" aria-label="Pilih data grafik Auto Link">
           <button class="chart-tab is-active" type="button" data-chart-group="auto" data-chart-key="views">View</button>
           <button class="chart-tab" type="button" data-chart-group="auto" data-chart-key="sales">Direct Access</button>
           <button class="chart-tab" type="button" data-chart-group="auto" data-chart-key="revenue">Penghasilan</button>
         </div>
         <div class="chart-summary"><strong id="autoChartTotal">0</strong><span id="autoChartCaption">View valid per hari</span></div>
-        <div id="autoTrendChart" class="trend-chart" role="img" aria-label="Grafik tren Auto Link tujuh hari"></div>
+        <div id="autoTrendChart" class="trend-chart" role="img" aria-label="Grafik tren Auto Link"></div><div class="chart-point-detail" id="autoChartPointDetail" aria-live="polite">Pilih titik grafik untuk melihat rincian tanggal, view, transaksi, dan penghasilan bersih.</div>
       </section>
     </section>
 
@@ -74,24 +82,40 @@
         <article class="metric-card metric-cyan">
           <div class="metric-card-top"><span class="metric-icon"><i class="fa-solid fa-receipt" aria-hidden="true"></i></span><span class="metric-period">PAID</span></div>
           <div class="metric-label">Transaksi Berhasil</div><div class="metric-value" id="paymentLinkPaidCount">0</div>
-          <div class="metric-bottom"><span class="trend-chip" id="paymentLinkSalesTrend">— 0%</span><span>vs 7 hari sebelumnya</span></div>
+          <div class="metric-bottom"><span class="trend-chip" id="paymentLinkSalesTrend">— 0%</span><span>vs periode sebelumnya</span></div>
         </article>
         <article class="metric-card metric-emerald">
           <div class="metric-card-top"><span class="metric-icon"><i class="fa-solid fa-sack-dollar" aria-hidden="true"></i></span><span class="metric-period">BERSIH</span></div>
           <div class="metric-label">Total Penghasilan Payment Link</div><div class="metric-value" id="paymentLinkRevenue">Rp0</div>
-          <div class="metric-bottom"><span class="trend-chip" id="paymentLinkRevenueTrend">— 0%</span><span>setelah biaya platform 10%</span></div>
+          <div class="metric-bottom"><span class="trend-chip" id="paymentLinkRevenueTrend">— 0%</span><span>penghasilan bersih</span></div>
         </article>
       </div>
 
       <section class="trend-panel" aria-label="Grafik tren Payment Link">
-        <div class="trend-panel-head"><div><h3>Performa Payment Link</h3><p>Tren transaksi dan pendapatan bersih harian.</p></div><span class="trend-range"><i class="fa-regular fa-calendar" aria-hidden="true"></i> 7 hari terakhir</span></div>
+        <div class="trend-panel-head"><div><h3>Performa Payment Link</h3><p>Tren transaksi dan pendapatan bersih harian.</p></div><span class="trend-range" id="paymentTrendRange"><i class="fa-regular fa-calendar" aria-hidden="true"></i> 7 hari terakhir</span></div>
         <div class="chart-tabs" role="group" aria-label="Pilih data grafik Payment Link">
           <button class="chart-tab is-active" type="button" data-chart-group="payment" data-chart-key="sales">Transaksi</button>
           <button class="chart-tab" type="button" data-chart-group="payment" data-chart-key="revenue">Penghasilan</button>
         </div>
         <div class="chart-summary"><strong id="paymentChartTotal">0</strong><span id="paymentChartCaption">Transaksi sukses per hari</span></div>
-        <div id="paymentTrendChart" class="trend-chart" role="img" aria-label="Grafik tren Payment Link tujuh hari"></div>
+        <div id="paymentTrendChart" class="trend-chart" role="img" aria-label="Grafik tren Payment Link"></div><div class="chart-point-detail" id="paymentChartPointDetail" aria-live="polite">Pilih titik grafik untuk melihat rincian tanggal, transaksi, dan penghasilan bersih.</div>
       </section>
+    </section>
+
+    <section class="analytics-section report-section" aria-labelledby="dailyReportTitle">
+      <div class="section-heading">
+        <div class="section-heading-icon report-heading-icon"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i></div>
+        <div><span class="section-kicker">PERFORMANCE REPORT</span><h2 id="dailyReportTitle">Laporan Harian</h2><p>Rincian Auto Link dan Payment Link sesuai periode yang dipilih.</p></div>
+      </div>
+      <div class="report-table-wrap">
+        <table class="report-table"><thead><tr><th>Tanggal</th><th>Auto Link</th><th>Payment Link</th><th>Total Bersih</th></tr></thead><tbody id="dailyReportBody"><tr><td colspan="4" class="report-empty">Memuat laporan…</td></tr></tbody></table>
+      </div>
+      <div class="report-pagination"><span id="dailyReportInfo">—</span><div><button type="button" id="dailyReportPrev" disabled>‹ Sebelumnya</button><button type="button" id="dailyReportNext" disabled>Berikutnya ›</button></div></div>
+
+      <div class="monthly-report-head"><div><h3>Ringkasan Bulanan</h3><p>Akumulasi transaksi dan pendapatan bersih per bulan.</p></div></div>
+      <div class="report-table-wrap">
+        <table class="report-table"><thead><tr><th>Bulan</th><th>View Auto Link</th><th>Transaksi</th><th>Total Bersih</th></tr></thead><tbody id="monthlyReportBody"><tr><td colspan="4" class="report-empty">Memuat ringkasan…</td></tr></tbody></table>
+      </div>
     </section>
 
     <section class="quick-access-section">
