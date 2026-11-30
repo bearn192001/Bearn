@@ -125,3 +125,11 @@
 .nav-notification-badge-top{position:absolute;right:2px;top:1px;width:11px;min-width:11px;height:11px;padding:0;border-width:2px}
 .nav-notification-badge-menu{margin-left:auto;min-width:21px;height:21px;font-size:9px}
 .nav-notifications-link .nav-chevron{margin-left:8px!important}
+
+/* Notification indicators */
+.mobile-menu{position:relative!important}
+.nav-notification-badge{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;background:#e53945;color:#fff;font:800 9px 'DM Sans',sans-serif;line-height:1;border-radius:999px;box-shadow:0 0 0 2px #fff}
+.nav-notification-badge[hidden]{display:none!important}
+.nav-notification-badge-top{position:absolute;top:3px;right:4px;width:10px;height:10px;min-width:10px;padding:0;border:2px solid #fff}
+.nav-notification-badge-menu{flex:0 0 auto;min-width:19px;height:19px;padding:0 5px;margin-left:auto}
+.nav-dropdown .nav-notifications-link .nav-chevron{margin-left:0!important}
