@@ -1,1 +1,59 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f7fb"><title>Notifikasi — BEARN</title><link rel="stylesheet" href="/css/notifikasi.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script type="module" src="/js/notifikasi.js"></script></head><body data-auth="required"><div data-component="navbar"></div><main class="app"><section class="hero"><span class="eyebrow">ACTIVITY CENTER</span><h1>Notifikasi</h1><p class="muted">Semua aktivitas akun, transaksi, penarikan, pendapatan, dan pengumuman admin ada di sini.</p></section><section class="card notice-card"><div class="notice-toolbar"><div><h2>Aktivitas terbaru</h2><p class="muted">Notifikasi baru ditandai dengan titik merah.</p></div><a href="/dashboard.html" class="notice-back"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Dashboard</a></div><p id="noticeStatus" class="notice-status" role="status" aria-live="polite"></p><div id="noticeList" class="notice-list" aria-live="polite"></div><div id="noticeEmpty" class="empty" hidden>Belum ada notifikasi.</div></section></main><div data-component="footer"></div></body></html>
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Notifikasi — BEARN</title>
+  <link rel="stylesheet" href="/css/notifikasi.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="module" src="/js/notifikasi.js"></script>
+</head>
+<body data-auth="required">
+  <div data-component="navbar"></div>
+  <main class="app notice-page">
+    <section class="hero">
+      <span class="eyebrow">ACTIVITY CENTER</span>
+      <h1>Notifikasi</h1>
+      <p class="muted">Pengumuman admin dan seluruh aktivitas akun BEARN.</p>
+    </section>
+    <section class="card notice-card">
+      <div class="notice-toolbar">
+        <div><h2>Pusat Notifikasi</h2><p class="muted">Pengumuman admin selalu berada di bagian paling atas dan tidak dapat dihapus.</p></div>
+        <div class="notice-actions">
+          <button type="button" class="notice-btn notice-btn-primary" id="markAllRead"><i class="fa-solid fa-check-double"></i> Tandai semua dibaca</button>
+          <button type="button" class="notice-btn notice-btn-danger" id="deleteAllRead"><i class="fa-solid fa-trash"></i> Hapus semua yang sudah dibaca</button>
+        </div>
+      </div>
+      <p id="noticeStatus" class="notice-status" role="status" aria-live="polite">Memuat notifikasi…</p>
+      <section class="notice-section" aria-labelledby="announcementHeading">
+        <div class="notice-section-title"><h2 id="announcementHeading"><i class="fa-solid fa-bullhorn"></i> Pengumuman Admin</h2><span class="notice-protected">Tidak dapat dihapus</span></div>
+        <div id="announcementList" class="notice-list"></div>
+        <div id="announcementEmpty" class="notice-empty" hidden>Belum ada pengumuman admin.</div>
+      </section>
+      <section class="notice-section" aria-labelledby="activityHeading">
+        <div class="notice-section-title"><h2 id="activityHeading"><i class="fa-solid fa-bell"></i> Pembelian, Withdrawal & Aktivitas</h2><span id="activityCount" class="notice-count"></span></div>
+        <div id="noticeList" class="notice-list"></div>
+        <div id="noticeEmpty" class="notice-empty" hidden>Belum ada notifikasi aktivitas.</div>
+        <div class="notice-pagination" id="noticePagination" hidden>
+          <button type="button" id="noticePrev" class="notice-btn">Sebelumnya</button>
+          <span id="noticePageLabel" aria-live="polite"></span>
+          <button type="button" id="noticeNext" class="notice-btn">Berikutnya</button>
+        </div>
+      </section>
+    </section>
+  </main>
+  <div class="notice-modal" id="noticeModal" hidden>
+    <div class="notice-modal-backdrop" data-close-modal></div>
+    <section class="notice-modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button type="button" class="notice-modal-close" id="modalClose" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+      <span class="notice-modal-kicker" id="modalKicker">DETAIL NOTIFIKASI</span>
+      <h2 id="modalTitle"></h2>
+      <time id="modalDate"></time>
+      <div id="modalBody" class="notice-modal-body"></div>
+      <div class="notice-modal-actions" id="modalActions"></div>
+    </section>
+  </div>
+  <div data-component="footer"></div>
+</body>
+</html>
