@@ -80,6 +80,29 @@ document.addEventListener('DOMContentLoaded', async () => {
   try {
     currentUser = await user();
     if (!client || !currentUser) throw new Error('Sesi login tidak tersedia. Silakan masuk kembali.');
+    $('currentAccountEmail').textContent = currentUser.email || '—';
+    $('changeEmailForm')?.addEventListener('submit', async event => {
+      event.preventDefault();
+      const nextEmail = $('newAccountEmail').value.trim().toLowerCase();
+      const feedback = $('emailChangeFeedback');
+      if (!nextEmail || nextEmail === String(currentUser.email || '').toLowerCase()) {
+        feedback.textContent = 'Masukkan alamat email baru yang berbeda dari email saat ini.';
+        return;
+      }
+      const button = $('changeEmailButton'); button.disabled = true; feedback.textContent = 'Memproses perubahan email…';
+      try {
+        const { data, error } = await client.auth.updateUser({ email: nextEmail });
+        if (error) throw error;
+        currentUser = data.user || currentUser;
+        feedback.textContent = currentUser.email === nextEmail
+          ? 'Permintaan perubahan email berhasil diproses. Ikuti verifikasi email baru jika diminta Supabase.'
+          : 'Permintaan perubahan email dikirim. Periksa email baru untuk menyelesaikan perubahan.';
+        $('currentAccountEmail').textContent = currentUser.email || nextEmail;
+        $('newAccountEmail').value = '';
+      } catch (error) {
+        feedback.textContent = error.message || 'Gagal mengganti email.';
+      } finally { button.disabled = false; }
+    });
     await loadMethods();
   } catch (error) {
     console.error('[BEARN settings]', error);

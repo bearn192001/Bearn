@@ -3,6 +3,59 @@ import {SUPABASE_URL,SUPABASE_ANON_KEY} from '/js/config.js';
 import {initLoginAnnouncement} from '/js/login-announcement.js';
 let client=null;
 
+let deviceHeartbeatStarted = false;
+function bearnDeviceKey(userId){
+  const keyName=`bearn_device_key_${userId}`;
+  let key=localStorage.getItem(keyName);
+  if(!key){if(crypto.randomUUID) key=crypto.randomUUID(); else {const b=new Uint8Array(16);crypto.getRandomValues(b);b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;key=[...b].map((x,i)=>`${[4,6,8,10].includes(i)?'-':''}${x.toString(16).padStart(2,'0')}`).join('');}localStorage.setItem(keyName,key);}
+  return key;
+}
+function bearnDeviceName(){
+  const ua=navigator.userAgent||'';
+  let device='Perangkat';
+  if(/iPhone/i.test(ua)) device='iPhone';
+  else if(/iPad/i.test(ua)) device='iPad';
+  else if(/Android/i.test(ua)){
+    const m=ua.match(/;\s*([^;)]+)\s*Build\//i);
+    device=m?.[1]?.replace(/^Linux;\s*/i,'').trim()||'Android';
+    if(/SM-/i.test(device)) device+=' (Samsung)';
+  } else if(/Macintosh/i.test(ua)) device='Mac';
+  else if(/Windows/i.test(ua)) device='PC Windows';
+  else if(/CrOS/i.test(ua)) device='Chromebook';
+  const browser=/Edg\//.test(ua)?'Edge':/Firefox\//.test(ua)?'Firefox':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':'Browser';
+  return `${device} · ${browser}`;
+}
+async function initDeviceSession(authUser){
+  if(!client||!authUser||deviceHeartbeatStarted)return;
+  deviceHeartbeatStarted=true;
+  let deviceKey;
+  try{
+    deviceKey=bearnDeviceKey(authUser.id);
+    const deviceName=bearnDeviceName();
+    const {data:registered,error}=await client.rpc('bearn_register_my_device',{p_device_key:deviceKey,p_device_name:deviceName,p_user_agent:navigator.userAgent||''});
+    if(error) throw error;
+    if(registered===false){
+      await client.auth.signOut({scope:'local'});
+      location.href='/login.html?device=revoked';
+      return;
+    }
+    const {data:sessionData}=await client.auth.getSession();
+    const accessToken=sessionData?.session?.access_token;
+    if(accessToken){
+      try{await fetch('/api/device-session',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({accessToken,deviceKey,deviceName})});}catch(error){console.warn('[BEARN device IP]',error.message);}
+    }
+    const check=async()=>{
+      const {data,error:checkError}=await client.rpc('bearn_touch_my_device',{p_device_key:deviceKey});
+      if(checkError){console.warn('[BEARN device heartbeat]',checkError.message);return;}
+      if(data===false){
+        await client.auth.signOut({scope:'local'});
+        location.href='/login.html?device=revoked';
+      }
+    };
+    setInterval(check,30000);
+  }catch(error){console.warn('[BEARN device registry]',error.message);}
+}
+
 export async function init(){
   await loadComponents();
   if(window.supabase?.createClient&&SUPABASE_URL&&SUPABASE_ANON_KEY){
@@ -19,6 +72,7 @@ export async function init(){
   }
 
   const isLoggedIn=!!user;
+  if(isLoggedIn) await initDeviceSession(user);
   const adminLink=document.getElementById('navAdminLink');
   if(adminLink) adminLink.hidden=true;
   if(isLoggedIn && client){
