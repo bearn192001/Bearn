@@ -107,3 +107,10 @@
   .daily-limit-top{align-items:flex-start;flex-direction:column;gap:5px}
   .history-top{align-items:flex-start;flex-direction:column}
 }
+
+.withdraw-load-notice{display:flex;align-items:center;gap:8px;margin:0 0 18px;padding:12px 14px;border:1px solid #dce8ff;border-radius:12px;background:#f5f8ff;color:#52658c;font-size:11px;line-height:1.55}
+.withdraw-load-notice[hidden]{display:none}
+.withdraw-load-notice.is-error{border-color:#f2d5d5;background:#fff7f7;color:#a84d4d}
+.withdraw-retry{border:0;border-radius:8px;padding:6px 10px;background:#405fc7;color:#fff;font-size:10px;font-weight:800;cursor:pointer}
+.status-tag{gap:6px}
+.status-tag .fa-circle-check{color:#16865b}.status-tag .fa-circle-xmark{color:#c95a5a}.status-tag .fa-hourglass-half{color:#496bd5}
