@@ -1,6 +1,23 @@
 import { client } from '/js/core.js';
 
 const STORAGE_KEY = 'bearn_saved_accounts_v1';
+const TURNSTILE_SITE_KEY = '0x4AAAAAAGamHV3PGCupdhbB';
+let loginCaptchaToken = '';
+let registerCaptchaToken = '';
+let loginCaptchaWidget = null;
+let registerCaptchaWidget = null;
+function initTurnstile(containerId, onToken) {
+  const mount = () => {
+    const node = $(containerId);
+    if (!node || !window.turnstile || node.dataset.widgetReady) return;
+    node.dataset.widgetReady = '1';
+    const widgetId = window.turnstile.render(node, { sitekey: TURNSTILE_SITE_KEY, theme: 'light', callback: token => onToken(token), 'expired-callback': () => onToken(''), 'error-callback': () => onToken('') });
+    if (containerId === 'loginTurnstile') loginCaptchaWidget = widgetId;
+    if (containerId === 'registerTurnstile') registerCaptchaWidget = widgetId;
+  };
+  if (window.turnstile) mount();
+  else { let tries = 0; const timer = setInterval(() => { if (window.turnstile || ++tries > 40) { clearInterval(timer); mount(); } }, 250); }
+}
 const $ = (id) => document.getElementById(id);
 const readAccounts = () => {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]').filter(x => x && x.username && x.email); }
@@ -67,7 +84,8 @@ function showSelectedAccount(account) {
 function renderAccounts(filter = '') {
   const list = $('savedAccounts');
   const allAccounts = readAccounts();
-  const accounts = allAccounts.filter(x => x.username.toLowerCase().includes(filter.toLowerCase()));
+  const normalized = filter.toLowerCase();
+  const accounts = allAccounts.filter(x => x.username.toLowerCase().includes(normalized) || x.email.toLowerCase().includes(normalized));
   if (!list) return;
   list.innerHTML = '';
   $('emptyAccounts').hidden = accounts.length > 0;
@@ -85,7 +103,10 @@ function renderAccounts(filter = '') {
 async function completeLogin(email, password, usernameHint, noticeNode, button) {
   if (!client) { notice(noticeNode, 'Konfigurasi Supabase belum diisi.'); return; }
   setBusy(button, true, 'Masuk');
-  const { data, error } = await client.auth.signInWithPassword({ email, password });
+  if (!loginCaptchaToken) { notice(noticeNode, 'Selesaikan verifikasi Cloudflare terlebih dahulu.'); setBusy(button, false, 'Masuk'); return; }
+  const { data, error } = await client.auth.signInWithPassword({ email, password, captchaToken: loginCaptchaToken });
+  loginCaptchaToken = '';
+  if (loginCaptchaWidget !== null && window.turnstile) window.turnstile.reset(loginCaptchaWidget);
   if (error) {
     const message = friendlyError(error);
     notice(noticeNode, message.includes('Username atau kata sandi') ? 'Kata sandi salah. Periksa kembali kata sandimu.' : message);
@@ -99,6 +120,7 @@ async function completeLogin(email, password, usernameHint, noticeNode, button) 
 }
 export function bindAuth() {
   togglePasswordButtons();
+  initTurnstile('loginTurnstile', token => { loginCaptchaToken = token; });
   const loginForm = $('authForm');
   if (loginForm && loginForm.dataset.mode !== 'register') {
     renderAccounts();
@@ -112,19 +134,23 @@ export function bindAuth() {
     $('accountSearch')?.addEventListener('keydown', e => {
       if (e.key !== 'Enter') return;
       e.preventDefault();
-      const match = readAccounts().find(x => x.username.toLowerCase() === e.currentTarget.value.trim().toLowerCase());
+      const value = e.currentTarget.value.trim();
+      const match = readAccounts().find(x => x.username.toLowerCase() === value.toLowerCase() || x.email.toLowerCase() === value.toLowerCase());
       if (match) showSelectedAccount(match);
-      else notice($('usernameNotice'), 'Username tidak ditemukan. Periksa kembali atau masuk menggunakan email.');
+      else if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) { $('accountPicker').hidden = true; $('authForm').hidden = true; $('emailLoginForm').hidden = false; $('loginEmail').value = value; $('emailPassword').focus(); }
+      else notice($('usernameNotice'), 'Username belum tersimpan di perangkat ini. Masuk menggunakan email akunmu untuk login pertama kali.');
     });
     $('accountSearch')?.addEventListener('change', e => {
       const value = e.target.value.trim();
-      if (value && !readAccounts().some(x => x.username.toLowerCase() === value.toLowerCase()))
-        notice($('usernameNotice'), 'Username tidak ditemukan. Periksa kembali username-mu.');
+      if (value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && !readAccounts().some(x => x.username.toLowerCase() === value.toLowerCase()))
+        notice($('usernameNotice'), 'Username belum tersimpan di perangkat ini. Coba masuk menggunakan email.');
     });
     $('useEmailLogin')?.addEventListener('click', () => {
+      const searchValue = $('accountSearch')?.value.trim() || '';
       $('accountPicker').hidden = true;
       $('authForm').hidden = true;
       $('emailLoginForm').hidden = false;
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(searchValue)) $('loginEmail').value = searchValue;
       $('loginEmail').focus();
     });
     const back = () => {
@@ -153,6 +179,7 @@ export function bindAuth() {
   }
   if (!loginForm || loginForm.dataset.mode !== 'register') return;
   const form = loginForm;
+  initTurnstile('registerTurnstile', token => { registerCaptchaToken = token; });
   const password = $('regPassword');
   const confirm = $('regConfirm');
   const strengthBar = $('strengthBar');
@@ -190,12 +217,15 @@ export function bindAuth() {
     if (pass.length < 8) { notice($('registerNotice'), 'Kata sandi minimal 8 karakter.'); password.focus(); return; }
     if (pass !== confirm.value) { notice($('registerNotice'), 'Konfirmasi kata sandi tidak cocok.'); confirm.focus(); return; }
     if (!client) { notice($('registerNotice'), 'Konfigurasi Supabase belum diisi.'); return; }
+    if (!registerCaptchaToken) { notice($('registerNotice'), 'Selesaikan verifikasi Cloudflare terlebih dahulu.'); return; }
     const submit = $('registerSubmit');
     setBusy(submit, true, 'Daftar sekarang');
     const { data, error } = await client.auth.signUp({
       email, password: pass,
-      options: { data: { username, full_name: username } }
+      options: { captchaToken: registerCaptchaToken, data: { username, full_name: username } }
     });
+    registerCaptchaToken = '';
+    if (registerCaptchaWidget !== null && window.turnstile) window.turnstile.reset(registerCaptchaWidget);
     if (error) {
       notice($('registerNotice'), friendlyError(error));
       setBusy(submit, false, 'Daftar sekarang');
