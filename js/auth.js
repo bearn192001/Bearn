@@ -6,74 +6,111 @@ let loginCaptchaToken = '';
 let registerCaptchaToken = '';
 let loginCaptchaWidget = null;
 let registerCaptchaWidget = null;
-const turnstileWaiters = new Map();
 
 function setCaptchaButtonState(containerId, token) {
-  const button = containerId === 'registerTurnstile'
-    ? $('registerSubmit')
-    : document.querySelector('#authForm button[type="submit"], #emailLoginForm button[type="submit"]');
-  if (button && !button.classList.contains('is-loading')) button.disabled = !token;
-  if (containerId === 'loginTurnstile') {
-    document.querySelectorAll('#authForm button[type="submit"], #emailLoginForm button[type="submit"]')
-      .forEach(item => { if (!item.classList.contains('is-loading')) item.disabled = !token; });
-  }
+  const selectors = containerId === 'registerTurnstile'
+    ? ['#registerSubmit']
+    : ['#authForm button[type="submit"]', '#emailLoginForm button[type="submit"]'];
+  selectors.forEach(selector => {
+    document.querySelectorAll(selector).forEach(button => {
+      if (!button.classList.contains('is-loading')) button.disabled = !token;
+    });
+  });
+}
+
+function resetTurnstile(widgetId) {
+  if (widgetId === null || !window.turnstile) return;
+  try { window.turnstile.reset(widgetId); }
+  catch (error) { console.warn('[BEARN Turnstile] Gagal mereset widget:', error); }
 }
 
 function initTurnstile(containerId, onToken) {
   const node = document.getElementById(containerId);
   if (!node || node.dataset.widgetReady === '1') return;
+
+  const noticeId = containerId === 'registerTurnstile' ? 'registerNotice' : 'usernameNotice';
   const script = document.getElementById('bearn-turnstile-script');
   let attempts = 0;
+  let mounting = false;
   let finished = false;
+  let timer = null;
+
+  const showLoadError = () => {
+    const message = document.getElementById(noticeId);
+    if (message) notice(message, 'Verifikasi Cloudflare belum dapat dimuat. Periksa koneksi, pemblokir konten, dan konfigurasi domain Turnstile.');
+  };
 
   const mount = () => {
-    if (finished || !node.isConnected || !window.turnstile) return false;
+    if (finished || mounting || !node.isConnected || !window.turnstile) return;
+    mounting = true;
     try {
       window.turnstile.ready(() => {
-        if (finished || node.dataset.widgetReady === '1') return;
+        if (finished || !node.isConnected) { mounting = false; return; }
         try {
           const widgetId = window.turnstile.render(node, {
             sitekey: TURNSTILE_SITE_KEY,
             theme: 'light',
-            callback: token => { onToken(token || ''); setCaptchaButtonState(containerId, !!token); },
-            'expired-callback': () => { onToken(''); setCaptchaButtonState(containerId, false); },
-            'error-callback': () => { onToken(''); setCaptchaButtonState(containerId, false); }
+            callback: token => {
+              onToken(typeof token === 'string' ? token : '');
+              setCaptchaButtonState(containerId, !!token);
+            },
+            'expired-callback': () => {
+              onToken('');
+              setCaptchaButtonState(containerId, false);
+            },
+            'error-callback': () => {
+              onToken('');
+              setCaptchaButtonState(containerId, false);
+              showLoadError();
+            },
+            'timeout-callback': () => {
+              onToken('');
+              setCaptchaButtonState(containerId, false);
+            }
           });
           finished = true;
           node.dataset.widgetReady = '1';
           if (containerId === 'loginTurnstile') loginCaptchaWidget = widgetId;
           if (containerId === 'registerTurnstile') registerCaptchaWidget = widgetId;
+          if (timer) window.clearInterval(timer);
         } catch (error) {
+          mounting = false;
           console.error('[BEARN Turnstile] Widget gagal dirender:', error);
-          node.dataset.widgetReady = '';
-          onToken('');
-          setCaptchaButtonState(containerId, false);
         }
       });
-      return true;
     } catch (error) {
-      console.warn('[BEARN Turnstile] Menunggu API Cloudflare:', error);
-      return false;
+      mounting = false;
+      console.warn('[BEARN Turnstile] API belum siap:', error);
     }
   };
 
+  onToken('');
   setCaptchaButtonState(containerId, false);
-  if (mount()) return;
-  const timer = window.setInterval(() => {
+  mount();
+
+  timer = window.setInterval(() => {
+    if (finished) { window.clearInterval(timer); return; }
     attempts += 1;
-    if (mount() || attempts >= 300) {
+    mount();
+    if (attempts >= 120 && !finished) {
       window.clearInterval(timer);
-      if (!finished) {
-        const message = document.getElementById(containerId === 'registerTurnstile' ? 'registerNotice' : 'usernameNotice');
-        if (message) notice(message, 'Verifikasi Cloudflare belum termuat. Periksa koneksi lalu muat ulang halaman.');
-      }
+      showLoadError();
     }
-  }, 200);
-  script?.addEventListener('load', mount, { once: true });
-  script?.addEventListener('error', () => {
-    window.clearInterval(timer);
-    console.error('[BEARN Turnstile] Skrip Cloudflare gagal dimuat.');
-  }, { once: true });
+  }, 250);
+
+  if (script) {
+    script.addEventListener('load', mount, { once: true });
+    script.addEventListener('error', () => {
+      if (timer) window.clearInterval(timer);
+      onToken('');
+      setCaptchaButtonState(containerId, false);
+      showLoadError();
+      console.error('[BEARN Turnstile] Skrip Cloudflare gagal dimuat.');
+    }, { once: true });
+  } else {
+    if (timer) window.clearInterval(timer);
+    showLoadError();
+  }
 }
 const $ = (id) => document.getElementById(id);
 const readAccounts = () => {
@@ -177,7 +214,7 @@ async function completeLogin(email, password, usernameHint, noticeNode, button) 
       options: { captchaToken: loginCaptchaToken }
     });
     loginCaptchaToken = '';
-    if (loginCaptchaWidget !== null && window.turnstile) window.turnstile.reset(loginCaptchaWidget);
+    resetTurnstile(loginCaptchaWidget);
     setCaptchaButtonState('loginTurnstile', false);
     if (error) throw error;
     if (!data?.user || !data?.session) throw new Error('Sesi login tidak berhasil dibuat. Silakan coba lagi.');
@@ -206,7 +243,7 @@ async function completeLogin(email, password, usernameHint, noticeNode, button) 
     notice(noticeNode, message.includes('Username atau kata sandi') ? 'Username/email atau kata sandi salah. Periksa kembali.' : message);
     loginCaptchaToken = '';
     setBusy(button, false, 'Masuk');
-    if (loginCaptchaWidget !== null && window.turnstile) window.turnstile.reset(loginCaptchaWidget);
+    resetTurnstile(loginCaptchaWidget);
     setCaptchaButtonState('loginTurnstile', false);
   }
 }
@@ -214,7 +251,9 @@ async function completeLogin(email, password, usernameHint, noticeNode, button) 
 
 function initAuthLanguage() {
   const card = document.querySelector('.auth-card');
-  if (!card || card.querySelector('.auth-language-toggle')) return;
+  const root = document.querySelector('.auth-shell');
+  if (!card || !root || card.querySelector('.auth-language-toggle')) return;
+
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'auth-language-toggle';
@@ -224,6 +263,10 @@ function initAuthLanguage() {
 
   const translations = {
     login: {
+      'WELCOME BACK': 'WELCOME BACK',
+      'ACCOUNT ACCESS': 'ACCOUNT ACCESS',
+      'Semua link dan penghasilanmu, dalam satu tempat.': 'All your links and earnings, in one place.',
+      'Masuk kembali dan lanjutkan pekerjaanmu dengan pengalaman yang lebih praktis.': 'Sign in and continue your work with a smoother experience.',
       'Selamat datang kembali': 'Welcome back',
       'Pilih akunmu untuk melanjutkan.': 'Choose your account to continue.',
       'Username atau akun tersimpan': 'Username or saved account',
@@ -243,6 +286,10 @@ function initAuthLanguage() {
       'Ganti': 'Change'
     },
     register: {
+      'CREATE YOUR ACCOUNT': 'CREATE YOUR ACCOUNT',
+      'GET STARTED': 'GET STARTED',
+      'Mulai kelola link dengan cara yang lebih mudah.': 'Manage your links more easily.',
+      'Buat akun BEARN dan nikmati semua alat penting dalam satu dashboard.': 'Create a BEARN account and access essential tools in one dashboard.',
       'Buat akun baru': 'Create a new account',
       'Lengkapi data berikut untuk mulai menggunakan BEARN.': 'Complete the details below to start using BEARN.',
       'Username': 'Username',
@@ -260,37 +307,57 @@ function initAuthLanguage() {
       'Data akunmu dijaga dengan aman': 'Your account data is kept secure'
     }
   };
-  let english = false;
+
   const page = card.querySelector('#authForm[data-mode="register"]') ? 'register' : 'login';
   const dictionary = translations[page];
-  const nodes = [...card.querySelectorAll('h1,h2,p,label,small,b,span,a,button')];
-  const originals = new Map(nodes.map(node => [node, node.childElementCount ? null : node.textContent.trim()]));
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const textNodes = [];
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (node.parentElement?.closest('.auth-language-toggle')) continue;
+    textNodes.push(node);
+  }
+  const originals = new Map(textNodes.map(node => [node, node.nodeValue]));
+  const placeholders = [...root.querySelectorAll('input[placeholder]')].map(input => [input, input.placeholder]);
+
   button.addEventListener('click', () => {
-    english = !english;
+    const english = button.dataset.language !== 'en';
+    button.dataset.language = english ? 'en' : 'id';
     button.textContent = english ? 'ID' : 'EN';
     button.setAttribute('aria-label', english ? 'Ganti bahasa ke Indonesia' : 'Switch language to English');
-    nodes.forEach(node => {
+    document.documentElement.lang = english ? 'en' : 'id';
+
+    textNodes.forEach(node => {
       const original = originals.get(node);
-      if (!original) return;
-      if (english && dictionary[original]) node.textContent = dictionary[original];
-      else if (!english) node.textContent = original;
+      const key = original.trim();
+      if (!key || !dictionary[key]) return;
+      const translated = english ? dictionary[key] : key;
+      node.nodeValue = original.replace(key, translated);
     });
-    card.querySelectorAll('input[placeholder]').forEach(input => {
-      if (!input.dataset.originalPlaceholder) input.dataset.originalPlaceholder = input.placeholder;
-      const map = {
-        'Masukkan kata sandi': 'Enter your password',
-        'nama@gmail.com': 'name@gmail.com',
-        'Cari username yang pernah digunakan di perangkat ini': 'Search a username used on this device',
-        'Contoh: saputra123': 'Example: saputra123',
-        'Buat kata sandi': 'Create a password',
-        'Ulangi kata sandi': 'Re-enter your password'
-      };
-      input.placeholder = english ? (map[input.dataset.originalPlaceholder] || input.dataset.originalPlaceholder) : input.dataset.originalPlaceholder;
+
+    const placeholderMap = {
+      'Masukkan kata sandi': 'Enter your password',
+      'nama@gmail.com': 'name@gmail.com',
+      'Cari username yang pernah digunakan di perangkat ini': 'Search a username used on this device',
+      'Contoh: saputra123': 'Example: saputra123',
+      'Buat kata sandi': 'Create a password',
+      'Ulangi kata sandi': 'Re-enter your password'
+    };
+    placeholders.forEach(([input, original]) => {
+      input.placeholder = english ? (placeholderMap[original] || original) : original;
     });
   });
 }
 
 export function bindAuth() {
+  // A capture-phase guard prevents native GET navigation even if another
+  // listener is attached later. Passwords must never be serialized in URLs.
+  if (!window.__bearnAuthSubmitGuard) {
+    document.addEventListener('submit', event => {
+      if (event.target?.matches('#authForm, #emailLoginForm')) event.preventDefault();
+    }, true);
+    window.__bearnAuthSubmitGuard = true;
+  }
   togglePasswordButtons();
   initAuthLanguage();
   initTurnstile('loginTurnstile', token => { loginCaptchaToken = token; });
@@ -409,23 +476,35 @@ export function bindAuth() {
       data = result.data;
       if (result.error) throw result.error;
       if (!data?.user) throw new Error('Supabase tidak mengembalikan data akun. Silakan coba lagi.');
+      if (Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        throw new Error('Gmail ini sudah terdaftar. Silakan masuk atau gunakan fitur lupa kata sandi.');
+      }
     } catch (error) {
       console.error('[BEARN register]', error);
       notice($('registerNotice'), friendlyError(error));
       registerCaptchaToken = '';
       setBusy(submit, false, 'Daftar sekarang');
-      if (registerCaptchaWidget !== null && window.turnstile) window.turnstile.reset(registerCaptchaWidget);
+      resetTurnstile(registerCaptchaWidget);
       setCaptchaButtonState('registerTurnstile', false);
       return;
     }
     registerCaptchaToken = '';
-    if (registerCaptchaWidget !== null && window.turnstile) window.turnstile.reset(registerCaptchaWidget);
+    resetTurnstile(registerCaptchaWidget);
     setCaptchaButtonState('registerTurnstile', false);
     // Persist only the non-secret account identifier; never store the password.
     saveAccount(username.toLowerCase(), email);
     $('credentialUsername').textContent = username;
     $('credentialEmail').textContent = email;
-    $('credentialPassword').textContent = pass;
+    // Never expose a live password in the success dialog or its screenshot.
+    const passwordItem = $('credentialPassword')?.closest('.credential-item');
+    if (passwordItem) passwordItem.hidden = true;
+    $('credentialPassword').textContent = '';
+    const credentialDescription = $('credentialModal').querySelector('.credential-dialog > p');
+    if (credentialDescription) {
+      credentialDescription.textContent = data.session
+        ? 'Akun berhasil dibuat. Informasi username dan email dapat kamu simpan untuk login berikutnya.'
+        : 'Akun berhasil dibuat. Periksa email untuk menyelesaikan konfirmasi sebelum masuk ke BEARN.';
+    }
     $('credentialModal').hidden = false;
     document.body.classList.add('modal-open');
     setBusy(submit, false, 'Daftar sekarang');
