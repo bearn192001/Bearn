@@ -108,3 +108,5 @@ body.modal-open{overflow:hidden}
  .auth-subtitle{margin-bottom:23px}
 }
 @media(max-width:380px){.auth-card{padding:26px 18px}.credential-dialog{padding:20px}.credential-card{padding:14px}}
+
+.turnstile-wrap{display:flex;justify-content:center;margin:16px 0;min-height:65px;overflow:visible}.turnstile-wrap iframe{max-width:100%}
