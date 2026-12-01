@@ -1,10 +1,21 @@
-import '/css/login-announcement.css';
+// Load this stylesheet as a normal link element. A plain CSS import inside a
+// browser JavaScript module is not supported by native module loading and can
+// abort the entire core.js -> auth.js -> login.js dependency graph.
+function ensureAnnouncementStyles() {
+  if (document.querySelector('link[data-bearn-login-announcement-style]')) return;
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = '/css/login-announcement.css';
+  link.dataset.bearnLoginAnnouncementStyle = 'true';
+  document.head.appendChild(link);
+}
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[ch]);
 
 function ensurePopup() {
+  ensureAnnouncementStyles();
   let host = document.getElementById('bearnLoginAnnouncement');
   if (host) return host;
   host = document.createElement('section');
