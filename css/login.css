@@ -110,3 +110,6 @@ body.modal-open{overflow:hidden}
 @media(max-width:380px){.auth-card{padding:26px 18px}.credential-dialog{padding:20px}.credential-card{padding:14px}}
 
 .turnstile-wrap{display:flex;justify-content:center;margin:16px 0;min-height:65px;overflow:visible}.turnstile-wrap iframe{max-width:100%}
+
+/* Login states: never let flex display override the HTML hidden attribute. */
+.auth-form[hidden],#accountPicker[hidden],#emailLoginForm[hidden],#authForm[hidden]{display:none!important}
