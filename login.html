@@ -7,6 +7,7 @@
 <title>Masuk — BEARN</title>
 <link rel="stylesheet" href="/css/login.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script id="bearn-turnstile-script" src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <script type="module" src="/js/login.js"></script>
 </head>
 <body>
@@ -31,7 +32,7 @@
 
       <div id="loginNotice" class="auth-float-notice" role="alert" aria-live="polite"></div>
 
-      <form id="loginForm" class="auth-form login-simple-form" method="post" action="/login" novalidate>
+      <form id="loginForm" class="auth-form login-simple-form" method="post" action="/login.html" novalidate>
         <div class="field auth-field">
           <label for="loginIdentifier">Username / Gmail</label>
           <input id="loginIdentifier" name="identifier" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Masukkan username atau Gmail" required>
@@ -50,9 +51,8 @@
         <div class="forgot-row"><a href="/forgot-password.html" id="forgotPasswordLink">Lupa kata sandi?</a></div>
 
         <div class="turnstile-slot" aria-label="Verifikasi keamanan Cloudflare">
-          <div id="loginTurnstile" class="turnstile-wrap">
-            <span id="turnstileStatus" class="turnstile-loading">Memuat verifikasi keamanan…</span>
-          </div>
+          <div id="loginTurnstile" class="turnstile-wrap"></div>
+          <span id="turnstileStatus" class="turnstile-loading" role="status" aria-live="polite">Memuat verifikasi keamanan…</span>
         </div>
 
         <div class="page-actions">
