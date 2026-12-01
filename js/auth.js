@@ -2,17 +2,18 @@ import { client } from '/js/core.js';
 
 const STORAGE_KEY = 'bearn_saved_accounts_v1';
 const TURNSTILE_SITE_KEY = '0x4AAAAAAGamHV3PGCupdhbB';
-let loginCaptchaToken = '';
+const loginCaptchaTokens = { authForm: '', emailLoginForm: '' };
+const loginCaptchaWidgets = { authForm: null, emailLoginForm: null };
 let registerCaptchaToken = '';
-let loginCaptchaWidget = null;
 let registerCaptchaWidget = null;
-let loginCaptchaInitialized = false;
 
 function setCaptchaButtonState(containerId, token) {
-  const selectors = containerId === 'registerTurnstile'
-    ? ['#registerSubmit']
-    : ['#authForm button[type="submit"]', '#emailLoginForm button[type="submit"]'];
-  selectors.forEach(selector => {
+  const selectors = {
+    registerTurnstile: ['#registerSubmit'],
+    loginSavedTurnstile: ['#authForm button[type="submit"]'],
+    loginEmailTurnstile: ['#emailLoginForm button[type="submit"]']
+  };
+  (selectors[containerId] || []).forEach(selector => {
     document.querySelectorAll(selector).forEach(button => {
       if (!button.classList.contains('is-loading')) button.disabled = !token;
     });
@@ -27,26 +28,32 @@ function resetTurnstile(widgetId) {
 
 function initTurnstile(containerId, onToken) {
   const node = document.getElementById(containerId);
-  if (!node || node.dataset.widgetReady === '1') return;
+  if (!node || node.dataset.widgetReady === '1' || node.dataset.widgetLoading === '1') return;
 
-  const noticeId = containerId === 'registerTurnstile' ? 'registerNotice' : 'usernameNotice';
+  const noticeId = containerId === 'registerTurnstile'
+    ? 'registerNotice'
+    : containerId === 'loginSavedTurnstile' ? 'passwordNotice' : 'emailNotice';
   const script = document.getElementById('bearn-turnstile-script');
   let attempts = 0;
-  let mounting = false;
   let finished = false;
   let timer = null;
 
-  const showLoadError = () => {
-    const message = document.getElementById(noticeId);
-    if (message) notice(message, 'Verifikasi Cloudflare belum dapat dimuat. Periksa koneksi, pemblokir konten, dan konfigurasi domain Turnstile.');
+  const showLoadError = message => {
+    const target = document.getElementById(noticeId);
+    if (target) notice(target, message || 'Verifikasi Cloudflare gagal dimuat. Periksa koneksi, pemblokir konten, dan Site Key/domain Turnstile.');
   };
 
   const mount = () => {
-    if (finished || mounting || !node.isConnected || !window.turnstile) return;
-    mounting = true;
+    if (finished || !node.isConnected || !node.getClientRects().length || !window.turnstile) return;
+    if (node.dataset.widgetLoading === '1') return;
+    node.dataset.widgetLoading = '1';
+    node.querySelector('.turnstile-loading')?.remove();
     try {
       window.turnstile.ready(() => {
-        if (finished || !node.isConnected) { mounting = false; return; }
+        if (finished || !node.isConnected || !node.getClientRects().length) {
+          node.dataset.widgetLoading = '0';
+          return;
+        }
         try {
           const widgetId = window.turnstile.render(node, {
             sitekey: TURNSTILE_SITE_KEY,
@@ -59,28 +66,33 @@ function initTurnstile(containerId, onToken) {
               onToken('');
               setCaptchaButtonState(containerId, false);
             },
-            'error-callback': () => {
+            'error-callback': code => {
               onToken('');
               setCaptchaButtonState(containerId, false);
-              showLoadError();
+              showLoadError(code ? `Cloudflare Turnstile error (${code}). Periksa Site Key dan domain yang diizinkan.` : '');
             },
             'timeout-callback': () => {
               onToken('');
               setCaptchaButtonState(containerId, false);
+              showLoadError('Verifikasi Cloudflare melewati batas waktu. Silakan coba lagi.');
             }
           });
           finished = true;
           node.dataset.widgetReady = '1';
-          if (containerId === 'loginTurnstile') loginCaptchaWidget = widgetId;
+          node.dataset.widgetLoading = '0';
+          if (containerId === 'loginSavedTurnstile') loginCaptchaWidgets.authForm = widgetId;
+          if (containerId === 'loginEmailTurnstile') loginCaptchaWidgets.emailLoginForm = widgetId;
           if (containerId === 'registerTurnstile') registerCaptchaWidget = widgetId;
           if (timer) window.clearInterval(timer);
         } catch (error) {
-          mounting = false;
+          node.dataset.widgetLoading = '0';
+          node.textContent = 'Verifikasi keamanan belum dapat ditampilkan.';
           console.error('[BEARN Turnstile] Widget gagal dirender:', error);
+          showLoadError('Widget Cloudflare tidak dapat dirender. Periksa Site Key dan domain yang diizinkan.');
         }
       });
     } catch (error) {
-      mounting = false;
+      node.dataset.widgetLoading = '0';
       console.warn('[BEARN Turnstile] API belum siap:', error);
     }
   };
@@ -95,7 +107,8 @@ function initTurnstile(containerId, onToken) {
     mount();
     if (attempts >= 120 && !finished) {
       window.clearInterval(timer);
-      showLoadError();
+      node.textContent = 'Verifikasi keamanan gagal dimuat.';
+      showLoadError('Skrip Cloudflare tidak tersedia setelah 30 detik. Periksa koneksi atau pemblokir konten.');
     }
   }, 250);
 
@@ -105,41 +118,29 @@ function initTurnstile(containerId, onToken) {
       if (timer) window.clearInterval(timer);
       onToken('');
       setCaptchaButtonState(containerId, false);
-      showLoadError();
+      node.textContent = 'Skrip verifikasi Cloudflare gagal dimuat.';
+      showLoadError('Skrip Cloudflare gagal diunduh. Periksa koneksi atau pemblokir konten.');
       console.error('[BEARN Turnstile] Skrip Cloudflare gagal dimuat.');
     }, { once: true });
   } else {
     if (timer) window.clearInterval(timer);
-    showLoadError();
+    showLoadError('Elemen script Cloudflare tidak ditemukan pada halaman.');
   }
 }
+
 function activateLoginTurnstile(formId) {
+  const map = {
+    authForm: 'loginSavedTurnstile',
+    emailLoginForm: 'loginEmailTurnstile'
+  };
+  const containerId = map[formId];
   const form = document.getElementById(formId);
-  const slot = form?.querySelector('[data-turnstile-slot="login"]');
-  if (!slot) return;
-
-  let widgetNode = document.getElementById('loginTurnstile');
-  if (!widgetNode) {
-    widgetNode = document.createElement('div');
-    widgetNode.id = 'loginTurnstile';
-    widgetNode.className = 'turnstile-wrap';
-    widgetNode.setAttribute('aria-label', 'Verifikasi keamanan Cloudflare');
-  }
-
-  // Mount only after the selected login form is visible. Cloudflare cannot
-  // reliably calculate the challenge size inside a display:none form.
-  if (widgetNode.parentElement !== slot) slot.appendChild(widgetNode);
-
-  if (!loginCaptchaInitialized) {
-    loginCaptchaInitialized = true;
-    initTurnstile('loginTurnstile', token => { loginCaptchaToken = token; });
-  } else {
-    // The same widget is moved between the saved-account and email forms.
-    // Reset its single-use token whenever the login mode changes.
-    loginCaptchaToken = '';
-    resetTurnstile(loginCaptchaWidget);
-    setCaptchaButtonState('loginTurnstile', false);
-  }
+  if (!containerId || !form || form.hidden) return;
+  const node = document.getElementById(containerId);
+  if (!node || node.dataset.widgetReady === '1') return;
+  initTurnstile(containerId, token => {
+    loginCaptchaTokens[formId] = token;
+  });
 }
 
 const $ = (id) => document.getElementById(id);
@@ -195,11 +196,14 @@ function setBusy(button, busy, label) {
     button.disabled = true;
   } else {
     button.innerHTML = button.dataset.oldLabel || label;
-    const isRegister = button.id === 'registerSubmit';
-    button.disabled = isRegister ? !registerCaptchaToken : !loginCaptchaToken;
+    const formId = button.closest('form')?.id;
+    button.disabled = formId === 'authForm' || formId === 'emailLoginForm'
+      ? !loginCaptchaTokens[formId]
+      : button.id === 'registerSubmit' ? !registerCaptchaToken : false;
   }
   if (busy) button.innerHTML = 'Memproses…';
 }
+
 function showSelectedAccount(account) {
   $('selectedUsername').textContent = account.username;
   $('selectedEmail').textContent = account.email;
@@ -231,22 +235,24 @@ function renderAccounts(filter = '') {
     list.append(button);
   });
 }
-async function completeLogin(email, password, usernameHint, noticeNode, button) {
+async function completeLogin(email, password, usernameHint, noticeNode, button, formId) {
+  const captchaToken = loginCaptchaTokens[formId] || '';
+  const captchaWidget = loginCaptchaWidgets[formId];
   if (!client) { notice(noticeNode, 'Supabase belum siap. Muat ulang halaman dan coba lagi.'); return; }
   if (!email || !email.includes('@')) { notice(noticeNode, 'Alamat email akun tidak valid. Pilih akun tersimpan atau gunakan email.'); return; }
   if (!password) { notice(noticeNode, 'Masukkan kata sandi terlebih dahulu.'); return; }
-  if (!loginCaptchaToken) { notice(noticeNode, 'Selesaikan verifikasi Cloudflare terlebih dahulu.'); return; }
+  if (!captchaToken) { notice(noticeNode, 'Selesaikan verifikasi Cloudflare terlebih dahulu.'); return; }
 
   setBusy(button, true, 'Masuk');
   try {
     const { data, error } = await client.auth.signInWithPassword({
       email: email.trim().toLowerCase(),
       password,
-      options: { captchaToken: loginCaptchaToken }
+      options: { captchaToken }
     });
-    loginCaptchaToken = '';
-    resetTurnstile(loginCaptchaWidget);
-    setCaptchaButtonState('loginTurnstile', false);
+    loginCaptchaTokens[formId] = '';
+    resetTurnstile(captchaWidget);
+    setCaptchaButtonState(formId === 'authForm' ? 'loginSavedTurnstile' : 'loginEmailTurnstile', false);
     if (error) throw error;
     if (!data?.user || !data?.session) throw new Error('Sesi login tidak berhasil dibuat. Silakan coba lagi.');
 
@@ -272,10 +278,10 @@ async function completeLogin(email, password, usernameHint, noticeNode, button) 
     console.error('[BEARN login]', error);
     const message = friendlyError(error);
     notice(noticeNode, message.includes('Username atau kata sandi') ? 'Username/email atau kata sandi salah. Periksa kembali.' : message);
-    loginCaptchaToken = '';
+    loginCaptchaTokens[formId] = '';
     setBusy(button, false, 'Masuk');
-    resetTurnstile(loginCaptchaWidget);
-    setCaptchaButtonState('loginTurnstile', false);
+    resetTurnstile(captchaWidget);
+    setCaptchaButtonState(formId === 'authForm' ? 'loginSavedTurnstile' : 'loginEmailTurnstile', false);
   }
 }
 
@@ -447,7 +453,7 @@ export function bindAuth() {
     loginForm.addEventListener('submit', async e => {
       e.preventDefault();
       const email = loginForm.querySelector('[name="email"]').value;
-      await completeLogin(email, $('loginPassword').value, $('selectedUsername').textContent, $('passwordNotice'), loginForm.querySelector('button[type="submit"]'));
+      await completeLogin(email, $('loginPassword').value, $('selectedUsername').textContent, $('passwordNotice'), loginForm.querySelector('button[type="submit"]'), 'authForm');
     });
     $('emailLoginForm')?.addEventListener('submit', async e => {
       e.preventDefault();
@@ -456,7 +462,7 @@ export function bindAuth() {
       const saved = readAccounts().find(x => x.username.toLowerCase() === identifier.toLowerCase() || x.email.toLowerCase() === identifier.toLowerCase());
       const email = saved?.email || identifier;
       if (!email.includes('@')) { notice($('emailNotice'), 'Username ini belum tersimpan di HP. Masukkan alamat email yang terdaftar atau pilih username dari daftar akun.'); return; }
-      await completeLogin(email, $('emailPassword').value, saved?.username || '', $('emailNotice'), form.querySelector('button[type="submit"]'));
+      await completeLogin(email, $('emailPassword').value, saved?.username || '', $('emailNotice'), form.querySelector('button[type="submit"]'), 'emailLoginForm');
     });
     return;
   }
