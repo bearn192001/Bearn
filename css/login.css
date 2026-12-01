@@ -137,3 +137,8 @@ body.modal-open{overflow:hidden}
 .turnstile-slot:empty{display:none}
 .turnstile-slot .turnstile-wrap{display:flex!important;justify-content:center;align-items:center;width:100%;min-height:72px;margin:12px 0 8px;overflow:visible;position:relative;z-index:2}
 .turnstile-slot .turnstile-wrap iframe{display:block;max-width:100%;border:0}
+
+/* Turnstile mount status: keep a clear visible slot while Cloudflare loads. */
+.turnstile-slot{display:block!important;width:100%;min-height:72px;margin:12px 0 8px;overflow:visible}
+.turnstile-slot .turnstile-wrap{display:flex!important;align-items:center;justify-content:center;width:100%;min-height:72px;margin:0;overflow:visible}
+.turnstile-loading{font-size:11px;color:#8993a6;text-align:center}
