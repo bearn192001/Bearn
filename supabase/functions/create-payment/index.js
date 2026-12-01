@@ -43,10 +43,18 @@ Deno.serve(async (req) => {
       .eq("id",order.id).eq("status","pending");
 
     const gatewayAmount=Number(gateway.amount);
+    const cashiFeeRate=Number(gateway.fee);
+    // Cashi documents a 0.7% admin fee. Its check-status response may report
+    // the final QRIS amount (base + fee/unique amount); never show an amount
+    // outside the tolerance accepted by check-payment.
+    const maxPayable=3500+Math.ceil(3500*0.007);
+    const calculatedPayable=Math.ceil(3500*1.007);
+    const payableAmount=Number.isSafeInteger(gatewayAmount)&&gatewayAmount>3500&&gatewayAmount<=maxPayable
+      ? gatewayAmount : calculatedPayable;
     return json({ok:true,paymentId:order.id,orderId:providerReference,
-      amount:Number.isSafeInteger(gatewayAmount)&&gatewayAmount>0?gatewayAmount:3500,
-      requestedAmount:3500,cashiFeeRate:gateway.fee??null,platformFee:1500,creatorNet:2000,
-      qrUrl,checkoutUrl,expiresAt:gateway.expires_at??null},201);
+      amount:payableAmount,requestedAmount:3500,cashiFeeRate:gateway.fee??0.7,
+      platformFee:1500,creatorNet:2000,qrUrl,checkoutUrl,
+      expiresAt:gateway.expires_at??null},201);
   } catch(error) {
     await db.from("auto_link_orders").update({status:"failed"}).eq("id",order.id).eq("status","pending");
     return json({ok:false,message:error instanceof Error?error.message:"Gagal membuat pembayaran Auto Link."},502);
