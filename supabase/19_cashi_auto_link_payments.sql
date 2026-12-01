@@ -1,5 +1,5 @@
 -- BEARN Auto Link paid-direct checkout via Cashi QRIS Utama.
--- Apply this migration in Supabase SQL Editor before deploying the new Pages Functions.
+-- Apply this migration in Supabase SQL Editor before deploying the Supabase Edge Functions.
 -- QRIS provider request omits kode_channel so Cashi selects its default QRIS Utama route.
 
 alter table public.auto_link_orders
