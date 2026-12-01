@@ -113,3 +113,9 @@ body.modal-open{overflow:hidden}
 
 /* Login states: never let flex display override the HTML hidden attribute. */
 .auth-form[hidden],#accountPicker[hidden],#emailLoginForm[hidden],#authForm[hidden]{display:none!important}
+
+/* Auth form action visibility and responsive Turnstile layout */
+.auth-form .page-actions,.register-form .page-actions{display:block;width:100%}
+.auth-form .auth-submit,.register-form .auth-submit,#registerSubmit{display:flex;width:100%;min-height:49px;visibility:visible;opacity:1}
+.turnstile-wrap{width:100%;min-height:65px;align-items:center}
+@media(max-width:420px){.turnstile-wrap{transform:scale(.92);transform-origin:center top;margin:12px 0 8px}}
