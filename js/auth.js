@@ -7,13 +7,20 @@ let registerCaptchaToken = '';
 let loginCaptchaWidget = null;
 let registerCaptchaWidget = null;
 function initTurnstile(containerId, onToken) {
+  if (!$(containerId)) return;
   const mount = () => {
     const node = $(containerId);
     if (!node || !window.turnstile || node.dataset.widgetReady) return;
-    node.dataset.widgetReady = '1';
-    const widgetId = window.turnstile.render(node, { sitekey: TURNSTILE_SITE_KEY, theme: 'light', callback: token => onToken(token), 'expired-callback': () => onToken(''), 'error-callback': () => onToken('') });
-    if (containerId === 'loginTurnstile') loginCaptchaWidget = widgetId;
-    if (containerId === 'registerTurnstile') registerCaptchaWidget = widgetId;
+    try {
+      const widgetId = window.turnstile.render(node, { sitekey: TURNSTILE_SITE_KEY, theme: 'light', callback: token => onToken(token), 'expired-callback': () => onToken(''), 'error-callback': () => onToken('') });
+      node.dataset.widgetReady = '1';
+      if (containerId === 'loginTurnstile') loginCaptchaWidget = widgetId;
+      if (containerId === 'registerTurnstile') registerCaptchaWidget = widgetId;
+    } catch (error) {
+      console.error('[BEARN Turnstile] Widget gagal dimuat:', error);
+      node.dataset.widgetReady = '';
+      onToken('');
+    }
   };
   if (window.turnstile) mount();
   else { let tries = 0; const timer = setInterval(() => { if (window.turnstile || ++tries > 40) { clearInterval(timer); mount(); } }, 250); }
@@ -137,8 +144,10 @@ export function bindAuth() {
       const value = e.currentTarget.value.trim();
       const match = readAccounts().find(x => x.username.toLowerCase() === value.toLowerCase() || x.email.toLowerCase() === value.toLowerCase());
       if (match) showSelectedAccount(match);
-      else if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) { $('accountPicker').hidden = true; $('authForm').hidden = true; $('emailLoginForm').hidden = false; $('loginEmail').value = value; $('emailPassword').focus(); }
-      else notice($('usernameNotice'), 'Username belum tersimpan di perangkat ini. Masuk menggunakan email akunmu untuk login pertama kali.');
+      else if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+        $('accountPicker').hidden = true; $('authForm').hidden = true; $('emailLoginForm').hidden = false;
+        $('loginEmail').value = value; $('emailPassword').focus();
+      } else notice($('usernameNotice'), 'Username belum tersimpan di HP. Masukkan Gmail atau pilih akun yang tersimpan.');
     });
     $('accountSearch')?.addEventListener('change', e => {
       const value = e.target.value.trim();
@@ -146,11 +155,12 @@ export function bindAuth() {
         notice($('usernameNotice'), 'Username belum tersimpan di perangkat ini. Coba masuk menggunakan email.');
     });
     $('useEmailLogin')?.addEventListener('click', () => {
-      const searchValue = $('accountSearch')?.value.trim() || '';
+      const value = $('accountSearch')?.value.trim() || '';
+      const saved = readAccounts().find(x => x.username.toLowerCase() === value.toLowerCase() || x.email.toLowerCase() === value.toLowerCase());
       $('accountPicker').hidden = true;
       $('authForm').hidden = true;
       $('emailLoginForm').hidden = false;
-      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(searchValue)) $('loginEmail').value = searchValue;
+      $('loginEmail').value = saved?.username || value;
       $('loginEmail').focus();
     });
     const back = () => {
@@ -173,7 +183,11 @@ export function bindAuth() {
     $('emailLoginForm')?.addEventListener('submit', async e => {
       e.preventDefault();
       const form = e.currentTarget;
-      await completeLogin($('loginEmail').value.trim(), $('emailPassword').value, '', $('emailNotice'), form.querySelector('button[type="submit"]'));
+      const identifier = $('loginEmail').value.trim();
+      const saved = readAccounts().find(x => x.username.toLowerCase() === identifier.toLowerCase() || x.email.toLowerCase() === identifier.toLowerCase());
+      const email = saved?.email || identifier;
+      if (!email.includes('@')) { notice($('emailNotice'), 'Username ini belum tersimpan di HP. Masukkan alamat email yang terdaftar atau pilih username dari daftar akun.'); return; }
+      await completeLogin(email, $('emailPassword').value, saved?.username || '', $('emailNotice'), form.querySelector('button[type="submit"]'));
     });
     return;
   }
