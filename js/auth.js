@@ -6,24 +6,74 @@ let loginCaptchaToken = '';
 let registerCaptchaToken = '';
 let loginCaptchaWidget = null;
 let registerCaptchaWidget = null;
+const turnstileWaiters = new Map();
+
+function setCaptchaButtonState(containerId, token) {
+  const button = containerId === 'registerTurnstile'
+    ? $('registerSubmit')
+    : document.querySelector('#authForm button[type="submit"], #emailLoginForm button[type="submit"]');
+  if (button && !button.classList.contains('is-loading')) button.disabled = !token;
+  if (containerId === 'loginTurnstile') {
+    document.querySelectorAll('#authForm button[type="submit"], #emailLoginForm button[type="submit"]')
+      .forEach(item => { if (!item.classList.contains('is-loading')) item.disabled = !token; });
+  }
+}
+
 function initTurnstile(containerId, onToken) {
-  if (!$(containerId)) return;
+  const node = document.getElementById(containerId);
+  if (!node || node.dataset.widgetReady === '1') return;
+  const script = document.getElementById('bearn-turnstile-script');
+  let attempts = 0;
+  let finished = false;
+
   const mount = () => {
-    const node = $(containerId);
-    if (!node || !window.turnstile || node.dataset.widgetReady) return;
+    if (finished || !node.isConnected || !window.turnstile) return false;
     try {
-      const widgetId = window.turnstile.render(node, { sitekey: TURNSTILE_SITE_KEY, theme: 'light', callback: token => onToken(token), 'expired-callback': () => onToken(''), 'error-callback': () => onToken('') });
-      node.dataset.widgetReady = '1';
-      if (containerId === 'loginTurnstile') loginCaptchaWidget = widgetId;
-      if (containerId === 'registerTurnstile') registerCaptchaWidget = widgetId;
+      window.turnstile.ready(() => {
+        if (finished || node.dataset.widgetReady === '1') return;
+        try {
+          const widgetId = window.turnstile.render(node, {
+            sitekey: TURNSTILE_SITE_KEY,
+            theme: 'light',
+            callback: token => { onToken(token || ''); setCaptchaButtonState(containerId, !!token); },
+            'expired-callback': () => { onToken(''); setCaptchaButtonState(containerId, false); },
+            'error-callback': () => { onToken(''); setCaptchaButtonState(containerId, false); }
+          });
+          finished = true;
+          node.dataset.widgetReady = '1';
+          if (containerId === 'loginTurnstile') loginCaptchaWidget = widgetId;
+          if (containerId === 'registerTurnstile') registerCaptchaWidget = widgetId;
+        } catch (error) {
+          console.error('[BEARN Turnstile] Widget gagal dirender:', error);
+          node.dataset.widgetReady = '';
+          onToken('');
+          setCaptchaButtonState(containerId, false);
+        }
+      });
+      return true;
     } catch (error) {
-      console.error('[BEARN Turnstile] Widget gagal dimuat:', error);
-      node.dataset.widgetReady = '';
-      onToken('');
+      console.warn('[BEARN Turnstile] Menunggu API Cloudflare:', error);
+      return false;
     }
   };
-  if (window.turnstile) mount();
-  else { let tries = 0; const timer = setInterval(() => { if (window.turnstile || ++tries > 40) { clearInterval(timer); mount(); } }, 250); }
+
+  setCaptchaButtonState(containerId, false);
+  if (mount()) return;
+  const timer = window.setInterval(() => {
+    attempts += 1;
+    if (mount() || attempts >= 300) {
+      window.clearInterval(timer);
+      if (!finished) {
+        const message = document.getElementById(containerId === 'registerTurnstile' ? 'registerNotice' : 'usernameNotice');
+        if (message) notice(message, 'Verifikasi Cloudflare belum termuat. Periksa koneksi lalu muat ulang halaman.');
+      }
+    }
+  }, 200);
+  script?.addEventListener('load', mount, { once: true });
+  script?.addEventListener('error', () => {
+    window.clearInterval(timer);
+    console.error('[BEARN Turnstile] Skrip Cloudflare gagal dimuat.');
+  }, { once: true });
 }
 const $ = (id) => document.getElementById(id);
 const readAccounts = () => {
@@ -72,10 +122,16 @@ async function getUsername(user, fallback = '') {
 }
 function setBusy(button, busy, label) {
   if (!button) return;
-  button.disabled = busy;
   button.classList.toggle('is-loading', busy);
-  if (busy) button.dataset.oldLabel = button.innerHTML;
-  button.innerHTML = busy ? 'Memproses…' : (button.dataset.oldLabel || label);
+  if (busy) {
+    button.dataset.oldLabel = button.innerHTML;
+    button.disabled = true;
+  } else {
+    button.innerHTML = button.dataset.oldLabel || label;
+    const isRegister = button.id === 'registerSubmit';
+    button.disabled = isRegister ? !registerCaptchaToken : !loginCaptchaToken;
+  }
+  if (busy) button.innerHTML = 'Memproses…';
 }
 function showSelectedAccount(account) {
   $('selectedUsername').textContent = account.username;
@@ -122,6 +178,7 @@ async function completeLogin(email, password, usernameHint, noticeNode, button) 
     });
     loginCaptchaToken = '';
     if (loginCaptchaWidget !== null && window.turnstile) window.turnstile.reset(loginCaptchaWidget);
+    setCaptchaButtonState('loginTurnstile', false);
     if (error) throw error;
     if (!data?.user || !data?.session) throw new Error('Sesi login tidak berhasil dibuat. Silakan coba lagi.');
 
@@ -147,14 +204,95 @@ async function completeLogin(email, password, usernameHint, noticeNode, button) 
     console.error('[BEARN login]', error);
     const message = friendlyError(error);
     notice(noticeNode, message.includes('Username atau kata sandi') ? 'Username/email atau kata sandi salah. Periksa kembali.' : message);
-    setBusy(button, false, 'Masuk');
     loginCaptchaToken = '';
+    setBusy(button, false, 'Masuk');
     if (loginCaptchaWidget !== null && window.turnstile) window.turnstile.reset(loginCaptchaWidget);
+    setCaptchaButtonState('loginTurnstile', false);
   }
+}
+
+
+function initAuthLanguage() {
+  const card = document.querySelector('.auth-card');
+  if (!card || card.querySelector('.auth-language-toggle')) return;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'auth-language-toggle';
+  button.textContent = 'EN';
+  button.setAttribute('aria-label', 'Switch language to English');
+  card.prepend(button);
+
+  const translations = {
+    login: {
+      'Selamat datang kembali': 'Welcome back',
+      'Pilih akunmu untuk melanjutkan.': 'Choose your account to continue.',
+      'Username atau akun tersimpan': 'Username or saved account',
+      'Cari username yang pernah digunakan di perangkat ini': 'Search a username previously used on this device',
+      'Belum ada akun tersimpan': 'No saved accounts yet',
+      'Untuk perangkat baru, gunakan email akun terlebih dahulu. Username tersimpan setelah berhasil masuk.': 'On a new device, use your account email first. Your username will be saved after a successful login.',
+      'Masuk menggunakan email': 'Sign in using email',
+      'Kata sandi': 'Password',
+      'Masukkan kata sandi': 'Enter your password',
+      'Lupa kata sandi?': 'Forgot password?',
+      'Masuk': 'Sign in',
+      'Belum punya akun?': "Don't have an account?",
+      'Daftar sekarang': 'Create an account',
+      'Koneksi aman dan terenkripsi': 'Secure and encrypted connection',
+      'Alamat email akun': 'Account email',
+      'Kembali ke daftar username': 'Back to saved accounts',
+      'Ganti': 'Change'
+    },
+    register: {
+      'Buat akun baru': 'Create a new account',
+      'Lengkapi data berikut untuk mulai menggunakan BEARN.': 'Complete the details below to start using BEARN.',
+      'Username': 'Username',
+      '3–24 karakter, gunakan huruf, angka, atau underscore.': '3–24 characters; use letters, numbers, or underscores.',
+      'Alamat email akun': 'Account email',
+      'Kata sandi': 'Password',
+      'Buat kata sandi': 'Create a password',
+      'Kekuatan kata sandi': 'Password strength',
+      'Belum diisi': 'Not entered',
+      'Konfirmasi kata sandi': 'Confirm password',
+      'Ulangi kata sandi': 'Re-enter your password',
+      'Daftar sekarang': 'Create account',
+      'Sudah punya akun?': 'Already have an account?',
+      'Masuk': 'Sign in',
+      'Data akunmu dijaga dengan aman': 'Your account data is kept secure'
+    }
+  };
+  let english = false;
+  const page = card.querySelector('#authForm[data-mode="register"]') ? 'register' : 'login';
+  const dictionary = translations[page];
+  const nodes = [...card.querySelectorAll('h1,h2,p,label,small,b,span,a,button')];
+  const originals = new Map(nodes.map(node => [node, node.childElementCount ? null : node.textContent.trim()]));
+  button.addEventListener('click', () => {
+    english = !english;
+    button.textContent = english ? 'ID' : 'EN';
+    button.setAttribute('aria-label', english ? 'Ganti bahasa ke Indonesia' : 'Switch language to English');
+    nodes.forEach(node => {
+      const original = originals.get(node);
+      if (!original) return;
+      if (english && dictionary[original]) node.textContent = dictionary[original];
+      else if (!english) node.textContent = original;
+    });
+    card.querySelectorAll('input[placeholder]').forEach(input => {
+      if (!input.dataset.originalPlaceholder) input.dataset.originalPlaceholder = input.placeholder;
+      const map = {
+        'Masukkan kata sandi': 'Enter your password',
+        'nama@gmail.com': 'name@gmail.com',
+        'Cari username yang pernah digunakan di perangkat ini': 'Search a username used on this device',
+        'Contoh: saputra123': 'Example: saputra123',
+        'Buat kata sandi': 'Create a password',
+        'Ulangi kata sandi': 'Re-enter your password'
+      };
+      input.placeholder = english ? (map[input.dataset.originalPlaceholder] || input.dataset.originalPlaceholder) : input.dataset.originalPlaceholder;
+    });
+  });
 }
 
 export function bindAuth() {
   togglePasswordButtons();
+  initAuthLanguage();
   initTurnstile('loginTurnstile', token => { loginCaptchaToken = token; });
   const loginForm = $('authForm');
   if (loginForm && loginForm.dataset.mode !== 'register') {
@@ -274,13 +412,15 @@ export function bindAuth() {
     } catch (error) {
       console.error('[BEARN register]', error);
       notice($('registerNotice'), friendlyError(error));
-      setBusy(submit, false, 'Daftar sekarang');
       registerCaptchaToken = '';
+      setBusy(submit, false, 'Daftar sekarang');
       if (registerCaptchaWidget !== null && window.turnstile) window.turnstile.reset(registerCaptchaWidget);
+      setCaptchaButtonState('registerTurnstile', false);
       return;
     }
     registerCaptchaToken = '';
     if (registerCaptchaWidget !== null && window.turnstile) window.turnstile.reset(registerCaptchaWidget);
+    setCaptchaButtonState('registerTurnstile', false);
     // Persist only the non-secret account identifier; never store the password.
     saveAccount(username.toLowerCase(), email);
     $('credentialUsername').textContent = username;
