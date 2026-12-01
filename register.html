@@ -29,12 +29,12 @@
 <div class="field auth-field"><label for="regPassword">Kata sandi</label><div class="password-wrap"><input id="regPassword" name="password" type="password" autocomplete="new-password" placeholder="Buat kata sandi" minlength="8" required><button type="button" class="password-toggle" data-toggle="regPassword" aria-label="Tampilkan kata sandi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/></svg></button></div>
 <div class="strength-wrap"><div class="strength-track"><span id="strengthBar"></span></div><div class="strength-meta"><span>Kekuatan kata sandi</span><b id="strengthLabel">Belum diisi</b></div></div></div>
 <div class="field auth-field"><label for="regConfirm">Konfirmasi kata sandi</label><div class="password-wrap"><input id="regConfirm" name="confirmPassword" type="password" autocomplete="new-password" placeholder="Ulangi kata sandi" required><button type="button" class="password-toggle" data-toggle="regConfirm" aria-label="Tampilkan kata sandi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/></svg></button></div><small id="confirmHint" class="field-hint"></small></div>
-<div class="page-actions"><button class="btn auth-submit" type="submit" id="registerSubmit" disabled>Daftar sekarang <span aria-hidden="true">→</span></button></div>
-</form>
 <div class="turnstile-wrap" aria-label="Verifikasi keamanan Cloudflare">
 <div id="registerTurnstile" class="cf-turnstile" data-sitekey="0x4AAAAAAGamHV3PGCupdhbB" data-theme="light" data-size="normal" data-appearance="always" data-callback="bearnRegisterTurnstileCallback" data-expired-callback="bearnRegisterTurnstileExpired" data-error-callback="bearnRegisterTurnstileError"></div>
 <span id="registerTurnstileStatus" class="turnstile-loading" role="status" aria-live="polite">Memuat verifikasi keamanan…</span>
 </div>
+<div class="page-actions"><button class="btn auth-submit" type="submit" id="registerSubmit" disabled>Daftar sekarang <span aria-hidden="true">→</span></button></div>
+</form>
 <div class="auth-bottom"><span>Sudah punya akun?</span> <a href="/login.html">Masuk</a></div>
 <div class="auth-security"><span>♢</span> Data akunmu dijaga dengan aman</div>
 </div>
