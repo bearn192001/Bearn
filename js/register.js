@@ -1,6 +1,5 @@
 import { init, client } from '/js/core.js';
 
-const SITE_KEY = '0x4AAAAAAGamHV3PGCupdhbB';
 const STORAGE_KEY = 'bearn_saved_accounts_v1';
 const $ = id => document.getElementById(id);
 
@@ -13,7 +12,6 @@ const passwordInput = $('regPassword');
 const confirmInput = $('regConfirm');
 
 let captchaToken = '';
-let widgetId = null;
 let isSubmitting = false;
 
 function showNotice(message, type = 'error') {
@@ -69,8 +67,8 @@ function saveAccount(username, email) {
 function resetCaptcha() {
   captchaToken = '';
   updateSubmit();
-  if (window.turnstile && widgetId !== null) {
-    try { window.turnstile.reset(widgetId); }
+  if (window.turnstile && turnstileBox) {
+    try { window.turnstile.reset(); }
     catch (error) { console.warn('[BEARN Turnstile] Reset gagal:', error); }
   }
 }
@@ -82,85 +80,68 @@ function turnstileError(message) {
 }
 function loadTurnstile() {
   if (!turnstileBox) return;
-  const script = document.getElementById('bearn-turnstile-script');
-  if (!script) {
-    turnstileError('Script Cloudflare tidak ditemukan pada halaman daftar.');
+  const siteKey = turnstileBox.dataset.sitekey?.trim();
+  if (!siteKey) {
+    turnstileError('Site Key Turnstile belum diisi pada register.html.');
     return;
   }
 
-  let attempts = 0;
-  let finished = false;
-  let timer = null;
+  // Cloudflare implicit rendering. Define callbacks before loading api.js.
+  window.bearnRegisterTurnstileCallback = token => {
+    captchaToken = typeof token === 'string' ? token : '';
+    setStatus(captchaToken ? '' : 'Selesaikan verifikasi keamanan.');
+    updateSubmit();
+  };
+  window.bearnRegisterTurnstileExpired = () => {
+    captchaToken = '';
+    setStatus('Verifikasi kedaluwarsa. Silakan verifikasi kembali.');
+    updateSubmit();
+  };
+  window.bearnRegisterTurnstileError = code => {
+    turnstileError(`Cloudflare gagal memverifikasi${code ? ` (${code})` : ''}. Periksa Site Key dan hostname.`);
+  };
 
+  setStatus('Memuat verifikasi keamanan…');
+  const script = document.createElement('script');
+  script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+  script.async = true;
+  script.defer = true;
+  script.dataset.bearnTurnstile = 'register';
+  let settled = false;
+  let checkTimer = null;
+  let timeoutTimer = null;
+
+  const cleanup = () => {
+    if (checkTimer) window.clearInterval(checkTimer);
+    if (timeoutTimer) window.clearTimeout(timeoutTimer);
+  };
   const fail = message => {
-    if (finished) return;
-    finished = true;
-    if (timer) window.clearInterval(timer);
+    if (settled) return;
+    settled = true;
+    cleanup();
     turnstileError(message);
   };
 
-  const render = () => {
-    if (finished || widgetId !== null || !turnstileBox.isConnected) return;
-    const api = window.turnstile;
-
-    // Use explicit rendering once render() is available. No dependency on
-    // ready() callbacks, which previously left the widget stuck loading.
-    if (typeof api?.render !== 'function') return;
-
-    try {
-      turnstileBox.replaceChildren();
-      const id = api.render(turnstileBox, {
-        sitekey: SITE_KEY,
-        theme: 'light',
-        size: 'normal',
-        appearance: 'always',
-        callback(token) {
-          captchaToken = typeof token === 'string' ? token : '';
-          setStatus(captchaToken ? '' : 'Selesaikan verifikasi keamanan.');
-          updateSubmit();
-        },
-        'expired-callback'() {
-          captchaToken = '';
-          setStatus('Verifikasi kedaluwarsa. Silakan verifikasi kembali.');
-          updateSubmit();
-        },
-        'error-callback'(code) {
-          turnstileError(`Cloudflare gagal memverifikasi${code ? ` (${code})` : ''}. Periksa Site Key dan hostname.`);
-        },
-        'timeout-callback'() {
-          turnstileError('Verifikasi melewati batas waktu. Silakan coba kembali.');
-        }
-      });
-      if (id === undefined || id === null) {
-        fail('Cloudflare tidak berhasil membuat widget. Periksa Site Key dan hostname.');
-        return;
+  script.addEventListener('load', () => {
+    checkTimer = window.setInterval(() => {
+      if (turnstileBox.querySelector('iframe')) {
+        settled = true;
+        cleanup();
+        setStatus('');
       }
-      widgetId = id;
-      finished = true;
-      if (timer) window.clearInterval(timer);
-      setStatus('');
-    } catch (error) {
-      console.error('[BEARN Turnstile register] Render error:', error);
-      fail('Widget Cloudflare gagal ditampilkan. Periksa Site Key dan hostname.');
-    }
-  };
+    }, 150);
+    timeoutTimer = window.setTimeout(() => {
+      if (!turnstileBox.querySelector('iframe')) {
+        fail('Script Cloudflare termuat, tetapi widget tidak muncul. Periksa Site Key, hostname, dan pengaturan Turnstile.');
+      }
+    }, 20000);
+  }, { once: true });
 
   script.addEventListener('error', () => {
     fail('Skrip Cloudflare gagal diunduh. Periksa koneksi atau pemblokir konten.');
   }, { once: true });
 
-  render();
-  timer = window.setInterval(() => {
-    if (finished) {
-      window.clearInterval(timer);
-      return;
-    }
-    attempts += 1;
-    render();
-    if (attempts >= 200 && !finished) {
-      fail('API Turnstile tidak tersedia. Periksa pemuatan script Cloudflare dan hostname.');
-    }
-  }, 100);
+  document.head.appendChild(script);
 }
 function initPasswordControls() {
   document.querySelectorAll('[data-toggle]').forEach(button => {
