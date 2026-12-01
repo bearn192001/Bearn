@@ -10,7 +10,16 @@ drop policy if exists "profiles read self" on public.profiles;
 create policy "profiles read self" on public.profiles for select to authenticated using(user_id=auth.uid());
 drop policy if exists "profiles update self" on public.profiles;
 create policy "profiles update self" on public.profiles for update to authenticated using(user_id=auth.uid()) with check(user_id=auth.uid());
-create or replace function public.handle_new_user() returns trigger language plpgsql security definer set search_path=public as $$ begin insert into public.profiles(user_id,full_name) values(new.id,coalesce(new.raw_user_meta_data->>'full_name','')); insert into public.wallet_accounts(user_id) values(new.id) on conflict do nothing; return new; end; $$;
+create or replace function public.handle_new_user() returns trigger language plpgsql security definer set search_path=public as $$
+declare v_username text; v_full_name text;
+begin
+  v_username := nullif(lower(trim(coalesce(new.raw_user_meta_data->>'username',''))),'');
+  v_full_name := coalesce(nullif(trim(new.raw_user_meta_data->>'full_name'),''),v_username,'');
+  insert into public.profiles(user_id,full_name,username) values(new.id,v_full_name,v_username)
+  on conflict(user_id) do update set full_name=excluded.full_name, username=coalesce(excluded.username,public.profiles.username), updated_at=now();
+  insert into public.wallet_accounts(user_id) values(new.id) on conflict(user_id) do nothing;
+  return new;
+end; $$;
 
 -- Prevent a member from promoting their own profile to admin through the public API.
 create or replace function public.prevent_profile_role_escalation()
