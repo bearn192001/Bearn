@@ -125,3 +125,8 @@ body.modal-open{overflow:hidden}
 .auth-language-toggle:hover{background:#f5f7ff;border-color:#b9c8ff}
 .auth-submit:disabled{opacity:.48;cursor:not-allowed;transform:none;box-shadow:none}
 @media(max-width:760px){.auth-language-toggle{top:18px;right:18px}}
+
+/* Deep auth fix: keep Cloudflare challenge visible and respect hidden credential rows. */
+.turnstile-wrap{display:flex!important;justify-content:center;align-items:center;width:100%;min-height:72px;overflow:visible;position:relative;z-index:2}
+.turnstile-wrap iframe{display:block;max-width:100%;border:0}
+.credential-item[hidden]{display:none!important}
