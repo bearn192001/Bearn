@@ -6,6 +6,7 @@ let loginCaptchaToken = '';
 let registerCaptchaToken = '';
 let loginCaptchaWidget = null;
 let registerCaptchaWidget = null;
+let loginCaptchaInitialized = false;
 
 function setCaptchaButtonState(containerId, token) {
   const selectors = containerId === 'registerTurnstile'
@@ -112,29 +113,35 @@ function initTurnstile(containerId, onToken) {
     showLoadError();
   }
 }
-
-// Place the single login Turnstile widget directly above the submit button of
-// whichever login form is currently visible. Cloudflare widgets should only
-// be rendered once; moving the existing wrapper preserves the widget instance.
 function activateLoginTurnstile(formId) {
   const form = document.getElementById(formId);
-  const wrapper = document.querySelector('[data-auth-turnstile="login"]');
-  const actions = form?.querySelector('.page-actions');
-  if (!form || !wrapper || !actions) return;
+  const slot = form?.querySelector('[data-turnstile-slot="login"]');
+  if (!slot) return;
 
-  actions.before(wrapper);
-  const button = form.querySelector('button[type="submit"]');
-  if (button && !loginCaptchaToken) button.disabled = true;
+  let widgetNode = document.getElementById('loginTurnstile');
+  if (!widgetNode) {
+    widgetNode = document.createElement('div');
+    widgetNode.id = 'loginTurnstile';
+    widgetNode.className = 'turnstile-wrap';
+    widgetNode.setAttribute('aria-label', 'Verifikasi keamanan Cloudflare');
+  }
 
-  if (loginCaptchaWidget !== null && window.turnstile) {
+  // Mount only after the selected login form is visible. Cloudflare cannot
+  // reliably calculate the challenge size inside a display:none form.
+  if (widgetNode.parentElement !== slot) slot.appendChild(widgetNode);
+
+  if (!loginCaptchaInitialized) {
+    loginCaptchaInitialized = true;
+    initTurnstile('loginTurnstile', token => { loginCaptchaToken = token; });
+  } else {
+    // The same widget is moved between the saved-account and email forms.
+    // Reset its single-use token whenever the login mode changes.
     loginCaptchaToken = '';
     resetTurnstile(loginCaptchaWidget);
     setCaptchaButtonState('loginTurnstile', false);
-    return;
   }
-
-  initTurnstile('loginTurnstile', token => { loginCaptchaToken = token; });
 }
+
 const $ = (id) => document.getElementById(id);
 const readAccounts = () => {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]').filter(x => x && x.username && x.email); }
@@ -201,8 +208,8 @@ function showSelectedAccount(account) {
   $('accountPicker').hidden = true;
   $('emailLoginForm').hidden = true;
   $('authForm').hidden = false;
-  $('loginPassword').value = '';
   activateLoginTurnstile('authForm');
+  $('loginPassword').value = '';
   $('loginPassword').focus();
 }
 function renderAccounts(filter = '') {
@@ -384,7 +391,6 @@ export function bindAuth() {
   }
   togglePasswordButtons();
   initAuthLanguage();
-  setCaptchaButtonState('loginTurnstile', false);
   const loginForm = $('authForm');
   if (loginForm && loginForm.dataset.mode !== 'register') {
     renderAccounts();
@@ -393,11 +399,9 @@ export function bindAuth() {
       const saved = readAccounts().find(x => x.email.toLowerCase() === switchEmail.toLowerCase());
       if (saved) showSelectedAccount(saved);
       else if ($('loginEmail')) {
-        $('accountPicker').hidden = true;
-        $('authForm').hidden = true;
-        $('emailLoginForm').hidden = false;
-        $('loginEmail').value = switchEmail;
+        $('accountPicker').hidden = true; $('authForm').hidden = true; $('emailLoginForm').hidden = false;
         activateLoginTurnstile('emailLoginForm');
+        $('loginEmail').value = switchEmail;
       }
     }
     $('accountSearch')?.addEventListener('input', e => renderAccounts(e.target.value.trim()));
@@ -409,7 +413,8 @@ export function bindAuth() {
       if (match) showSelectedAccount(match);
       else if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
         $('accountPicker').hidden = true; $('authForm').hidden = true; $('emailLoginForm').hidden = false;
-        $('loginEmail').value = value; activateLoginTurnstile('emailLoginForm'); $('emailPassword').focus();
+        activateLoginTurnstile('emailLoginForm');
+        $('loginEmail').value = value; $('emailPassword').focus();
       } else notice($('usernameNotice'), 'Username belum tersimpan di HP. Masukkan Gmail atau pilih akun yang tersimpan.');
     });
     $('accountSearch')?.addEventListener('change', e => {
@@ -423,8 +428,8 @@ export function bindAuth() {
       $('accountPicker').hidden = true;
       $('authForm').hidden = true;
       $('emailLoginForm').hidden = false;
-      $('loginEmail').value = saved?.email || value;
       activateLoginTurnstile('emailLoginForm');
+      $('loginEmail').value = saved?.email || value;
       $('loginEmail').focus();
     });
     const back = () => {
@@ -433,9 +438,6 @@ export function bindAuth() {
       $('accountPicker').hidden = false;
       $('loginPassword').value = '';
       $('emailPassword').value = '';
-      loginCaptchaToken = '';
-      resetTurnstile(loginCaptchaWidget);
-      setCaptchaButtonState('loginTurnstile', false);
       if ($('accountSearch')) $('accountSearch').value = '';
       renderAccounts();
     };
