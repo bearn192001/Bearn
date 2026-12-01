@@ -119,3 +119,9 @@ body.modal-open{overflow:hidden}
 .auth-form .auth-submit,.register-form .auth-submit,#registerSubmit{display:flex;width:100%;min-height:49px;visibility:visible;opacity:1}
 .turnstile-wrap{width:100%;min-height:65px;align-items:center}
 @media(max-width:420px){.turnstile-wrap{transform:scale(.92);transform-origin:center top;margin:12px 0 8px}}
+
+.auth-card{position:relative}
+.auth-language-toggle{position:absolute;right:clamp(20px,4vw,42px);top:22px;z-index:8;min-width:42px;height:32px;padding:0 10px;border:1px solid #dfe5f1;border-radius:9px;background:#fff;color:#365ee8;font-size:10px;font-weight:800;letter-spacing:.5px;cursor:pointer;box-shadow:0 3px 10px rgba(23,32,51,.05)}
+.auth-language-toggle:hover{background:#f5f7ff;border-color:#b9c8ff}
+.auth-submit:disabled{opacity:.48;cursor:not-allowed;transform:none;box-shadow:none}
+@media(max-width:760px){.auth-language-toggle{top:18px;right:18px}}
