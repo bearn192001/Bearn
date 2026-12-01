@@ -127,13 +127,35 @@ function loadTurnstile() {
   if (turnstileWidgetId !== null) return;
   setTurnstileStatus('Memuat verifikasi keamanan…');
 
-  const renderWidget = () => {
-    if (!window.turnstile || turnstileWidgetId !== null) return;
+  const script = document.getElementById('bearn-turnstile-script');
+  let attempts = 0;
+  let finished = false;
+  let readyRequested = false;
+  let pollTimer = null;
+
+  const fail = message => {
+    if (finished) return;
+    finished = true;
+    if (pollTimer) window.clearInterval(pollTimer);
+    turnstileFailure(message);
+  };
+
+  const mount = () => {
+    if (finished || readyRequested || turnstileWidgetId !== null || !turnstileBox?.isConnected) return;
+    const api = window.turnstile;
+    // The script element may exist before Cloudflare has finished exposing
+    // both methods. Wait for the complete API instead of calling ready early.
+    if (typeof api?.render !== 'function' || typeof api?.ready !== 'function') return;
+
     try {
-      window.turnstile.ready(() => {
-        if (!turnstileBox || !turnstileBox.isConnected || turnstileWidgetId !== null) return;
+      readyRequested = true;
+      api.ready(() => {
+        if (finished || turnstileWidgetId !== null || !turnstileBox.isConnected) return;
         try {
-          turnstileWidgetId = window.turnstile.render(turnstileBox, {
+          // Keep the target empty; status text is a sibling, not a child of
+          // the element Cloudflare owns when it inserts the iframe.
+          turnstileBox.replaceChildren();
+          const widgetId = api.render(turnstileBox, {
             sitekey: SITE_KEY,
             theme: 'light',
             size: 'normal',
@@ -149,53 +171,53 @@ function loadTurnstile() {
               setSubmitState();
             },
             'error-callback'(code) {
-              turnstileFailure(`Turnstile gagal diverifikasi${code ? ` (${code})` : ''}. Muat ulang halaman atau periksa konfigurasi Cloudflare.`);
+              turnstileFailure(`Turnstile gagal diverifikasi${code ? ` (${code})` : ''}. Periksa koneksi, Site Key, dan hostname Cloudflare.`);
             },
             'timeout-callback'() {
               turnstileFailure('Verifikasi melewati batas waktu. Silakan coba kembali.');
             }
           });
-          setTurnstileStatus('');
-          if (turnstileWidgetId === undefined || turnstileWidgetId === null) {
-            turnstileWidgetId = null;
-            turnstileFailure('Cloudflare tidak berhasil membuat widget. Periksa Site Key dan hostname.');
+          if (widgetId === undefined || widgetId === null) {
+            fail('Cloudflare tidak berhasil membuat widget. Periksa Site Key dan hostname yang diizinkan.');
+            return;
           }
+          turnstileWidgetId = widgetId;
+          finished = true;
+          if (pollTimer) window.clearInterval(pollTimer);
+          setTurnstileStatus('');
         } catch (error) {
-          turnstileWidgetId = null;
-          turnstileFailure('Widget Turnstile tidak dapat ditampilkan. Periksa Site Key dan hostname.');
           console.error('[BEARN Turnstile] Render error:', error);
+          fail('Widget Turnstile gagal ditampilkan. Periksa Site Key dan hostname Cloudflare.');
         }
       });
     } catch (error) {
-      turnstileFailure('API Cloudflare belum siap. Silakan muat ulang halaman.');
-      console.error('[BEARN Turnstile] Ready error:', error);
+      readyRequested = false;
+      // A transient API initialization race should be retried by the poller.
+      console.warn('[BEARN Turnstile] API belum siap, mencoba kembali:', error);
     }
   };
 
-  const existing = document.querySelector('script[data-bearn-turnstile]');
-  if (window.turnstile) {
-    renderWidget();
+  if (!script) {
+    fail('Script Cloudflare tidak ditemukan pada halaman login.');
     return;
   }
-  if (existing) {
-    existing.addEventListener('load', renderWidget, { once: true });
-    existing.addEventListener('error', () => turnstileFailure('Skrip Cloudflare gagal dimuat. Periksa koneksi atau pemblokir konten.'), { once: true });
-    return;
-  }
-  const script = document.createElement('script');
-  script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-  script.async = true;
-  script.defer = true;
-  script.dataset.bearnTurnstile = 'true';
-  script.onload = renderWidget;
-  script.onerror = () => turnstileFailure('Skrip Cloudflare gagal dimuat. Periksa koneksi atau pemblokir konten.');
-  document.head.append(script);
 
-  window.setTimeout(() => {
-    if (!window.turnstile && turnstileWidgetId === null) {
-      turnstileFailure('Cloudflare tidak merespons. Periksa koneksi, DNS, atau pemblokir iklan.');
+  script.addEventListener('error', () => {
+    fail('Skrip Cloudflare gagal dimuat. Periksa koneksi internet atau pemblokir konten.');
+  }, { once: true });
+
+  mount();
+  pollTimer = window.setInterval(() => {
+    if (finished) {
+      window.clearInterval(pollTimer);
+      return;
     }
-  }, 20000);
+    attempts += 1;
+    mount();
+    if (attempts >= 120 && !finished) {
+      fail('Cloudflare belum merespons setelah 30 detik. Periksa koneksi, pemblokir konten, dan hostname Turnstile.');
+    }
+  }, 250);
 }
 
 $('togglePassword')?.addEventListener('click', () => {
