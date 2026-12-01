@@ -79,6 +79,10 @@ Deno.serve(async (req) => {
   const orderId = String(data.order_id || "").trim();
   const paymentStatus = String(data.status || "").trim().toUpperCase();
   if (!orderId) return json({ ok: false, message: "Webhook tidak menyertakan data.order_id." }, 400);
+  // Cashi dashboard may send a signed TEST- order to validate webhook connectivity.
+  if (orderId.startsWith("TEST-")) {
+    return json({ ok: true, test: true, message: "Test connection successful" });
+  }
   if (paymentStatus !== "SETTLED") {
     return json({ ok: true, ignored: true, reason: "payment_not_settled", orderId });
   }
