@@ -7,7 +7,6 @@
 <title>Masuk — BEARN</title>
 <link rel="stylesheet" href="/css/login.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script id="bearn-turnstile-script" src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <script type="module" src="/js/login.js"></script>
 </head>
 <body>
@@ -51,7 +50,7 @@
         <div class="forgot-row"><a href="/forgot-password.html" id="forgotPasswordLink">Lupa kata sandi?</a></div>
 
         <div class="turnstile-slot" aria-label="Verifikasi keamanan Cloudflare">
-          <div id="loginTurnstile" class="turnstile-wrap"></div>
+          <div id="loginTurnstile" class="turnstile-wrap cf-turnstile" data-sitekey="0x4AAAAAAGamHV3PGCupdhbB" data-theme="light" data-size="normal" data-appearance="always" data-callback="bearnLoginTurnstileCallback" data-expired-callback="bearnLoginTurnstileExpired" data-error-callback="bearnLoginTurnstileError"></div>
           <span id="turnstileStatus" class="turnstile-loading" role="status" aria-live="polite">Memuat verifikasi keamanan…</span>
         </div>
 

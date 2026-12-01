@@ -5,7 +5,6 @@
 <meta name="theme-color" content="#f5f7fb"><title>Daftar — BEARN</title>
 <link rel="stylesheet" href="/css/register.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script id="bearn-turnstile-script" src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script type="module" src="/js/register.js"></script>
 </head>
@@ -33,7 +32,7 @@
 <div class="page-actions"><button class="btn auth-submit" type="submit" id="registerSubmit" disabled>Daftar sekarang <span aria-hidden="true">→</span></button></div>
 </form>
 <div class="turnstile-wrap" aria-label="Verifikasi keamanan Cloudflare">
-<div id="registerTurnstile"></div>
+<div id="registerTurnstile" class="cf-turnstile" data-sitekey="0x4AAAAAAGamHV3PGCupdhbB" data-theme="light" data-size="normal" data-appearance="always" data-callback="bearnRegisterTurnstileCallback" data-expired-callback="bearnRegisterTurnstileExpired" data-error-callback="bearnRegisterTurnstileError"></div>
 <span id="registerTurnstileStatus" class="turnstile-loading" role="status" aria-live="polite">Memuat verifikasi keamanan…</span>
 </div>
 <div class="auth-bottom"><span>Sudah punya akun?</span> <a href="/login.html">Masuk</a></div>
