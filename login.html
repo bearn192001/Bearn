@@ -62,4 +62,34 @@
 </section>
 </main>
 <div data-component="footer"></div>
+<script>
+// Lightweight UI fallback: the email form must open even if another page
+// module fails during startup. Auth submission is still handled by js/auth.js.
+(() => {
+  const byId = id => document.getElementById(id);
+  const openEmail = () => {
+    const picker = byId('accountPicker');
+    const accountForm = byId('authForm');
+    const emailForm = byId('emailLoginForm');
+    if (!picker || !accountForm || !emailForm) return;
+    const search = byId('accountSearch');
+    const value = search ? search.value.trim() : '';
+    picker.hidden = true;
+    accountForm.hidden = true;
+    emailForm.hidden = false;
+    const email = byId('loginEmail');
+    if (email) { email.value = value.includes('@') ? value : ''; email.focus(); }
+  };
+  const back = () => {
+    if (byId('emailLoginForm')) byId('emailLoginForm').hidden = true;
+    if (byId('authForm')) byId('authForm').hidden = true;
+    if (byId('accountPicker')) byId('accountPicker').hidden = false;
+    if (byId('accountSearch')) byId('accountSearch').focus();
+  };
+  document.addEventListener('click', event => {
+    if (event.target.closest('#useEmailLogin')) openEmail();
+    if (event.target.closest('#backFromEmail')) back();
+  });
+})();
+</script>
 </body></html>
