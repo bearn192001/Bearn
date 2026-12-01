@@ -1,4 +1,5 @@
 import { flowSlug, flowToken } from '/js/flow-session.js';
+import { init } from '/js/core.js';
 
 function appendLinkedText(container, text) {
   const urlPattern = /https?:\/\/[^\s<>"']+/gi;
@@ -27,16 +28,20 @@ async function readApiJson(response) {
   catch { throw new Error(`Respons server tidak valid (HTTP ${response.status}).`); }
 }
 
-async function showPaidAutoLink(paymentId, slug, message, content, button) {
-  const response = await fetch('/api/auto-link-payment-access', {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ paymentId }), cache: 'no-store'
+async function showPaidAutoLink(client, paymentId, slug, paidAmount, message, content, button) {
+  if (!client) throw new Error('Koneksi Supabase belum siap. Silakan muat ulang halaman.');
+  const { data: result, error } = await client.functions.invoke('auto-link-payment-access', {
+    body: { paymentId, slug }
   });
-  const result = await readApiJson(response);
-  if (!response.ok || !result.ok) throw new Error(result.message || 'Pembayaran belum terverifikasi.');
+  if (error) {
+    let detail = error.message || 'Gagal memverifikasi akses pembayaran.';
+    try { const payload = await error.context?.json?.(); if (payload?.message) detail = payload.message; } catch {}
+    throw new Error(detail);
+  }
+  if (!result?.ok) throw new Error(result?.message || 'Pembayaran belum terverifikasi.');
   if (result.slug !== slug) throw new Error('Auto Link tidak cocok dengan transaksi pembayaran.');
   document.title = `${result.title || 'Auto Link'} — BEARN`;
-  message.textContent = 'Pembayaran Rp3.500 terverifikasi. Akses Auto Link berhasil dibuka:';
+  message.textContent = `Pembayaran ${new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(paidAmount || 3500))} terverifikasi. Akses Auto Link berhasil dibuka:`;
   appendLinkedText(content, String(result.content_text || ''));
   content.hidden = false;
   if (result.destination_url) {
@@ -45,6 +50,8 @@ async function showPaidAutoLink(paymentId, slug, message, content, button) {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  await init();
+  const client = window.BEARN?.client;
   const params = new URLSearchParams(location.search);
   const paidPaymentId = params.get('paid');
   const slug = params.get('slug') || flowSlug();
@@ -54,7 +61,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const button = document.getElementById('openDestination');
   try {
     if (paidPaymentId) {
-      await showPaidAutoLink(paidPaymentId, slug, message, content, button);
+      await showPaidAutoLink(client, paidPaymentId, slug, Number(params.get('amount')) || 3500, message, content, button);
       return;
     }
     if (!token) { message.textContent = 'Sesi akses tidak ditemukan. Silakan mulai kembali dari halaman Go.'; return; }

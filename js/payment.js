@@ -3,6 +3,7 @@ import { param, message, money } from '/js/flow-common.js';
 
 const $ = (id) => document.getElementById(id);
 const AUTO_AMOUNT = 3500;
+let payableAmount = AUTO_AMOUNT;
 let activePaymentId = '';
 let statusTimer = null;
 let statusBusy = false;
@@ -55,7 +56,9 @@ async function checkAutoPayment(manual = false) {
     if (result.status === 'paid') {
       redirecting = true; stopStatusPolling(); showAutoPanel('paidPanel');
       $('paymentMessage').textContent = 'Pembayaran terverifikasi. Mengalihkan…';
-      setTimeout(() => { location.replace(`/with-auto-link.html?paid=${encodeURIComponent(activePaymentId)}&slug=${encodeURIComponent(param('slug') || '')}`); }, 1400);
+      const paidDescription = $('paidPanel').querySelector('p');
+      if (paidDescription) paidDescription.textContent = `Pembayaran ${money(payableAmount)} sudah terverifikasi. Kamu akan segera dialihkan ke halaman akses Auto Link.`;
+      setTimeout(() => { location.replace(`/with-auto-link.html?paid=${encodeURIComponent(activePaymentId)}&slug=${encodeURIComponent(param('slug') || '')}&amount=${encodeURIComponent(payableAmount)}`); }, 1400);
     } else if (result.status === 'expired' || result.status === 'failed') {
       stopStatusPolling(); throw new Error('QRIS sudah kedaluwarsa atau transaksi gagal. Silakan buat QRIS baru.');
     } else {
@@ -91,7 +94,11 @@ async function initAutoCheckout(slug, client) {
         new Promise(resolve => setTimeout(resolve, 3000))
       ]);
       activePaymentId = payment.paymentId;
-      $('qrisAmount').textContent = money(AUTO_AMOUNT);
+      // Tampilkan nominal yang dikembalikan Cashi (bisa termasuk biaya gateway),
+      // bukan hanya nominal dasar AutoLink BEARN.
+      payableAmount = Number.isSafeInteger(Number(payment.amount)) && Number(payment.amount) >= AUTO_AMOUNT
+        ? Number(payment.amount) : AUTO_AMOUNT;
+      $('qrisAmount').textContent = money(payableAmount);
       $('paymentOrderId').textContent = payment.orderId || payment.paymentId;
       const checkoutLink = $('paymentCheckoutLink');
       checkoutLink.hidden = !payment.checkoutUrl;
