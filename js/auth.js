@@ -111,7 +111,7 @@ async function completeLogin(email, password, usernameHint, noticeNode, button) 
   if (!client) { notice(noticeNode, 'Konfigurasi Supabase belum diisi.'); return; }
   setBusy(button, true, 'Masuk');
   if (!loginCaptchaToken) { notice(noticeNode, 'Selesaikan verifikasi Cloudflare terlebih dahulu.'); setBusy(button, false, 'Masuk'); return; }
-  const { data, error } = await client.auth.signInWithPassword({ email, password, captchaToken: loginCaptchaToken });
+  const { data, error } = await client.auth.signInWithPassword({ email, password, options: { captchaToken: loginCaptchaToken } });
   loginCaptchaToken = '';
   if (loginCaptchaWidget !== null && window.turnstile) window.turnstile.reset(loginCaptchaWidget);
   if (error) {
