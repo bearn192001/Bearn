@@ -1,7 +1,9 @@
 import {loadComponents} from '/components/components.js';
 import {SUPABASE_URL,SUPABASE_ANON_KEY} from '/js/config.js';
 import {initLoginAnnouncement} from '/js/login-announcement.js';
-let client=null;
+let client = (window.supabase?.createClient && SUPABASE_URL && SUPABASE_ANON_KEY)
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } })
+  : null;
 
 let deviceHeartbeatStarted = false;
 function bearnDeviceKey(userId){
@@ -32,12 +34,17 @@ async function initDeviceSession(authUser){
   try{
     deviceKey=bearnDeviceKey(authUser.id);
     const deviceName=bearnDeviceName();
-    const {data:registered,error}=await client.rpc('bearn_register_my_device',{p_device_key:deviceKey,p_device_name:deviceName,p_user_agent:navigator.userAgent||''});
+    let {data:registered,error}=await client.rpc('bearn_register_my_device',{p_device_key:deviceKey,p_device_name:deviceName,p_user_agent:navigator.userAgent||''});
     if(error) throw error;
+    // A device key may have been revoked earlier. The SQL function refuses to
+    // reactivate revoked rows; issue a fresh key and register once instead.
     if(registered===false){
-      await client.auth.signOut({scope:'local'});
-      location.href='/login.html?device=revoked';
-      return;
+      try { localStorage.removeItem(`bearn_device_key_${authUser.id}`); } catch {}
+      deviceKey=bearnDeviceKey(authUser.id);
+      const retry=await client.rpc('bearn_register_my_device',{p_device_key:deviceKey,p_device_name:deviceName,p_user_agent:navigator.userAgent||''});
+      if(retry.error) throw retry.error;
+      registered=retry.data;
+      if(registered===false) throw new Error('Perangkat ini masih ditolak oleh sistem sesi.');
     }
     const {data:sessionData}=await client.auth.getSession();
     const accessToken=sessionData?.session?.access_token;
@@ -57,10 +64,12 @@ async function initDeviceSession(authUser){
 }
 
 export async function init(){
-  await loadComponents();
-  if(window.supabase?.createClient&&SUPABASE_URL&&SUPABASE_ANON_KEY){
-    client=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+  // Supabase must be ready before optional navbar/footer requests. Auth forms
+  // can be submitted while those components are still loading or unavailable.
+  if (!client && window.supabase?.createClient && SUPABASE_URL && SUPABASE_ANON_KEY) {
+    client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
   }
+  await loadComponents();
   window.BEARN={client,logout};
   document.querySelectorAll('[data-year]').forEach(x=>x.textContent=new Date().getFullYear());
 

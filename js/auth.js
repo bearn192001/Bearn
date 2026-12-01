@@ -108,23 +108,51 @@ function renderAccounts(filter = '') {
   });
 }
 async function completeLogin(email, password, usernameHint, noticeNode, button) {
-  if (!client) { notice(noticeNode, 'Konfigurasi Supabase belum diisi.'); return; }
+  if (!client) { notice(noticeNode, 'Supabase belum siap. Muat ulang halaman dan coba lagi.'); return; }
+  if (!email || !email.includes('@')) { notice(noticeNode, 'Alamat email akun tidak valid. Pilih akun tersimpan atau gunakan email.'); return; }
+  if (!password) { notice(noticeNode, 'Masukkan kata sandi terlebih dahulu.'); return; }
+  if (!loginCaptchaToken) { notice(noticeNode, 'Selesaikan verifikasi Cloudflare terlebih dahulu.'); return; }
+
   setBusy(button, true, 'Masuk');
-  if (!loginCaptchaToken) { notice(noticeNode, 'Selesaikan verifikasi Cloudflare terlebih dahulu.'); setBusy(button, false, 'Masuk'); return; }
-  const { data, error } = await client.auth.signInWithPassword({ email, password, options: { captchaToken: loginCaptchaToken } });
-  loginCaptchaToken = '';
-  if (loginCaptchaWidget !== null && window.turnstile) window.turnstile.reset(loginCaptchaWidget);
-  if (error) {
-    const message = friendlyError(error);
-    notice(noticeNode, message.includes('Username atau kata sandi') ? 'Kata sandi salah. Periksa kembali kata sandimu.' : message);
+  try {
+    const { data, error } = await client.auth.signInWithPassword({
+      email: email.trim().toLowerCase(),
+      password,
+      options: { captchaToken: loginCaptchaToken }
+    });
+    loginCaptchaToken = '';
+    if (loginCaptchaWidget !== null && window.turnstile) window.turnstile.reset(loginCaptchaWidget);
+    if (error) throw error;
+    if (!data?.user || !data?.session) throw new Error('Sesi login tidak berhasil dibuat. Silakan coba lagi.');
+
+    // Confirm the persisted session before leaving this page. This prevents a
+    // successful-looking login followed by an immediate redirect back to login.
+    const { data: sessionData, error: sessionError } = await client.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData?.session?.access_token || sessionData.session.user.id !== data.user.id) {
+      throw new Error('Sesi belum tersimpan di perangkat ini. Periksa izin cookie/storage browser lalu coba lagi.');
+    }
+
+    let username = usernameHint || data.user.user_metadata?.username || data.user.email?.split('@')[0] || 'member';
+    try { username = await getUsername(data.user, username); } catch (profileError) {
+      console.warn('[BEARN login] Profil username belum dapat dibaca:', profileError);
+    }
+    try { saveAccount(username, data.user.email || email); }
+    catch (storageError) { console.warn('[BEARN login] Akun tidak dapat disimpan ke perangkat:', storageError); }
+
+    notice(noticeNode, 'Login berhasil. Membuka dashboard…', 'success');
     setBusy(button, false, 'Masuk');
-    return;
+    window.location.replace('/dashboard.html');
+  } catch (error) {
+    console.error('[BEARN login]', error);
+    const message = friendlyError(error);
+    notice(noticeNode, message.includes('Username atau kata sandi') ? 'Username/email atau kata sandi salah. Periksa kembali.' : message);
+    setBusy(button, false, 'Masuk');
+    loginCaptchaToken = '';
+    if (loginCaptchaWidget !== null && window.turnstile) window.turnstile.reset(loginCaptchaWidget);
   }
-  const username = await getUsername(data.user, usernameHint);
-  saveAccount(username, data.user.email || email);
-  notice(noticeNode, 'Masuk berhasil! Memverifikasi dan mengarahkan ke halaman…', 'success');
-  setTimeout(() => { location.href = '/dashboard.html'; }, 2000);
 }
+
 export function bindAuth() {
   togglePasswordButtons();
   initTurnstile('loginTurnstile', token => { loginCaptchaToken = token; });
@@ -160,7 +188,7 @@ export function bindAuth() {
       $('accountPicker').hidden = true;
       $('authForm').hidden = true;
       $('emailLoginForm').hidden = false;
-      $('loginEmail').value = saved?.username || value;
+      $('loginEmail').value = saved?.email || value;
       $('loginEmail').focus();
     });
     const back = () => {
@@ -234,19 +262,27 @@ export function bindAuth() {
     if (!registerCaptchaToken) { notice($('registerNotice'), 'Selesaikan verifikasi Cloudflare terlebih dahulu.'); return; }
     const submit = $('registerSubmit');
     setBusy(submit, true, 'Daftar sekarang');
-    const { data, error } = await client.auth.signUp({
-      email, password: pass,
-      options: { captchaToken: registerCaptchaToken, data: { username, full_name: username } }
-    });
-    registerCaptchaToken = '';
-    if (registerCaptchaWidget !== null && window.turnstile) window.turnstile.reset(registerCaptchaWidget);
-    if (error) {
+    let data;
+    try {
+      const result = await client.auth.signUp({
+        email, password: pass,
+        options: { captchaToken: registerCaptchaToken, data: { username: username.toLowerCase(), full_name: username } }
+      });
+      data = result.data;
+      if (result.error) throw result.error;
+      if (!data?.user) throw new Error('Supabase tidak mengembalikan data akun. Silakan coba lagi.');
+    } catch (error) {
+      console.error('[BEARN register]', error);
       notice($('registerNotice'), friendlyError(error));
       setBusy(submit, false, 'Daftar sekarang');
+      registerCaptchaToken = '';
+      if (registerCaptchaWidget !== null && window.turnstile) window.turnstile.reset(registerCaptchaWidget);
       return;
     }
+    registerCaptchaToken = '';
+    if (registerCaptchaWidget !== null && window.turnstile) window.turnstile.reset(registerCaptchaWidget);
     // Persist only the non-secret account identifier; never store the password.
-    saveAccount(username, email);
+    saveAccount(username.toLowerCase(), email);
     $('credentialUsername').textContent = username;
     $('credentialEmail').textContent = email;
     $('credentialPassword').textContent = pass;
