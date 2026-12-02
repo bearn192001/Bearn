@@ -52,3 +52,15 @@
 .tag1-timed-ad[hidden]{display:none!important}
 .tag1-timed-ad #container-7d20e51ee8e5891803537209418b16b9{max-width:100%;background:transparent!important}
 @media(max-width:520px){.finish-actions .adsterra-action{width:min(100%,220px);min-width:190px}.action-buttons .btn{width:min(100%,158px)}}
+
+/* Sponsor link: clearly separated from required verification controls. */
+.sponsor-link{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  width:min(100%,220px);min-width:0;padding:9px 14px;border-radius:10px;
+  color:#315b45!important;background:#f4f7f2!important;
+  border:1px solid #dce7dc!important;text-decoration:none;font-size:12px;font-weight:800;
+  box-shadow:none!important
+}
+.sponsor-link:hover{background:#eaf2e9!important;transform:translateY(-1px)}
+.verify-card .sponsor-link{margin:10px auto 0}
+.action-buttons .sponsor-link{width:min(100%,220px)}
