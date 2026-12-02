@@ -39,3 +39,12 @@
 .tag2-timed-ad-slot{width:300px;height:250px;max-width:100%;display:grid;place-items:center;overflow:hidden}
 .tag2-timed-ad-close{position:absolute;right:7px;top:5px;width:30px;height:30px;border:0;border-radius:50%;background:#f0f2ed;color:#39443b;font-size:23px;line-height:1;cursor:pointer}
 body.tag2-timed-ad-open{overflow:hidden}
+
+/* Read modal sponsor actions */
+.tag2-video-panel video{cursor:pointer}
+.tag2-video-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:13px 0 3px}
+.tag2-video-actions a{display:inline-flex;align-items:center;justify-content:center;min-width:132px;padding:11px 18px;border-radius:10px;text-decoration:none;font-size:12px;font-weight:900;box-shadow:0 5px 14px #17243a16;transition:transform .15s ease,filter .15s ease}
+.tag2-video-actions a:hover{transform:translateY(-1px);filter:brightness(.97)}
+.tag2-video-save{background:#ffd43b;color:#604800;border:1px solid #edc32e}
+.tag2-video-download{background:#16834f;color:#fff;border:1px solid #10683f}
+@media(max-width:420px){.tag2-video-actions{gap:8px}.tag2-video-actions a{flex:1;min-width:0}}
