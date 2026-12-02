@@ -1,1 +1,221 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tag 1 — BEARN</title><link rel="stylesheet" href="/css/tag-1.css"><script type="module" src="/js/tag-1.js"></script></head><body><div data-component="navbar"></div><main class="app narrow"><section class="hero"><span class="eyebrow">BEARN GO • TAHAP 1/3</span><h1>Tag 1</h1><p class="muted">Selesaikan proses iklan/tag pada halaman ini untuk melanjutkan.</p></section><section class="card tag-card"><div class="tag-placeholder"><b>Area Tag / Iklan 1</b><p class="muted">Kode tag iklan provider ditempatkan di area ini.</p></div><div class="progress"><span></span></div><button class="btn" id="completeTag" type="button">Saya sudah menyelesaikan Tag 1</button><p id="tagMessage" class="muted"></p></section></main><div data-component="footer"></div></body></html>
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Task 1 — Verifikasi & Panduan BEARN</title>
+  <meta name="description" content="Selesaikan verifikasi keamanan dan baca panduan BEARN tentang Auto Link, CPM, RPM, dan Payment Link.">
+  <link rel="stylesheet" href="/css/tag-1.css">
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" defer></script>
+  <script type="module" src="/js/tag-1.js"></script>
+</head>
+<body>
+  <div data-component="navbar"></div>
+  <main class="app tag1-shell">
+    <section class="hero tag1-hero">
+      <span class="eyebrow">BEARN GO • TAHAP 1/3</span>
+      <h1>Verifikasi dan kenali cara kerja <span>BEARN</span></h1>
+      <p class="muted">Selesaikan pemeriksaan keamanan, lalu ikuti panduan Auto Link sebelum melanjutkan ke tahap berikutnya.</p>
+    </section>
+    <nav class="step-track" aria-label="Tahapan Auto Link">
+      <span class="step active"><b>01</b><small>Verify</small></span><i></i><span class="step"><b>02</b><small>Read</small></span><i></i><span class="step"><b>03</b><small>Final</small></span>
+    </nav>
+    <section class="banner-panel welcome-banner"><img src="/assets/bearn-tag1-welcome.png" alt="Banner BEARN: Ayo bergabung di bearn.my.id"></section>
+    <section class="card verify-card" id="verifyCard">
+      <div class="section-kicker">LANGKAH 1 · PEMERIKSAAN KEAMANAN</div>
+      <h2>Verifikasi bahwa Anda manusia</h2>
+      <p class="muted">Selesaikan Cloudflare Turnstile di bawah ini. Setelah verifikasi berhasil, tombol Download akan terbuka.</p>
+      <div class="turnstile-panel">
+        <div id="tag1Turnstile" class="cf-turnstile" data-sitekey="0x4AAAAAAGamHV3PGCupdhbB" data-theme="light" data-size="normal"></div>
+        <p id="turnstileMessage" class="status-line" role="status" aria-live="polite">Memuat verifikasi keamanan…</p>
+      </div>
+      <button class="btn primary-action" id="downloadTop" type="button" disabled>Download <span aria-hidden="true">↓</span></button>
+      <p class="microcopy">Tombol akan aktif setelah Cloudflare Turnstile berhasil memverifikasi sesi.</p>
+    </section>
+    <section class="article-intro" id="articleStart">
+      <span class="eyebrow">PANDUAN BEARN</span><h2>Kerja keras Anda punya nilai.</h2>
+      <p>Auto Link ialah fitur CPM sesuai pekerjaan Anda. Anda bekerja keras, kami menghargai usaha dan aktivitas valid yang Anda lakukan. Performa ditentukan oleh kualitas kunjungan dan ketentuan pengukuran, bukan oleh janji hasil tetap.</p>
+    </section>
+
+<section class="article-section"><h2 class="section-title biru">Mengenal BEARN dan Auto Link</h2>
+<p class="article-line"><span class="line-number">01</span>BEARN adalah platform untuk membantu pengguna membagikan tautan dengan alur yang lebih teratur. Melalui fitur Auto Link, pemilik tautan dapat mengelola tujuan dan pengalaman pengunjung dalam satu halaman yang mudah dipahami.</p>
+<p class="article-line"><span class="line-number">02</span>Auto Link merupakan fitur CPM sesuai pekerjaan Anda. Setiap kunjungan yang memenuhi ketentuan sistem dapat menjadi bagian dari pengukuran performa tautan. Karena itu, kualitas konten, cara membagikan tautan, dan pengalaman pengunjung tetap penting.</p>
+<p class="article-line"><span class="line-number">03</span>Kami percaya usaha yang dilakukan dengan konsisten layak dihargai. BEARN menyediakan sarana dan sistem pencatatan, sementara hasil performa mengikuti aktivitas yang benar-benar terjadi dan ketentuan yang berlaku.</p>
+<p class="article-line"><span class="line-number">04</span>Pengguna dapat membuat tautan, mengatur informasi pendukung, lalu membagikannya kepada audiens yang sesuai. Pastikan judul dan keterangan tautan menjelaskan tujuan halaman secara jujur agar pengunjung mengetahui apa yang akan dibuka.</p>
+<div class="ad-slot ad-native" aria-label="Ruang iklan"><script async fetchpriority="high" data-cfasync="false" src="https://biomanos.org/21/7d20e51ee8e5891803537209418b16b9"></script><div id="container-7d20e51ee8e5891803537209418b16b9"></div></div>
+<p class="article-line"><span class="line-number">05</span>Auto Link bukan jalan pintas untuk memperoleh hasil tanpa usaha. Performa dibangun melalui konten yang bermanfaat, distribusi yang tepat, serta kebiasaan mengevaluasi hasil secara berkala.</p>
+<figure class="article-visual editorial-visual"><img loading="lazy" src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=80" alt="Ilustrasi analitik digital dan performa"><figcaption>Ilustrasi analitik digital untuk membantu memahami performa.</figcaption></figure>
+<p class="article-line"><span class="line-number">06</span>Halaman tujuan yang jelas membantu pengunjung merasa nyaman. Hindari judul yang menyesatkan, tautan yang tidak berkaitan, atau ajakan yang menjanjikan hasil yang tidak dapat dipastikan.</p>
+<p class="article-line"><span class="line-number">07</span>BEARN mendorong pengguna untuk memahami fitur sebelum membagikannya. Luangkan waktu membaca petunjuk, periksa kembali tautan, dan pastikan informasi yang ditampilkan sesuai dengan isi tujuan.</p>
+<p class="article-line"><span class="line-number">08</span>Pengelolaan tautan yang rapi juga memudahkan pemiliknya melakukan pembaruan. Jika tujuan berubah, periksa pengaturan Auto Link agar pengunjung tidak diarahkan ke halaman yang keliru.</p>
+<p class="article-line"><span class="line-number">09</span>Gunakan platform secara bertanggung jawab. Jangan membagikan materi yang melanggar hak orang lain, merugikan pengunjung, atau bertentangan dengan ketentuan layanan.</p>
+<p class="article-line"><span class="line-number">10</span>Inti dari BEARN adalah menyediakan alat yang membantu pekerjaan digital menjadi lebih terstruktur. Nilai dari setiap usaha tetap berasal dari aktivitas dan kualitas pekerjaan pengguna.</p>
+<div class="ad-slot ad-728x90" aria-label="Ruang iklan"><script>window.atOptions = { key: 'b2af46e2df828f71275690f339533d4a', format: 'iframe', height: 90, width: 728, params: {} };</script><script data-cfasync="false" src="https://biomanos.org/22/b2af46e2df828f71275690f339533d4a"></script></div>
+</section>
+<section class="article-section"><h2 class="section-title kuning">Memahami CPM dan RPM</h2>
+<p class="article-line"><span class="line-number">11</span>CPM merupakan singkatan dari Cost Per Mille, yaitu ukuran nilai untuk setiap seribu tayangan atau impresi yang memenuhi kriteria pengukuran. Istilah ini umum digunakan dalam dunia periklanan digital untuk membaca nilai inventori iklan.</p>
+<p class="article-line"><span class="line-number">12</span>CPM bukan berarti setiap pengunjung otomatis menghasilkan nilai yang sama. Hasil dapat dipengaruhi oleh lokasi audiens, jenis perangkat, kualitas trafik, format iklan, permintaan pengiklan, dan aturan penyedia iklan.</p>
+<p class="article-line"><span class="line-number">13</span>RPM biasanya berarti Revenue Per Mille. Ukuran ini menggambarkan estimasi pendapatan per seribu unit aktivitas tertentu, misalnya tayangan halaman atau kunjungan, sesuai definisi laporan yang digunakan sebuah platform.</p>
+<p class="article-line"><span class="line-number">14</span>CPM dan RPM saling berkaitan, tetapi bukan istilah yang selalu dapat dipertukarkan. CPM sering merujuk pada nilai per seribu impresi iklan, sedangkan RPM melihat hasil rata-rata per seribu unit yang ditentukan dalam laporan.</p>
+<p class="article-line"><span class="line-number">15</span>Untuk membaca performa dengan tepat, perhatikan definisi metrik di dashboard. Pastikan apakah angka yang ditampilkan menggunakan tayangan iklan, tayangan halaman, atau kunjungan sebagai dasar perhitungan.</p>
+
+<figure class="article-visual editorial-visual"><img loading="lazy" src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1200&q=80" alt="Ilustrasi analitik digital dan performa"><figcaption>Ilustrasi analitik digital untuk membantu memahami performa.</figcaption></figure>
+<p class="article-line"><span class="line-number">16</span>Nilai CPM dapat berubah dari waktu ke waktu. Perubahan musim iklan, permintaan pasar, negara asal pengunjung, dan kualitas penempatan iklan dapat memengaruhi hasil yang tercatat.</p>
+<div class="ad-slot ad-300x250" aria-label="Ruang iklan"><script>window.atOptions = { key: 'bb5a0e4b12dd6ac1ebaae56168ab03c1', format: 'iframe', height: 250, width: 300, params: {} };</script><script data-cfasync="false" src="https://biomanos.org/22/bb5a0e4b12dd6ac1ebaae56168ab03c1"></script></div>
+<p class="article-line"><span class="line-number">17</span>Peningkatan CPM tidak dapat dijanjikan hanya dengan menambah jumlah klik. Trafik harus berasal dari pengunjung yang nyata dan aktivitas yang sah, bukan bot, klik otomatis, atau cara yang memanipulasi sistem.</p>
+<p class="article-line"><span class="line-number">18</span>RPM membantu pemilik konten membandingkan performa dalam periode berbeda. Gunakan rentang waktu yang sebanding agar evaluasi tidak keliru akibat perbedaan jumlah hari atau sumber trafik.</p>
+
+<p class="article-line"><span class="line-number">19</span>Jika laporan menunjukkan perubahan, periksa juga sumber kunjungan dan jenis halaman yang dibagikan. Data yang lengkap membantu pengguna memahami faktor yang mungkin memengaruhi performa.</p>
+<p class="article-line"><span class="line-number">20</span>Angka CPM maupun RPM adalah metrik pengukuran, bukan janji pendapatan tetap. Hasil aktual bergantung pada aktivitas valid dan ketentuan mitra periklanan serta layanan.</p>
+</section>
+<section class="article-section"><h2 class="section-title biru">Cara membangun performa Auto Link</h2>
+<p class="article-line"><span class="line-number">21</span>Mulailah dengan memilih topik yang benar-benar dipahami. Konten yang relevan lebih mudah menjangkau orang yang membutuhkan informasi tersebut dan memberi alasan yang wajar untuk membuka tautan.</p>
+<p class="article-line"><span class="line-number">22</span>Buat judul yang singkat dan akurat. Judul yang menjelaskan isi halaman membantu mengurangi kunjungan yang tidak sesuai harapan serta meningkatkan kepercayaan audiens.</p>
+<div class="ad-slot ad-468x60" aria-label="Ruang iklan"><script>window.atOptions = { key: '8003797fff438764b628c3469f89d274', format: 'iframe', height: 60, width: 468, params: {} };</script><script data-cfasync="false" src="https://biomanos.org/22/8003797fff438764b628c3469f89d274"></script></div>
+<p class="article-line"><span class="line-number">23</span>Tambahkan deskripsi yang memberi konteks. Jelaskan manfaat halaman tujuan tanpa melebih-lebihkan isi atau membuat klaim yang tidak dapat dibuktikan.</p>
+<p class="article-line"><span class="line-number">24</span>Bagikan tautan pada kanal yang sesuai dengan topik. Setiap komunitas memiliki aturan masing-masing, jadi hormati kebijakan grup, kanal, forum, dan media sosial tempat Anda membagikan konten.</p>
+<p class="article-line"><span class="line-number">25</span>Jangan mengirim tautan berulang kali kepada orang yang tidak memintanya. Distribusi yang bertanggung jawab lebih baik daripada spam yang mengganggu dan dapat merusak reputasi.</p>
+<figure class="article-visual editorial-visual"><img loading="lazy" src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=80" alt="Ilustrasi analitik digital dan performa"><figcaption>Ilustrasi analitik digital untuk membantu memahami performa.</figcaption></figure>
+<p class="article-line"><span class="line-number">26</span>Periksa tampilan halaman melalui ponsel dan komputer. Pastikan teks mudah dibaca, tombol bekerja, dan halaman tujuan tidak menampilkan kesalahan.</p>
+<p class="article-line"><span class="line-number">27</span>Gunakan gambar yang relevan dan memiliki izin penggunaan. Gambar yang sesuai dapat membantu pembaca memahami topik, tetapi jangan mengambil karya orang lain tanpa hak atau atribusi yang diperlukan.</p>
+<p class="article-line"><span class="line-number">28</span>Catat perubahan yang Anda lakukan. Jika judul, deskripsi, atau kanal distribusi diubah, bandingkan performanya setelah periode yang cukup agar Anda dapat mengetahui dampaknya.</p>
+<div class="ad-slot ad-160x300" aria-label="Ruang iklan"><script>window.atOptions = { key: '5eda2e1c566d209ff282379442ed7c81', format: 'iframe', height: 300, width: 160, params: {} };</script><script data-cfasync="false" src="https://biomanos.org/22/5eda2e1c566d209ff282379442ed7c81"></script></div>
+<p class="article-line"><span class="line-number">29</span>Fokus pada pengunjung yang benar-benar tertarik. Kualitas audiens dan kesesuaian konten lebih penting daripada mengejar angka kunjungan dengan cara yang tidak alami.</p>
+<p class="article-line"><span class="line-number">30</span>Konsistensi membantu membangun kebiasaan kerja. Buat jadwal yang realistis, evaluasi hasil, dan perbaiki bagian yang kurang jelas dari waktu ke waktu.</p>
+</section>
+<section class="article-section"><h2 class="section-title kuning">Payment Link dan pengalaman transaksi</h2>
+<p class="article-line"><span class="line-number">31</span>Payment Link adalah tautan yang mengarahkan pengguna ke halaman pembayaran untuk menyelesaikan transaksi. Tautan ini biasanya digunakan agar proses pembayaran dapat dilakukan tanpa harus membuat halaman checkout sendiri.</p>
+<p class="article-line"><span class="line-number">32</span>Sebelum membayar, periksa nama layanan, rincian transaksi, nominal, dan informasi penerima yang ditampilkan. Pastikan halaman pembayaran berasal dari jalur resmi yang dapat dipercaya.</p>
+<p class="article-line"><span class="line-number">33</span>Jangan membagikan kode OTP, kata sandi, PIN, atau data rahasia kepada siapa pun. Petugas layanan yang sah tidak seharusnya meminta informasi autentikasi pribadi melalui pesan tidak resmi.</p>
+<p class="article-line"><span class="line-number">34</span>Simpan bukti transaksi setelah pembayaran berhasil. Bukti tersebut dapat membantu ketika Anda perlu memeriksa status pembayaran atau menghubungi dukungan pelanggan.</p>
+<div class="ad-slot ad-160x600" aria-label="Ruang iklan"><script>window.atOptions = { key: '036a87a73a7b53d11ca05dcd8669bc0c', format: 'iframe', height: 600, width: 160, params: {} };</script><script data-cfasync="false" src="https://biomanos.org/22/036a87a73a7b53d11ca05dcd8669bc0c"></script></div>
+<p class="article-line"><span class="line-number">35</span>Jika status transaksi belum berubah, hindari melakukan pembayaran berulang sebelum memeriksa riwayat dan menghubungi layanan bantuan. Langkah ini membantu mencegah transaksi ganda.</p>
+<figure class="article-visual editorial-visual"><img loading="lazy" src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1200&q=80" alt="Ilustrasi analitik digital dan performa"><figcaption>Ilustrasi analitik digital untuk membantu memahami performa.</figcaption></figure>
+<p class="article-line"><span class="line-number">36</span>BEARN memisahkan proses akses langsung dan proses akses gratis melalui tahapan. Pengunjung dapat mengikuti pilihan yang tersedia pada halaman Go sesuai kebutuhan dan instruksi yang ditampilkan.</p>
+<p class="article-line"><span class="line-number">37</span>Pada jalur gratis, selesaikan tahapan secara berurutan. Setiap tahap akan menampilkan instruksi yang perlu dibaca sebelum pengunjung melanjutkan ke tahap berikutnya.</p>
+<p class="article-line"><span class="line-number">38</span>Jangan menutup halaman ketika proses sedang berlangsung jika sistem masih menampilkan status pemrosesan. Tunggu sampai muncul pemberitahuan yang menjelaskan langkah selanjutnya.</p>
+<p class="article-line"><span class="line-number">39</span>Jika halaman mengalami kendala, periksa koneksi internet dan muat ulang halaman melalui tombol yang tersedia. Bila masalah berulang, hubungi dukungan dengan menyertakan informasi yang tidak bersifat rahasia.</p>
+<p class="article-line"><span class="line-number">40</span>Informasi transaksi dan akses harus disampaikan secara jelas. Pengguna perlu memahami pilihan yang tersedia sebelum mengambil tindakan.</p>
+<div class="ad-slot ad-468x60" aria-label="Ruang iklan"><script>window.atOptions = { key: '8003797fff438764b628c3469f89d274', format: 'iframe', height: 60, width: 468, params: {} };</script><script data-cfasync="false" src="https://biomanos.org/22/8003797fff438764b628c3469f89d274"></script></div>
+</section>
+<section class="article-section"><h2 class="section-title biru">Keamanan akun dan perlindungan pengunjung</h2>
+<p class="article-line"><span class="line-number">41</span>Gunakan hanya alamat dan kanal resmi BEARN yang tercantum pada situs. Berhati-hatilah terhadap akun yang meniru nama, logo, atau identitas layanan.</p>
+<p class="article-line"><span class="line-number">42</span>Jangan percaya pada pesan yang meminta transfer ke rekening pribadi tanpa verifikasi resmi. Periksa kembali informasi melalui halaman dan kanal bantuan yang benar.</p>
+<p class="article-line"><span class="line-number">43</span>Jangan memasang aplikasi atau ekstensi dari sumber yang tidak dikenal hanya karena diminta oleh seseorang yang mengaku sebagai admin.</p>
+<p class="article-line"><span class="line-number">44</span>Gunakan kata sandi yang kuat dan berbeda dari layanan lain. Aktifkan fitur keamanan tambahan jika tersedia pada akun Anda.</p>
+<p class="article-line"><span class="line-number">45</span>Cloudflare Turnstile membantu memeriksa apakah interaksi pada halaman terlihat seperti aktivitas manusia. Pemeriksaan ini merupakan lapisan keamanan tambahan dan bukan pengganti perlindungan akun.</p>
+<figure class="article-visual editorial-visual"><img loading="lazy" src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=80" alt="Ilustrasi analitik digital dan performa"><figcaption>Ilustrasi analitik digital untuk membantu memahami performa.</figcaption></figure>
+<p class="article-line"><span class="line-number">46</span>Jika widget verifikasi tidak muncul, pastikan koneksi stabil dan browser tidak memblokir skrip yang diperlukan. Coba kembali melalui browser yang diperbarui.</p>
+<div class="ad-slot ad-728x90" aria-label="Ruang iklan"><script>window.atOptions = { key: 'b2af46e2df828f71275690f339533d4a', format: 'iframe', height: 90, width: 728, params: {} };</script><script data-cfasync="false" src="https://biomanos.org/22/b2af46e2df828f71275690f339533d4a"></script></div>
+<p class="article-line"><span class="line-number">47</span>Jangan mencoba memanipulasi penghitung waktu, status tombol, atau permintaan jaringan. Sistem menggunakan validasi server untuk memastikan tahapan berjalan sesuai urutan.</p>
+<p class="article-line"><span class="line-number">48</span>Laporkan halaman atau akun yang mencurigakan melalui kanal resmi. Sertakan bukti yang relevan, tetapi tutupi data pribadi dan informasi rahasia sebelum mengirimkannya.</p>
+<p class="article-line"><span class="line-number">49</span>Keamanan merupakan tanggung jawab bersama. Pengguna dapat membantu menjaga ekosistem dengan tidak menyebarkan tautan berbahaya atau informasi yang belum terverifikasi.</p>
+<p class="article-line"><span class="line-number">50</span>Berhati-hatilah terhadap janji pendapatan pasti. Performa digital dapat berubah dan tidak ada angka yang dapat dijamin hanya berdasarkan satu tindakan.</p>
+</section>
+<section class="article-section"><h2 class="section-title kuning">Membaca data dan meningkatkan kualitas konten</h2>
+<p class="article-line"><span class="line-number">51</span>Laporan performa berguna untuk melihat pola, bukan untuk menjamin hasil di masa depan. Bandingkan beberapa periode dan hindari mengambil kesimpulan dari satu hari saja.</p>
+<p class="article-line"><span class="line-number">52</span>Perhatikan apakah sumber kunjungan sesuai dengan topik. Jika banyak pengunjung langsung meninggalkan halaman, mungkin judul atau deskripsi belum menggambarkan isi dengan tepat.</p>
+<div class="ad-slot ad-300x250" aria-label="Ruang iklan"><script>window.atOptions = { key: 'bb5a0e4b12dd6ac1ebaae56168ab03c1', format: 'iframe', height: 250, width: 300, params: {} };</script><script data-cfasync="false" src="https://biomanos.org/22/bb5a0e4b12dd6ac1ebaae56168ab03c1"></script></div>
+<p class="article-line"><span class="line-number">53</span>Perbaiki keterbacaan dengan paragraf yang ringkas, subjudul yang jelas, dan gambar pendukung yang relevan. Pembaca sebaiknya dapat menemukan informasi utama tanpa kesulitan.</p>
+<p class="article-line"><span class="line-number">54</span>Pastikan halaman dapat digunakan dengan keyboard dan layar sentuh. Tombol harus memiliki label yang jelas, ukuran yang nyaman, serta jarak yang cukup dari elemen lain.</p>
+<p class="article-line"><span class="line-number">55</span>Jangan menempatkan terlalu banyak elemen yang mengganggu. Iklan harus mengikuti kebijakan penyedia dan tidak menutupi informasi utama atau memaksa pengunjung melakukan klik.</p>
+<figure class="article-visual editorial-visual"><img loading="lazy" src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1200&q=80" alt="Ilustrasi analitik digital dan performa"><figcaption>Ilustrasi analitik digital untuk membantu memahami performa.</figcaption></figure>
+<p class="article-line"><span class="line-number">56</span>Gunakan gambar yang memiliki lisensi sesuai kebutuhan. Untuk ilustrasi tambahan, pilih sumber yang menyediakan izin penggunaan yang jelas atau gunakan aset buatan sendiri.</p>
+<p class="article-line"><span class="line-number">57</span>Konten yang bermanfaat dapat menjawab pertanyaan pengunjung, memberikan panduan, atau menjelaskan suatu topik dengan bahasa sederhana.</p>
+<p class="article-line"><span class="line-number">58</span>Perbarui informasi yang sudah tidak relevan. Tautan rusak, keterangan lama, dan gambar yang tidak sesuai dapat menurunkan kualitas pengalaman.</p>
+<div class="ad-slot ad-468x60" aria-label="Ruang iklan"><script>window.atOptions = { key: '8003797fff438764b628c3469f89d274', format: 'iframe', height: 60, width: 468, params: {} };</script><script data-cfasync="false" src="https://biomanos.org/22/8003797fff438764b628c3469f89d274"></script></div>
+<p class="article-line"><span class="line-number">59</span>Jangan menggunakan trafik otomatis atau meminta orang mengeklik iklan. Aktivitas tidak valid dapat melanggar kebijakan penyedia iklan dan merugikan akun.</p>
+<p class="article-line"><span class="line-number">60</span>Pertumbuhan yang sehat membutuhkan waktu. Evaluasi, pembelajaran, dan perbaikan berkelanjutan lebih dapat diandalkan daripada mengejar hasil instan.</p>
+</section>
+<section class="article-section"><h2 class="section-title biru">Etika penggunaan iklan dan tautan</h2>
+<p class="article-line"><span class="line-number">61</span>Iklan membantu mendukung layanan digital, tetapi penempatannya harus tetap memperhatikan kenyamanan pengunjung. Berikan ruang yang cukup antara iklan, teks, dan tombol navigasi.</p>
+<p class="article-line"><span class="line-number">62</span>Jangan menyamarkan iklan sebagai tombol sistem atau instruksi verifikasi. Pengunjung harus dapat membedakan konten, navigasi, dan materi promosi.</p>
+<p class="article-line"><span class="line-number">63</span>Jangan meminta pengunjung mengeklik iklan untuk menyelesaikan tugas. Jika ada iklan, biarkan interaksi terjadi secara sukarela sesuai kebijakan penyedia.</p>
+<p class="article-line"><span class="line-number">64</span>Jangan membuka banyak tab atau jendela tanpa tindakan yang jelas dari pengguna. Hindari pola yang membingungkan atau membuat pengunjung sulit kembali ke halaman sebelumnya.</p>
+<div class="ad-slot ad-160x300" aria-label="Ruang iklan"><script>window.atOptions = { key: '5eda2e1c566d209ff282379442ed7c81', format: 'iframe', height: 300, width: 160, params: {} };</script><script data-cfasync="false" src="https://biomanos.org/22/5eda2e1c566d209ff282379442ed7c81"></script></div>
+<p class="article-line"><span class="line-number">65</span>Periksa kebijakan jaringan iklan sebelum memasang format baru. Setiap penyedia dapat memiliki ketentuan mengenai penempatan, trafik, konten, dan pengalaman pengguna.</p>
+<figure class="article-visual editorial-visual"><img loading="lazy" src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=80" alt="Ilustrasi analitik digital dan performa"><figcaption>Ilustrasi analitik digital untuk membantu memahami performa.</figcaption></figure>
+<p class="article-line"><span class="line-number">66</span>Jika sebuah iklan tidak tampil, jangan menggantinya dengan tombol palsu. Sediakan ruang yang wajar dan biarkan halaman tetap dapat dibaca.</p>
+<p class="article-line"><span class="line-number">67</span>Pastikan iklan tidak menutupi tombol penting pada layar kecil. Uji tampilan pada beberapa ukuran layar sebelum menerbitkan perubahan.</p>
+<p class="article-line"><span class="line-number">68</span>Berikan informasi yang jujur tentang fungsi setiap tombol. Tombol Download harus menjelaskan tindakan yang benar-benar akan dilakukan.</p>
+<p class="article-line"><span class="line-number">69</span>Pengunjung harus dapat meninggalkan halaman dengan mudah. Hindari pengalihan berulang atau navigasi yang tidak diharapkan.</p>
+<p class="article-line"><span class="line-number">70</span>Penggunaan iklan yang bertanggung jawab menjaga kepercayaan pembaca dan keberlangsungan layanan dalam jangka panjang.</p>
+<div class="ad-slot ad-160x600" aria-label="Ruang iklan"><script>window.atOptions = { key: '036a87a73a7b53d11ca05dcd8669bc0c', format: 'iframe', height: 600, width: 160, params: {} };</script><script data-cfasync="false" src="https://biomanos.org/22/036a87a73a7b53d11ca05dcd8669bc0c"></script></div>
+</section>
+<section class="article-section"><h2 class="section-title kuning">Komitmen BEARN terhadap pengalaman pengguna</h2>
+<p class="article-line"><span class="line-number">71</span>BEARN berupaya menyajikan fitur dengan alur yang mudah dipahami. Petunjuk dan status proses ditampilkan agar pengguna mengetahui apa yang sedang berlangsung.</p>
+<p class="article-line"><span class="line-number">72</span>Kami menghargai waktu dan usaha pengguna. Karena itu, informasi harus disampaikan dengan bahasa yang jelas dan tidak menjanjikan hasil yang tidak pasti.</p>
+<p class="article-line"><span class="line-number">73</span>Pengguna dapat memanfaatkan Auto Link untuk mengatur distribusi tautan sesuai kebutuhan. Pastikan setiap tautan yang dibagikan aman, relevan, dan memiliki tujuan yang jelas.</p>
+<p class="article-line"><span class="line-number">74</span>Jika menemukan masalah, catat halaman tempat kendala terjadi dan pesan yang muncul. Informasi tersebut membantu proses pemeriksaan tanpa perlu membagikan kata sandi atau kode rahasia.</p>
+<p class="article-line"><span class="line-number">75</span>Gunakan fitur sesuai petunjuk. Menyelesaikan tahapan dengan benar membantu sistem mencatat proses dan menjaga urutan akses.</p>
+<figure class="article-visual editorial-visual"><img loading="lazy" src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1200&q=80" alt="Ilustrasi analitik digital dan performa"><figcaption>Ilustrasi analitik digital untuk membantu memahami performa.</figcaption></figure>
+<p class="article-line"><span class="line-number">76</span>Jangan membagikan tautan sesi pribadi kepada orang lain. Tautan atau token sesi dapat digunakan untuk melanjutkan proses yang sedang berjalan.</p>
+<div class="ad-slot ad-300x250" aria-label="Ruang iklan"><script>window.atOptions = { key: 'bb5a0e4b12dd6ac1ebaae56168ab03c1', format: 'iframe', height: 250, width: 300, params: {} };</script><script data-cfasync="false" src="https://biomanos.org/22/bb5a0e4b12dd6ac1ebaae56168ab03c1"></script></div>
+<p class="article-line"><span class="line-number">77</span>Perangkat dan browser yang diperbarui membantu halaman bekerja lebih baik. Jika terjadi gangguan, coba nonaktifkan ekstensi yang menghalangi konten hanya jika Anda memahami risikonya.</p>
+<p class="article-line"><span class="line-number">78</span>BEARN tidak dapat menjamin nilai CPM atau RPM tertentu karena metrik tersebut dipengaruhi banyak faktor di luar kendali satu platform.</p>
+<p class="article-line"><span class="line-number">79</span>Keberhasilan jangka panjang berasal dari konten yang berkualitas, audiens yang relevan, serta penggunaan layanan yang mematuhi aturan.</p>
+<p class="article-line"><span class="line-number">80</span>Terima kasih telah menggunakan BEARN. Terus belajar, bekerja secara konsisten, dan jaga kepercayaan audiens dalam setiap tautan yang Anda bagikan.</p>
+</section>
+
+
+    <section class="article-section">
+      <h2 class="section-title biru">Membangun kebiasaan kerja digital</h2>
+      <p class="article-line"><span class="line-number">81</span>Mulai dengan target yang masuk akal dan dapat dievaluasi. Target yang realistis membantu Anda menjaga konsistensi tanpa mengorbankan kualitas konten maupun kenyamanan audiens.</p>
+      <p class="article-line"><span class="line-number">82</span>Susun daftar topik yang ingin dibahas, lalu pilih topik yang paling bermanfaat bagi pembaca. Rencana sederhana dapat membantu proses pembuatan konten menjadi lebih terarah.</p>
+      <p class="article-line"><span class="line-number">83</span>Gunakan bahasa yang mudah dipahami. Hindari istilah teknis tanpa penjelasan, terutama ketika membahas metrik seperti CPM, RPM, impresi, dan kunjungan valid.</p>
+      <p class="article-line"><span class="line-number">84</span>Periksa kembali setiap tautan sebelum dipublikasikan. Pastikan alamat tujuan benar, halaman dapat dibuka, dan tidak meminta informasi yang tidak relevan.</p>
+      <p class="article-line"><span class="line-number">85</span>Jaga komunikasi dengan audiens secara sopan. Jawab pertanyaan yang relevan dan perbaiki informasi apabila ditemukan kekeliruan.</p>
+      <p class="article-line"><span class="line-number">86</span>Evaluasi bukan berarti mengejar angka setiap saat. Gunakan data sebagai bahan belajar untuk memahami konten mana yang membantu pembaca dan kanal mana yang sesuai.</p>
+      <p class="article-line"><span class="line-number">87</span>Berikan waktu untuk perubahan yang Anda lakukan agar dampaknya dapat diamati. Terlalu sering mengubah banyak hal sekaligus membuat hasil evaluasi sulit dipahami.</p>
+      <p class="article-line"><span class="line-number">88</span>Jika menggunakan materi dari pihak lain, pastikan Anda memiliki izin atau hak penggunaan yang sesuai. Hormati karya, merek, dan privasi orang lain.</p>
+      <p class="article-line"><span class="line-number">89</span>Bangun reputasi melalui informasi yang jujur. Kepercayaan pembaca merupakan aset penting bagi siapa pun yang mengelola konten dan tautan digital.</p>
+      <p class="article-line"><span class="line-number">90</span>Jadikan setiap evaluasi sebagai kesempatan untuk memperbaiki pengalaman pengguna. Perubahan kecil yang konsisten dapat membantu halaman menjadi lebih jelas dan mudah digunakan.</p>
+    </section>
+    <section class="article-section">
+      <h2 class="section-title kuning">Penutup: usaha yang dihargai</h2>
+      <p class="article-line"><span class="line-number">91</span>Setiap pekerjaan digital membutuhkan waktu, perhatian, dan proses belajar. Hasil yang baik biasanya dibangun dari langkah-langkah sederhana yang dilakukan secara konsisten.</p>
+      <p class="article-line"><span class="line-number">92</span>BEARN menyediakan sarana untuk membantu pengelolaan Auto Link. Pengguna tetap memegang peran utama dalam membuat konten, memilih audiens, dan membagikan tautan secara bertanggung jawab.</p>
+      <p class="article-line"><span class="line-number">93</span>CPM dan RPM membantu membaca performa, tetapi keduanya harus dipahami sesuai definisi laporan. Jangan menganggap metrik sebagai angka pendapatan tetap atau jaminan hasil.</p>
+      <p class="article-line"><span class="line-number">94</span>Gunakan Payment Link hanya melalui halaman pembayaran yang resmi. Periksa rincian transaksi, simpan bukti, dan jangan pernah memberikan kode keamanan kepada pihak lain.</p>
+      <p class="article-line"><span class="line-number">95</span>Hormati kebijakan penyedia iklan dan aturan setiap komunitas tempat Anda membagikan tautan. Hindari spam, trafik buatan, dan interaksi iklan yang tidak valid.</p>
+      <p class="article-line"><span class="line-number">96</span>Pastikan halaman mudah digunakan di perangkat seluler. Banyak pengunjung membuka tautan melalui ponsel, sehingga keterbacaan dan tombol yang mudah disentuh sangat penting.</p>
+      <p class="article-line"><span class="line-number">97</span>Jika ada kendala pada proses verifikasi, ikuti pesan yang muncul dan coba kembali setelah koneksi stabil. Jangan membagikan token sesi atau data akun kepada siapa pun.</p>
+      <p class="article-line"><span class="line-number">98</span>Keberhasilan tidak hanya diukur dari jumlah kunjungan. Kualitas informasi, kepuasan pembaca, dan kepatuhan terhadap aturan juga menjadi bagian dari pekerjaan yang baik.</p>
+      <p class="article-line"><span class="line-number">99</span>Terus tingkatkan kemampuan, pelajari perubahan teknologi, dan gunakan data secara bijak. Dengan begitu, setiap langkah dapat menjadi pengalaman untuk berkembang.</p>
+      <p class="article-line"><span class="line-number">100</span>Terima kasih telah membaca panduan Task 1 BEARN. Selesaikan tombol verifikasi di bawah untuk menyimpan progres dan melanjutkan perjalanan Auto Link ke tahap berikutnya.</p>
+    </section>
+
+    <section class="middle-action" id="middleAction">
+      <div class="middle-banners">
+        <figure class="article-visual"><img src="/assets/bearn-tag1-cpm.png" alt="BEARN CPM dan kerja keras"></figure>
+        <figure class="article-visual"><img src="/assets/bearn-tag1-safety.png" alt="Waspada penipuan, gunakan akun resmi BEARN"></figure>
+      </div>
+      <div class="action-card">
+        <span class="section-kicker">LANJUTKAN TAHAP 1</span>
+        <h2>Unduh panduan dan verifikasi tahap</h2>
+        <p class="muted">Gunakan tombol Download untuk melanjutkan ke bagian tindakan. Setelah itu, tekan Verify untuk memeriksa penyelesaian tahap ini.</p>
+        <div class="action-buttons">
+          <button class="btn secondary-action" id="downloadMiddle" type="button">Download <span aria-hidden="true">↓</span></button>
+          <button class="btn primary-action" id="verifyStage" type="button" disabled>Verify <span aria-hidden="true">✓</span></button>
+        </div>
+        <p id="stageMessage" class="status-line" role="status" aria-live="polite">Selesaikan Turnstile terlebih dahulu.</p>
+      </div>
+      <div class="ad-stack">
+<div class="ad-slot ad-728x90" aria-label="Ruang iklan"><script>window.atOptions = { key: 'b2af46e2df828f71275690f339533d4a', format: 'iframe', height: 90, width: 728, params: {} };</script><script data-cfasync="false" src="https://biomanos.org/22/b2af46e2df828f71275690f339533d4a"></script></div>
+<div class="ad-slot ad-300x250" aria-label="Ruang iklan"><script>window.atOptions = { key: 'bb5a0e4b12dd6ac1ebaae56168ab03c1', format: 'iframe', height: 250, width: 300, params: {} };</script><script data-cfasync="false" src="https://biomanos.org/22/bb5a0e4b12dd6ac1ebaae56168ab03c1"></script></div>
+</div>
+    </section>
+    <section class="finish-card" id="finishCard" hidden>
+      <span class="section-kicker">VERIFIKASI TAHAP 1</span>
+      <h2>Simpan progres Anda</h2>
+      <p class="muted">Setelah Verify selesai, Anda dapat menyimpan progres dan menyelesaikan tahap ini.</p>
+      <div class="action-buttons"><button class="btn secondary-action" id="saveStage" type="button">Save</button><button class="btn primary-action" id="doneStage" type="button" disabled>Done</button></div>
+      <p id="finishMessage" class="status-line" role="status" aria-live="polite"></p>
+      <a class="btn next-action" id="nextTag2" href="#" hidden>Next Tag 2 <span aria-hidden="true">→</span></a>
+    </section>
+    <section class="closing-note"><h2>Terus bertumbuh bersama BEARN.</h2><p>Bangun konten yang bermanfaat, bagikan tautan dengan bertanggung jawab, dan evaluasi performa berdasarkan data yang valid.</p></section>
+  </main>
+  <div data-component="footer"></div>
+</body>
+</html>
