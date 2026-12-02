@@ -1,21 +1,15 @@
 <!doctype html>
-<html lang="id">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f4f6fb">
-<title>Pengaturan Tag 2 — BEARN Admin</title>
-<link rel="stylesheet" href="/css/admin-withdraw.css"><link rel="stylesheet" href="/css/admin-tag2.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script type="module" src="/js/admin-tag2.js"></script>
-</head>
-<body>
-<header class="admin-topbar"><a class="admin-brand" href="/dashboard.html"><span class="brand-mark">B</span><span>BEARN <small>ADMIN PANEL</small></span></a><nav><a href="/admin/withdraw.html">Withdraw</a><a class="active" href="/admin/tag2.html">Pengaturan Tag 2</a></nav><button id="adminLogout" class="logout-button" type="button">Keluar</button></header>
-<main class="admin-shell">
-<section class="admin-heading"><div><span class="eyebrow">FLOW CONFIGURATION</span><h1>Pengaturan Tag 2</h1><p>Atur halaman iklan dan semua tautan komunitas yang akan menjadi tugas pengunjung.</p></div><a class="button button-light" href="/tag-2.html" target="_blank" rel="noopener">Lihat Tag 2 ↗</a></section>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f4f6fb"><title>Pengaturan Tag 2 — BEARN Admin</title><link rel="stylesheet" href="/css/admin-withdraw.css"><link rel="stylesheet" href="/css/admin-tag2.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script type="module" src="/js/admin-tag2.js"></script></head>
+<body><header class="admin-topbar"><a class="admin-brand" href="/dashboard.html"><span class="brand-mark">B</span><span>BEARN <small>ADMIN PANEL</small></span></a><nav><a href="/admin/withdraw.html">Withdraw</a><a class="active" href="/admin/tag2.html">Pengaturan Tag 2</a></nav><button id="adminLogout" class="logout-button" type="button">Keluar</button></header>
+<main class="admin-shell"><section class="admin-heading"><div><span class="eyebrow">FLOW CONFIGURATION</span><h1>Pengaturan Tag 2</h1><p>Atur tautan platform untuk tugas ketiga Sub4Unlock. Iklan Verify dan video Read sudah disiapkan di halaman Tag 2.</p></div><a class="button button-light" href="/tag-2.html" target="_blank" rel="noopener">Lihat Tag 2 ↗</a></section>
 <div id="adminMessage" class="admin-message" role="status">Memeriksa akses admin…</div>
 <section id="adminContent" class="tag2-admin-grid" hidden>
-<article class="queue-card"><h2>Tugas iklan</h2><p class="admin-help">Pengunjung membuka tautan iklan, lalu kembali ke Tag 2.</p><label class="admin-field">Link halaman iklan<input id="adUrl" type="url" placeholder="https://..." autocomplete="url"></label><label class="admin-toggle"><input id="isActive" type="checkbox" checked> Aktifkan halaman Tag 2</label></article>
-<article class="queue-card community-card"><div class="queue-heading"><div><h2>Tautan komunitas</h2><p>Tambah dan edit WhatsApp, Telegram, Facebook, atau platform lainnya. Setiap tautan akan tampil sebagai tugas terpisah.</p></div><button id="addTask" class="button button-light" type="button">+ Tambah tautan</button></div><div id="extraTasks" class="extra-task-list"></div><p class="admin-help">Contoh: WhatsApp grup/saluran, Telegram grup/channel, Facebook grup/page.</p></article>
+<article class="queue-card"><h2>Sub4Unlock — Tugas 03</h2><p class="admin-help">Pilih platform dan masukkan URL akun, channel, grup, atau halaman resmi. Pengunjung akan membuka URL ini, kembali ke Tag 2, lalu menjalankan pemeriksaan 5 detik.</p>
+<label class="admin-field">Platform tujuan<select id="sub4Platform"><option value="youtube">YouTube</option><option value="facebook">Facebook</option><option value="telegram">Telegram</option><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="x">X</option><option value="whatsapp">WhatsApp</option><option value="other">Lainnya</option></select></label>
+<label class="admin-field">URL akun / channel / grup<input id="sub4Url" type="url" placeholder="https://..." autocomplete="url"></label>
+<label class="admin-field">Judul tugas<input id="sub4Title" type="text" maxlength="90" placeholder="Ikuti akun resmi BEARN"></label>
+<label class="admin-field">Keterangan tugas<textarea id="sub4Description" rows="3" maxlength="220" placeholder="Buka halaman resmi BEARN, lalu kembali ke sini."></textarea></label>
+<label class="admin-toggle"><input id="isActive" type="checkbox" checked> Aktifkan halaman Tag 2</label></article>
 <div class="tag2-admin-actions"><button id="saveSettings" class="button button-success" type="button">Simpan Pengaturan</button></div>
 </section>
-<section id="accessDenied" class="access-denied" hidden><h2>Akses admin diperlukan</h2><p>Masuk menggunakan akun dengan role admin BEARN.</p><a class="button" href="/dashboard.html">Kembali</a></section>
-</main>
-</body></html>
+<section id="accessDenied" class="access-denied" hidden><h2>Akses admin diperlukan</h2><p>Masuk menggunakan akun dengan role admin BEARN.</p><a class="button" href="/dashboard.html">Kembali</a></section></main></body></html>
