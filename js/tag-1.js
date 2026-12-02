@@ -36,16 +36,25 @@ document.addEventListener('DOMContentLoaded', async () => {
   const finishMessage = document.getElementById('finishMessage');
   const nextButton = document.getElementById('nextTag2');
 
+  const requiredControls = [downloadTop, downloadMiddle, verifyButton, finishCard, saveButton, doneButton, finishMessage, nextButton];
+  if (requiredControls.some(node => !node)) {
+    setTimeout(() => {
+      if (turnstileMessage) {
+        turnstileMessage.textContent = 'Komponen halaman Tag 1 belum lengkap. Muat ulang halaman atau hubungi admin.';
+        turnstileMessage.classList.add('is-error');
+      }
+    }, 0);
+    return;
+  }
+
   let captchaToken = '';
   let verifiedStage = false;
   let busy = false;
   let saved = false;
   let downloadClicked = false;
   let floatingAdDismissed = false;
-  let centerAdDismissed = false;
   try {
     floatingAdDismissed = sessionStorage.getItem('bearn_tag1_float_dismissed') === '1';
-    centerAdDismissed = false;
   } catch {}
 
   const setStatus = (node, message, error = false) => {
@@ -133,7 +142,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       const kind = button.dataset.closeAd;
       if (kind === 'modal' && adModal) {
         adModal.hidden = true;
-        centerAdDismissed = false;
       }
       if (kind === 'float' && adFloat) {
         adFloat.hidden = true;
