@@ -51,9 +51,12 @@ function render() {
 function markDone(id) { completed.add(id);saveState();render(); }
 function openVerify() {
   if(verifyOpened||completed.has('verify'))return;
-  const tab=window.open(AD_URL,'_blank','noopener,noreferrer');
-  if(!tab){message('Popup diblokir browser. Izinkan pop-up lalu klik tombol lagi.',true);return;}
-  verifyOpened=true;saveState();render();message('Halaman sponsor sudah dibuka. Klik Verify untuk pemeriksaan 3 detik.');
+  // Do not pass noopener/noreferrer in window.open's feature string:
+  // browsers may then return null even when the new tab was opened successfully.
+  const tab=window.open(AD_URL,'_blank');
+  if(!tab){message('Popup diblokir browser. Izinkan pop-up untuk bearn.my.id, lalu klik tombol lagi.',true);return;}
+  try{tab.opener=null;}catch{}
+  verifyOpened=true;saveState();render();message('Halaman sponsor sudah dibuka. Kembali ke Tag 2, lalu klik Verify untuk pemeriksaan 3 detik.');
 }
 async function runVerify() {
   if(timerRunning||completed.has('verify'))return;timerRunning=true;
@@ -72,8 +75,10 @@ function closeRead() {
 }
 function openSub4() {
   if(!completed.has('read')||!sub4Url)return;
-  const tab=window.open(sub4Url,'_blank','noopener,noreferrer');
-  if(!tab){message('Popup diblokir browser. Izinkan pop-up lalu coba lagi.',true);return;}
+  // Open from the click handler, then detach the opener after confirming success.
+  const tab=window.open(sub4Url,'_blank');
+  if(!tab){message('Popup diblokir browser. Izinkan pop-up untuk bearn.my.id, lalu coba lagi.',true);return;}
+  try{tab.opener=null;}catch{}
   sub4Pending=true;sub4PageWasHidden=false;$('sub4Return').hidden=false;$('sub4Return').disabled=false;$('sub4Return').textContent='Jika pemeriksaan otomatis tidak berjalan, klik di sini';
   message('Selesaikan kunjungan di tab yang terbuka. Pemeriksaan 5 detik dimulai saat kamu kembali ke halaman ini. Jika tidak terdeteksi, tombol konfirmasi akan tersedia.');
 }
