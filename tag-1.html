@@ -21,7 +21,7 @@
     <nav class="step-track" aria-label="Tahapan Auto Link">
       <span class="step active"><b>01</b><small>Verify</small></span><i></i><span class="step"><b>02</b><small>Read</small></span><i></i><span class="step"><b>03</b><small>Final</small></span>
     </nav>
-    <section class="banner-panel welcome-banner"><img src="/assets/bearn-tag1-welcome.png" alt="Banner BEARN: Ayo bergabung di bearn.my.id"></section>
+    <a class="banner-panel welcome-banner" href="/login.html" aria-label="Buka halaman login BEARN"><img src="/assets/bearn-tag1-welcome.png" alt="Banner BEARN: Ayo bergabung di bearn.my.id"><span class="banner-visit-hint">Kunjungi BEARN <span aria-hidden="true">↗</span></span></a>
     <section class="card verify-card" id="verifyCard">
       <div class="section-kicker">LANGKAH 1 · PEMERIKSAAN KEAMANAN</div>
       <h2>Verifikasi bahwa Anda manusia</h2>
@@ -214,6 +214,19 @@
     </section>
     <section class="closing-note"><h2>Terus bertumbuh bersama BEARN.</h2><p>Bangun konten yang bermanfaat, bagikan tautan dengan bertanggung jawab, dan evaluasi performa berdasarkan data yang valid.</p></section>
   </main>
+  <div class="tag1-ad-modal" id="tag1AdModal" aria-label="Iklan" hidden>
+    <div class="tag1-ad-backdrop" data-close-ad="modal"></div>
+    <section class="tag1-ad-dialog" role="dialog" aria-modal="true" aria-label="Iklan BEARN">
+      <button class="tag1-ad-close" type="button" aria-label="Tutup iklan" data-close-ad="modal">×</button>
+      <span class="tag1-ad-label">ADVERTISEMENT</span>
+      <div class="tag1-ad-unit tag1-ad-300" id="tag1Ad300"></div>
+    </section>
+  </div>
+  <aside class="tag1-ad-float" id="tag1AdFloat" aria-label="Iklan bergerak dari bawah" hidden>
+    <button class="tag1-ad-close" type="button" aria-label="Sembunyikan iklan" data-close-ad="float">×</button>
+    <span class="tag1-ad-label">ADVERTISEMENT</span>
+    <div class="tag1-ad-unit tag1-ad-160" id="tag1Ad160"></div>
+  </aside>
   <div data-component="footer"></div>
 </body>
 </html>
