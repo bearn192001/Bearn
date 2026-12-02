@@ -2,136 +2,109 @@ import { flowSlug, flowToken, flowRequest, guardFlowStage } from '/js/flow-sessi
 import { init, client } from '/js/core.js';
 
 const $ = id => document.getElementById(id);
-const DEFAULT_AD_TASK = { id: 'ad', title: 'Lihat Iklan', description: 'Buka halaman iklan, lalu kembali ke halaman ini.', button: 'Lihat Iklan', kind: 'ad' };
-const LEGACY_WHATSAPP_TASK = { id: 'whatsapp', title: 'Gabung Grup Resmi WhatsApp', description: 'Buka tautan WhatsApp dan ikuti grup atau saluran resmi BEARN.', button: 'Gabung WhatsApp', kind: 'whatsapp' };
-let tasks = [];
+const AD_URL = 'https://apiguinee.org/4/d4e06d5124363287acd3932856dc220a';
+const VIDEO_URL = '/assets/tag2-read-video.mp4';
+const TASK_IDS = ['verify', 'read', 'sub4unlock'];
 let completed = new Set();
-let pendingTask = null;
+let verifyOpened = false;
+let sub4Pending = false;
 let timerRunning = false;
 let busy = false;
+let sub4Url = '';
+let watchedSeconds = 0;
+let lastVideoTime = 0;
+let sub4PageWasHidden = false;
+let videoQualified = false;
 
-function safeUrl(value) {
-  try { const u = new URL(value); return ['https:', 'http:'].includes(u.protocol) ? u.href : ''; }
-  catch { return ''; }
+function safeUrl(value) { try { const u = new URL(value, location.origin); return ['https:', 'http:'].includes(u.protocol) ? u.href : ''; } catch { return ''; } }
+function readState(slug) {
+  try { const d = JSON.parse(sessionStorage.getItem(`bearn_tag2_tasks_${slug}`) || '{}'); return d && typeof d === 'object' ? d : {}; } catch { return {}; }
 }
-function readDone(slug) {
-  try {
-    const data = JSON.parse(sessionStorage.getItem(`bearn_tag2_tasks_${slug}`) || '[]');
-    return new Set(Array.isArray(data) ? data : []);
-  } catch { return new Set(); }
+function saveState() {
+  try { sessionStorage.setItem(`bearn_tag2_tasks_${flowSlug()}`, JSON.stringify({ completed: [...completed], verifyOpened })); } catch {}
 }
-function saveDone(slug) {
-  try { sessionStorage.setItem(`bearn_tag2_tasks_${slug}`, JSON.stringify([...completed])); } catch {}
+function message(text, error=false, loading=false) {
+  const node=$('tagMessage'); node.textContent=text; node.classList.toggle('is-error',error); node.classList.toggle('is-loading',loading);
+}
+function makeCard({id,number,title,description,button,disabled,onClick,status}) {
+  const done=completed.has(id); const card=document.createElement('article'); card.className=`task-card${done?' is-done':''}${disabled?' is-locked':''}`;
+  const top=document.createElement('div');top.className='task-card-top';
+  const n=document.createElement('span');n.className='task-number';n.textContent=number;
+  const copy=document.createElement('div');copy.className='task-copy';const h=document.createElement('h2');h.textContent=title;const p=document.createElement('p');p.textContent=description;copy.append(h,p);
+  const tick=document.createElement('span');tick.className='task-tick';tick.textContent=done?'✓':'○';top.append(n,copy,tick);
+  const actions=document.createElement('div');actions.className='task-actions';const b=document.createElement('button');b.type='button';b.className='task-open';b.textContent=done?'Tugas selesai':button;b.disabled=done||disabled||busy;b.addEventListener('click',onClick);
+  const s=document.createElement('span');s.className='task-status';s.textContent=done?'Selesai':status;actions.append(b,s);card.append(top,actions);return card;
 }
 function render() {
-  const host = $('taskList');
-  host.replaceChildren();
-  tasks.forEach((task, index) => {
-    const done = completed.has(task.id);
-    const card = document.createElement('article');
-    card.className = `task-card${done ? ' is-done' : ''}`;
-    const top = document.createElement('div'); top.className = 'task-card-top';
-    const number = document.createElement('span'); number.className = 'task-number'; number.textContent = String(index + 1).padStart(2, '0');
-    const copy = document.createElement('div'); copy.className = 'task-copy';
-    const title = document.createElement('h2'); title.textContent = task.title;
-    const desc = document.createElement('p'); desc.textContent = task.description || 'Buka tautan tugas, lalu kembali ke halaman ini.';
-    copy.append(title, desc);
-    const tick = document.createElement('span'); tick.className = 'task-tick'; tick.textContent = done ? '✓' : '○';
-    top.append(number, copy, tick);
-    const actions = document.createElement('div'); actions.className = 'task-actions';
-    const link = document.createElement('a'); link.className = 'task-open'; link.textContent = done ? 'Tugas selesai' : (task.button || 'Buka Tugas');
-    const url = safeUrl(task.url);
-    link.href = url || '#'; link.target = '_blank'; link.rel = 'noopener noreferrer';
-    if (done || !url || busy) { link.classList.add('is-disabled'); link.setAttribute('aria-disabled', 'true'); }
-    else link.addEventListener('click', () => startTask(task.id));
-    const status = document.createElement('span'); status.className = 'task-status'; status.textContent = done ? 'Selesai' : (pendingTask === task.id ? 'Menunggu Anda kembali…' : 'Belum selesai');
-    actions.append(link, status); card.append(top, actions); host.append(card);
-  });
-  const count = completed.size;
-  const percent = tasks.length ? Math.round(count / tasks.length * 100) : 0;
-  $('progressText').textContent = `${count} dari ${tasks.length} tugas selesai`;
-  $('progressPercent').textContent = `${percent}%`;
-  $('progressFill').style.width = `${percent}%`;
-  $('checkAll').disabled = count !== tasks.length || busy || !tasks.length;
-  $('checkDescription').textContent = count === tasks.length ? 'Semua tugas sudah ditandai selesai. Periksa dan lanjutkan.' : `Masih ada ${tasks.length - count} tugas yang perlu diselesaikan.`;
+  const host=$('taskList');host.replaceChildren();
+  host.append(makeCard({id:'verify',number:'01',title:'Verify',description:'Klik tombol untuk membuka halaman sponsor. Setelah tab terbuka, klik Verify untuk memulai pemeriksaan 3 detik.',button:verifyOpened?'Verify':'Klik 2x to continue',disabled:false,status:verifyOpened?'Siap diverifikasi':'Langkah pertama',onClick:()=>verifyOpened?runVerify():openVerify()}));
+  host.append(makeCard({id:'read',number:'02',title:'Read',description:'Buka video BEARN dan tonton setidaknya 10 detik. Tombol X akan aktif setelah durasi tersebut.',button:'View Iklan',disabled:!completed.has('verify'),status:completed.has('verify')?'Siap dibuka':'Selesaikan Verify terlebih dahulu',onClick:openRead}));
+  host.append(makeCard({id:'sub4unlock',number:'03',title:'Sub4Unlock',description:'Buka akun atau kanal resmi yang diatur admin. Setelah kembali ke halaman ini, tekan tombol konfirmasi untuk pemeriksaan 5 detik.',button:'Buka & Lanjutkan',disabled:!completed.has('read')||!sub4Url,status:!completed.has('read')?'Selesaikan Read terlebih dahulu':(!sub4Url?'Admin belum mengatur tautan':'Buka tautan platform'),onClick:openSub4}));
+  const count=completed.size, percent=Math.round(count/3*100);
+  $('progressText').textContent=`${count} dari 3 tugas selesai`;$('progressPercent').textContent=`${percent}%`;$('progressFill').style.width=`${percent}%`;
+  $('checkAll').disabled=count!==3||busy;
+  $('checkDescription').textContent=count===3?'Semua tugas selesai. Klik Next untuk membuka tahap Final.':`Masih ada ${3-count} tugas yang perlu diselesaikan.`;
+  ['stepVerify','stepRead','stepFinal'].forEach((id,i)=>$(id).classList.toggle('completed',i===0?completed.has('verify'):i===1?completed.has('read'):completed.has('sub4unlock')));
+  $('stepVerify').classList.toggle('active',!completed.has('verify'));$('stepRead').classList.toggle('active',completed.has('verify')&&!completed.has('read'));$('stepFinal').classList.toggle('active',completed.has('read')&&!completed.has('sub4unlock'));
+  $('lineOne').classList.toggle('done',completed.has('verify'));$('lineTwo').classList.toggle('done',completed.has('read'));
 }
-function message(text, error = false, loading = false) {
-  const node = $('tagMessage'); node.textContent = text;
-  node.classList.toggle('is-error', error); node.classList.toggle('is-loading', loading);
+function markDone(id) { completed.add(id);saveState();render(); }
+function openVerify() {
+  if(verifyOpened||completed.has('verify'))return;
+  const tab=window.open(AD_URL,'_blank','noopener,noreferrer');
+  if(!tab){message('Popup diblokir browser. Izinkan pop-up lalu klik tombol lagi.',true);return;}
+  verifyOpened=true;saveState();render();message('Halaman sponsor sudah dibuka. Klik Verify untuk pemeriksaan 3 detik.');
 }
-function startTask(id) {
-  if (completed.has(id) || pendingTask || busy) return;
-  pendingTask = id;
-  try { sessionStorage.setItem('bearn_tag2_pending', id); } catch {}
-  message('Tautan dibuka. Setelah kembali, proses pemeriksaan 5 detik akan dimulai.');
-  render();
+async function runVerify() {
+  if(timerRunning||completed.has('verify'))return;timerRunning=true;
+  for(let n=3;n>0;n--){message(`Memverifikasi… ${n} detik`,false,true);await new Promise(r=>setTimeout(r,1000));}
+  timerRunning=false;markDone('verify');message('Verify berhasil. Tugas Read sekarang terbuka.');
 }
-async function processReturn() {
-  if (!pendingTask || timerRunning || document.visibilityState !== 'visible') return;
-  timerRunning = true;
-  const id = pendingTask;
-  for (let left = 5; left > 0; left--) {
-    message(`Memeriksa tugas… ${left} detik`, false, true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
-  }
-  completed.add(id); pendingTask = null; timerRunning = false;
-  try { sessionStorage.removeItem('bearn_tag2_pending'); } catch {}
-  saveDone(flowSlug()); render();
-  message('Tugas berhasil ditandai selesai. Progress telah diperbarui.');
+function openRead() {
+  if(!completed.has('verify'))return;
+  const modal=$('readModal'),video=$('readVideo'),close=$('readClose');
+  video.pause();video.currentTime=0;videoQualified=false;watchedSeconds=0;lastVideoTime=0;close.hidden=true;modal.hidden=false;document.body.classList.add('tag2-modal-open');
+  video.play().catch(()=>message('Tekan Play pada video untuk memulai pemutaran.',true));
+}
+function closeRead() {
+  const video=$('readVideo');video.pause();$('readModal').hidden=true;document.body.classList.remove('tag2-modal-open');
+  if(videoQualified){markDone('read');message('Read selesai. Tugas Sub4Unlock sekarang terbuka.');}
+}
+function openSub4() {
+  if(!completed.has('read')||!sub4Url)return;
+  const tab=window.open(sub4Url,'_blank','noopener,noreferrer');
+  if(!tab){message('Popup diblokir browser. Izinkan pop-up lalu coba lagi.',true);return;}
+  sub4Pending=true;sub4PageWasHidden=false;$('sub4Return').hidden=false;$('sub4Return').disabled=false;$('sub4Return').textContent='Jika pemeriksaan otomatis tidak berjalan, klik di sini';
+  message('Selesaikan kunjungan di tab yang terbuka. Pemeriksaan 5 detik dimulai saat kamu kembali ke halaman ini. Jika tidak terdeteksi, tombol konfirmasi akan tersedia.');
+}
+async function confirmSub4Return() {
+  if(!sub4Pending||timerRunning)return;timerRunning=true;$('sub4Return').disabled=true;
+  for(let n=5;n>0;n--){message(`Memeriksa kunjungan… ${n} detik`,false,true);await new Promise(r=>setTimeout(r,1000));}
+  timerRunning=false;sub4Pending=false;$('sub4Return').hidden=true;markDone('sub4unlock');message('Sub4Unlock selesai. Semua tugas sudah lengkap.');
 }
 async function boot() {
-  await init();
-  const slug = flowSlug();
-  if (!await guardFlowStage(2, slug)) return;
-  const token = flowToken(slug);
-  if (!token) { message('Sesi tidak ditemukan. Kembali ke halaman Go untuk memulai lagi.', true); return; }
-  if (!client) throw new Error('Koneksi BEARN belum siap.');
-  const { data: config, error } = await client.from('auto_link_tag2_settings').select('ad_url,whatsapp_url,extra_tasks,is_active').eq('id', 1).maybeSingle();
-  if (error) throw error;
-  const configuredCommunityTasks = Array.isArray(config?.extra_tasks) ? config.extra_tasks : [];
-  const communityTasks = configuredCommunityTasks.length
-    ? configuredCommunityTasks.map((item, i) => ({
-        id: String(item.id || `extra-${i + 1}`).slice(0, 100),
-        title: String(item.title || `Tugas komunitas ${i + 1}`).slice(0, 90),
-        description: String(item.description || '').slice(0, 220),
-        button: String(item.button || 'Buka Tautan').slice(0, 40),
-        platform: String(item.platform || 'other').slice(0, 24),
-        url: safeUrl(item.url)
-      }))
-    : [{ ...LEGACY_WHATSAPP_TASK, url: safeUrl(config?.whatsapp_url || '') }];
-  if (config?.whatsapp_url && !communityTasks.some(task => task.platform === 'whatsapp')) {
-    communityTasks.unshift({ ...LEGACY_WHATSAPP_TASK, url: safeUrl(config.whatsapp_url) });
-  }
-  tasks = [{ ...DEFAULT_AD_TASK, url: safeUrl(config?.ad_url || '') }, ...communityTasks];
-  if (config?.is_active === false) {
-    $('taskList').innerHTML = '<p class="task-loading">Tugas Tag 2 sedang dinonaktifkan oleh admin.</p>';
-    $('checkAll').disabled = true; return;
-  }
-  completed = readDone(slug);
-  // Only retain progress for tasks that still exist in the admin configuration.
-  completed = new Set([...completed].filter(id => tasks.some(t => t.id === id)));
-  try { pendingTask = sessionStorage.getItem('bearn_tag2_pending'); } catch {}
-  if (pendingTask && !tasks.some(t => t.id === pendingTask)) pendingTask = null;
+  await init();const slug=flowSlug();if(!await guardFlowStage(2,slug))return;
+  if(!flowToken(slug))throw new Error('Sesi tidak ditemukan. Kembali ke halaman Go untuk memulai lagi.');
+  if(!client)throw new Error('Koneksi BEARN belum siap.');
+  const {data:config,error}=await client.from('auto_link_tag2_settings').select('extra_tasks,whatsapp_url,is_active').eq('id',1).maybeSingle();
+  if(error)throw error;if(config?.is_active===false)throw new Error('Tugas Tag 2 sedang dinonaktifkan oleh admin.');
+  const state=readState(slug);completed=new Set(Array.isArray(state.completed)?state.completed.filter(x=>TASK_IDS.includes(x)):[]);verifyOpened=!!state.verifyOpened;
+  const list=Array.isArray(config?.extra_tasks)?config.extra_tasks:[];const target=list.find(x=>x&&safeUrl(x.url))||null;
+  sub4Url=safeUrl(target?.url||config?.whatsapp_url||'');
+  $('sub4Platform').textContent=target?.platform?`Platform tujuan: ${String(target.platform).toUpperCase()}`:'Platform tujuan diatur admin BEARN';
+  if(!sub4Url)$('sub4AdminNotice').hidden=false;
   render();
-  if (tasks.some(t => !safeUrl(t.url))) message('Sebagian tautan tugas belum diatur oleh admin. Tombol tugas tersebut akan aktif setelah tautannya disimpan.', true);
-  if (pendingTask && document.visibilityState === 'visible') processReturn();
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') processReturn(); });
-window.addEventListener('focus', processReturn);
-$('checkAll')?.addEventListener('click', async () => {
-  if (busy || completed.size !== tasks.length || !tasks.length) return;
-  const slug = flowSlug(), token = flowToken(slug);
-  if (!token) { message('Sesi tidak ditemukan. Mulai kembali dari halaman Go.', true); return; }
-  busy = true; render(); message('Memeriksa seluruh tugas dan menyimpan tahap 2…', false, true);
-  try {
-    await flowRequest('/api/flow-complete', { token, stage: 2 });
-    message('Semua tugas selesai. Membuka tahap Final…');
-    location.href = `/tag-3.html?slug=${encodeURIComponent(slug)}`;
-  } catch (error) {
-    busy = false; render(); message(error.message || 'Gagal menyimpan tahap 2.', true);
-  }
+$('readClose').addEventListener('click',closeRead);
+$('readVideo').addEventListener('play',()=>{lastVideoTime=$('readVideo').currentTime;});
+$('readVideo').addEventListener('timeupdate',()=>{const v=$('readVideo');const delta=v.currentTime-lastVideoTime;if(!v.paused&&delta>0&&delta<=1.5)watchedSeconds+=delta;lastVideoTime=v.currentTime;if(watchedSeconds>=10&&!videoQualified){videoQualified=true;$('readClose').hidden=false;$('readClose').textContent='×';$('readClose').setAttribute('aria-label','Tutup video dan selesaikan Read');}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&sub4Pending)sub4PageWasHidden=true;else if(document.visibilityState==='visible'&&sub4Pending&&sub4PageWasHidden){$('sub4Return').hidden=false;confirmSub4Return();}});
+window.addEventListener('focus',()=>{if(sub4Pending&&sub4PageWasHidden){$('sub4Return').hidden=false;confirmSub4Return();}});
+$('sub4Return').addEventListener('click',confirmSub4Return);
+$('checkAll').addEventListener('click',async()=>{
+  if(completed.size!==3||busy)return;const slug=flowSlug(),token=flowToken(slug);if(!token){message('Sesi tidak ditemukan. Mulai kembali dari halaman Go.',true);return;}
+  busy=true;render();message('Menyimpan tahap 2…',false,true);
+  try{await flowRequest('/api/flow-complete',{token,stage:2});message('Tahap 2 selesai. Membuka Tag 3…');location.href=`/tag-3.html?slug=${encodeURIComponent(slug)}`;}
+  catch(e){busy=false;render();message(e.message||'Gagal menyimpan tahap 2.',true);}
 });
-document.addEventListener('DOMContentLoaded', async () => {
-  try { await boot(); }
-  catch (error) { console.error('[BEARN Tag 2]', error); message(error.message || 'Tag 2 gagal dimuat.', true); }
-});
+document.addEventListener('DOMContentLoaded',async()=>{try{await boot();}catch(e){console.error('[BEARN Tag 2]',e);$('taskList').innerHTML='';message(e.message||'Tag 2 gagal dimuat.',true);}});
