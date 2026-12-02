@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let centerAdDismissed = false;
   try {
     floatingAdDismissed = sessionStorage.getItem('bearn_tag1_float_dismissed') === '1';
-    centerAdDismissed = sessionStorage.getItem('bearn_tag1_center_dismissed') === '1';
+    centerAdDismissed = false;
   } catch {}
 
   const setStatus = (node, message, error = false) => {
@@ -119,6 +119,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (adModal && adModal.hidden) {
       adModal.hidden = false;
       loadAdsterraUnit('tag1Ad300', 'bb5a0e4b12dd6ac1ebaae56168ab03c1', 250, 300);
+      window.setTimeout(() => { if (adModal) adModal.hidden = true; }, 4000);
     }
   }
   function showRisingAd() {
@@ -132,8 +133,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const kind = button.dataset.closeAd;
       if (kind === 'modal' && adModal) {
         adModal.hidden = true;
-        centerAdDismissed = true;
-        try { sessionStorage.setItem('bearn_tag1_center_dismissed', '1'); } catch {}
+        centerAdDismissed = false;
       }
       if (kind === 'float' && adFloat) {
         adFloat.hidden = true;
@@ -142,15 +142,28 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     });
   });
-  // Center overlay may reappear every five seconds until dismissed; side banner appears once.
+  // Banner tengah muncul kembali setiap 5 detik; banner samping hanya sekali per sesi.
   const showCenterAd = () => {
-    if (!centerAdDismissed && adModal && adModal.hidden) showVerificationAd();
+    if (adModal && adModal.hidden) showVerificationAd();
   };
   window.setTimeout(() => { showCenterAd(); showRisingAd(); }, 5000);
   window.setInterval(showCenterAd, 5000);
 
-  // Ad provider scripts are loaded only after a deliberate click on Download or Done.
-  // The apiguinee URL supplied separately is not used as a direct destination.
+  // Unit iklan biomanos yang diminta: mulai pada detik ke-10, tampil 5 detik, lalu hilang.
+  const timedAd = document.getElementById('tag1TimedAd');
+  window.setTimeout(() => {
+    if (!timedAd) return;
+    timedAd.hidden = false;
+    const timedScript = document.createElement('script');
+    timedScript.async = true;
+    timedScript.fetchPriority = 'high';
+    timedScript.dataset.cfasync = 'false';
+    timedScript.src = 'https://biomanos.org/21/7d20e51ee8e5891803537209418b16b9';
+    document.body.appendChild(timedScript);
+    window.setTimeout(() => { timedAd.hidden = true; }, 5000);
+  }, 10000);
+
+  // Supplemental partner scripts are loaded after an intentional stage action.
   const adScripts = [
     'https://benchform.org/1/5f7494459b4095590d66b48b91714d73',
     'https://biomanos.org/14/215922269410a6b0777eddc27121c71a'
