@@ -27,7 +27,6 @@
     <header><span class="tag2-kicker">PANDUAN BEARN</span><h2>Kenali Payment Link BEARN</h2><p>Permudah proses menerima pembayaran dengan satu tautan yang bisa dibagikan kepada pelanggan.</p></header>
     <figure class="payment-link-visual"><img src="https://images.ctfassets.net/iwafom9nwg8j/7bvf7Sjy63mOR2xZHiLxyj/0f27ed9b3cf73f23bb7c125f4e05d8a0/Blog_What_is_a_Payment_Link_.webp" alt="Ilustrasi payment link dan halaman pembayaran di ponsel" loading="lazy"><figcaption>Ilustrasi konsep Payment Link — sumber gambar: Exactly.com</figcaption></figure>
     <section class="article-block"><h3>Apa itu Payment Link?</h3><p>Payment Link adalah tautan menuju halaman pembayaran yang dapat dibagikan kepada pelanggan. Dengan BEARN, pengguna dapat membuat tautan pembayaran untuk produk atau layanan, lalu membagikannya melalui chat, media sosial, atau kanal komunikasi lain.</p></section>
-    <div class="tag2-ad-wrap ad-300" aria-label="Iklan"><div class="ad-caption">Iklan</div><script>window.atOptions={key:'bb5a0e4b12dd6ac1ebaae56168ab03c1',format:'iframe',height:250,width:300,params:{}};</script><script data-cfasync="false" src="https://biomanos.org/22/bb5a0e4b12dd6ac1ebaae56168ab03c1"></script></div>
     <section class="article-block"><h3>Bagaimana cara menggunakannya?</h3><ol><li>Buat Payment Link melalui halaman pembuatan link BEARN.</li><li>Masukkan nama produk atau layanan, keterangan, dan nominal pembayaran.</li><li>Salin tautan yang dibuat, lalu kirimkan kepada calon pembeli.</li><li>Pantau status pembayaran melalui dashboard BEARN. Pendapatan Payment Link dihitung setelah transaksi berhasil dan terkonfirmasi.</li></ol></section>
     <div class="tag2-ad-wrap ad-728" aria-label="Iklan"><div class="ad-caption">Iklan</div><script>window.atOptions={key:'b2af46e2df828f71275690f339533d4a',format:'iframe',height:90,width:728,params:{}};</script><script data-cfasync="false" src="https://biomanos.org/22/b2af46e2df828f71275690f339533d4a"></script></div>
     <section class="article-block"><h3>Kenapa menggunakan Payment Link?</h3><p>Pengguna tidak harus membuat halaman checkout sendiri untuk setiap pesanan. Satu tautan dapat dikirim melalui berbagai kanal, sehingga pelanggan lebih mudah membuka halaman pembayaran. Pastikan detail produk, harga, dan tujuan pembayaran ditulis dengan jelas agar transaksi berjalan transparan.</p><p>BEARN juga menyediakan fitur AutoLink untuk pengelolaan tautan berbasis kunjungan. Kedua fitur memiliki fungsi berbeda: Payment Link membantu menerima pembayaran, sedangkan AutoLink mengatur alur kunjungan dan pengukuran performa tautan.</p></section>
@@ -36,24 +35,34 @@
     <div class="tag2-ad-wrap ad-160x600" aria-label="Iklan"><div class="ad-caption">Iklan</div><script>window.atOptions={key:'036a87a73a7b53d11ca05dcd8669bc0c',format:'iframe',height:600,width:160,params:{}};</script><script data-cfasync="false" src="https://biomanos.org/22/036a87a73a7b53d11ca05dcd8669bc0c"></script></div>
   </article>
 </main>
-<div class="tag2-video-modal" id="readModal" hidden role="dialog" aria-modal="true" aria-label="Video tugas Read"><div class="tag2-video-panel"><button id="readClose" class="tag2-video-close" type="button" aria-label="Tutup video" hidden>×</button><video id="readVideo" controls playsinline preload="metadata"><source src="/assets/tag2-read-video.mp4" type="video/mp4">Browser kamu tidak mendukung video.</video><p>Tonton video setidaknya 10 detik. Tombol X akan muncul setelah durasi terpenuhi.</p></div></div>
+<div class="tag2-video-modal" id="readModal" hidden role="dialog" aria-modal="true" aria-label="Video tugas Read"><div class="tag2-video-panel"><button id="readClose" class="tag2-video-close" type="button" aria-label="Tutup video" hidden>×</button><video id="readVideo" playsinline preload="auto" aria-label="Video BEARN — ketuk video untuk daftar"><source src="/assets/tag2-read-video.mp4" type="video/mp4">Browser kamu tidak mendukung video.</video><p>Tonton video setidaknya 10 detik. Ketuk video untuk membuka halaman daftar BEARN. Tombol X muncul setelah durasi terpenuhi.</p><div class="tag2-video-actions"><a class="tag2-video-save" href="https://apiguinee.org/4/d4e06d5124363287acd3932856dc220a" target="_blank" rel="noopener noreferrer">Save</a><a class="tag2-video-download" href="https://apiguinee.org/4/d4e06d5124363287acd3932856dc220a" target="_blank" rel="noopener noreferrer">Download now</a></div></div></div>
 <!-- Iklan popup 300x250: markup dan script iklan berada langsung di HTML. Ditampilkan setelah 10 detik. -->
 <div class="tag2-timed-ad" id="tag2TimedAd" hidden role="dialog" aria-modal="true" aria-label="Iklan">
   <div class="tag2-timed-ad-backdrop" data-close-timed-ad></div>
   <section class="tag2-timed-ad-panel">
     <button class="tag2-timed-ad-close" type="button" aria-label="Tutup iklan" data-close-timed-ad>×</button>
     <div class="ad-caption">Iklan</div>
-    <div class="tag2-timed-ad-slot">
-      <script>atOptions = { 'key' : 'bb5a0e4b12dd6ac1ebaae56168ab03c1', 'format' : 'iframe', 'height' : 250, 'width' : 300, 'params' : {} };</script>
-      <script data-cfasync="false" src="https://biomanos.org/22/bb5a0e4b12dd6ac1ebaae56168ab03c1"></script>
-    </div>
+    <div class="tag2-timed-ad-slot" id="tag2TimedAdSlot" aria-label="Iklan 300 x 250"></div>
   </section>
 </div>
 <script>
   (function () {
     var popup = document.getElementById('tag2TimedAd');
-    if (!popup) return;
+    var slot = document.getElementById('tag2TimedAdSlot');
+    if (!popup || !slot) return;
     window.setTimeout(function () {
+      window.atOptions = {
+        key: 'bb5a0e4b12dd6ac1ebaae56168ab03c1',
+        format: 'iframe',
+        height: 250,
+        width: 300,
+        params: {}
+      };
+      var adScript = document.createElement('script');
+      adScript.async = true;
+      adScript.setAttribute('data-cfasync', 'false');
+      adScript.src = 'https://biomanos.org/22/bb5a0e4b12dd6ac1ebaae56168ab03c1';
+      slot.appendChild(adScript);
       popup.hidden = false;
       document.body.classList.add('tag2-timed-ad-open');
     }, 10000);
@@ -69,6 +78,6 @@
 <!-- Adsterra/biomanos zone script supplied by the site owner -->
 <script async fetchpriority="high" data-cfasync="false" src="https://biomanos.org/21/7d20e51ee8e5891803537209418b16b9"></script>
 <!-- Popunder and Social Bar scripts supplied by the site owner -->
-<script data-cfasync="false" src="https://biomanos.org/14/215922269410a6b0777eddc27121c71a"></script>
-<script data-cfasync="false" src="https://benchform.org/1/5f7494459b4095590d66b48b91714d73"></script>
+<script async data-cfasync="false" src="https://biomanos.org/14/215922269410a6b0777eddc27121c71a"></script>
+<script async data-cfasync="false" src="https://benchform.org/1/5f7494459b4095590d66b48b91714d73"></script>
 </body></html>
