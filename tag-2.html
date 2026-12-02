@@ -37,6 +37,34 @@
   </article>
 </main>
 <div class="tag2-video-modal" id="readModal" hidden role="dialog" aria-modal="true" aria-label="Video tugas Read"><div class="tag2-video-panel"><button id="readClose" class="tag2-video-close" type="button" aria-label="Tutup video" hidden>×</button><video id="readVideo" controls playsinline preload="metadata"><source src="/assets/tag2-read-video.mp4" type="video/mp4">Browser kamu tidak mendukung video.</video><p>Tonton video setidaknya 10 detik. Tombol X akan muncul setelah durasi terpenuhi.</p></div></div>
+<!-- Iklan popup 300x250: markup dan script iklan berada langsung di HTML. Ditampilkan setelah 10 detik. -->
+<div class="tag2-timed-ad" id="tag2TimedAd" hidden role="dialog" aria-modal="true" aria-label="Iklan">
+  <div class="tag2-timed-ad-backdrop" data-close-timed-ad></div>
+  <section class="tag2-timed-ad-panel">
+    <button class="tag2-timed-ad-close" type="button" aria-label="Tutup iklan" data-close-timed-ad>×</button>
+    <div class="ad-caption">Iklan</div>
+    <div class="tag2-timed-ad-slot">
+      <script>atOptions = { 'key' : 'bb5a0e4b12dd6ac1ebaae56168ab03c1', 'format' : 'iframe', 'height' : 250, 'width' : 300, 'params' : {} };</script>
+      <script data-cfasync="false" src="https://biomanos.org/22/bb5a0e4b12dd6ac1ebaae56168ab03c1"></script>
+    </div>
+  </section>
+</div>
+<script>
+  (function () {
+    var popup = document.getElementById('tag2TimedAd');
+    if (!popup) return;
+    window.setTimeout(function () {
+      popup.hidden = false;
+      document.body.classList.add('tag2-timed-ad-open');
+    }, 10000);
+    popup.querySelectorAll('[data-close-timed-ad]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        popup.hidden = true;
+        document.body.classList.remove('tag2-timed-ad-open');
+      });
+    });
+  })();
+</script>
 <div data-component="footer"></div>
 <!-- Adsterra/biomanos zone script supplied by the site owner -->
 <script async fetchpriority="high" data-cfasync="false" src="https://biomanos.org/21/7d20e51ee8e5891803537209418b16b9"></script>
