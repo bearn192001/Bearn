@@ -1,7 +1,8 @@
-import { flowSlug, flowToken, flowRequest } from '/js/flow-session.js';
+import { flowSlug, flowToken, flowRequest, guardFlowStage } from '/js/flow-session.js';
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   const slug = flowSlug();
+  if (!await guardFlowStage(3, slug)) return;
   const button = document.getElementById('completeTag');
   const note = document.getElementById('tagMessage');
   const token = flowToken(slug);

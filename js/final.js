@@ -1,7 +1,8 @@
-import { flowSlug, flowToken, flowRequest } from '/js/flow-session.js';
+import { flowSlug, flowToken, flowRequest, guardFlowStage } from '/js/flow-session.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
   const slug = flowSlug();
+  if (!await guardFlowStage(4, slug)) return;
   const token = flowToken(slug);
   const checklist = document.getElementById('tagChecklist');
   const go = document.getElementById('directButton');

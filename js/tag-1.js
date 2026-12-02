@@ -1,4 +1,4 @@
-import { flowSlug, flowToken } from '/js/flow-session.js';
+import { flowSlug, flowToken, guardFlowStage } from '/js/flow-session.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '/js/config.js';
 
 async function completeFlowStage(payload) {
@@ -20,8 +20,9 @@ async function completeFlowStage(payload) {
   return result;
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   const slug = flowSlug();
+  if (!await guardFlowStage(1, slug)) return;
   const token = flowToken(slug);
   const sitekeyNode = document.getElementById('tag1Turnstile');
   const turnstileMessage = document.getElementById('turnstileMessage');
@@ -39,17 +40,24 @@ document.addEventListener('DOMContentLoaded', () => {
   let verifiedStage = false;
   let busy = false;
   let saved = false;
+  let downloadClicked = false;
+  let floatingAdDismissed = false;
+  let centerAdDismissed = false;
+  try {
+    floatingAdDismissed = sessionStorage.getItem('bearn_tag1_float_dismissed') === '1';
+    centerAdDismissed = sessionStorage.getItem('bearn_tag1_center_dismissed') === '1';
+  } catch {}
 
   const setStatus = (node, message, error = false) => {
     if (!node) return;
     node.textContent = message;
     node.classList.toggle('is-error', error);
-    node.classList.toggle('is-loading', /Memverifikasi|Menyelesaikan|Menyiapkan/.test(message));
+    node.classList.toggle('is-loading', /Memverifikasi|Menyelesaikan|Menyimpan|Menyiapkan/.test(message));
   };
   const setCaptchaState = () => {
     downloadTop.disabled = !captchaToken || busy;
     downloadMiddle.disabled = !captchaToken || busy;
-    verifyButton.disabled = !captchaToken || busy || verifiedStage;
+    verifyButton.disabled = !captchaToken || !downloadClicked || busy || verifiedStage;
     if (captchaToken) setStatus(turnstileMessage, 'Verifikasi keamanan berhasil. Anda dapat melanjutkan.');
   };
 
@@ -74,9 +82,9 @@ document.addEventListener('DOMContentLoaded', () => {
       size: 'normal',
       callback: value => { captchaToken = typeof value === 'string' ? value : ''; setCaptchaState(); },
       'expired-callback': () => { captchaToken = ''; setStatus(turnstileMessage, 'Verifikasi kedaluwarsa. Silakan verifikasi kembali.', true); setCaptchaState(); },
-      'error-callback': code => { captchaToken = ''; setStatus(turnstileMessage, `Cloudflare Turnstile gagal (${code || 'error'}). Periksa koneksi dan konfigurasi domain.`, true); setCaptchaState(); }
+      'error-callback': code => { captchaToken = ''; setStatus(turnstileMessage, 'Verifikasi keamanan belum berhasil. Periksa koneksi lalu coba lagi.', true); setCaptchaState(); }
     });
-    setStatus(turnstileMessage, 'Selesaikan pemeriksaan Cloudflare Turnstile.');
+    setStatus(turnstileMessage, 'Verifikasi bahwa Anda benar-benar bukan robot.');
   };
   if (window.turnstile) renderTurnstile();
   else {
@@ -114,21 +122,32 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
   function showRisingAd() {
-    if (adFloat && adFloat.hidden) {
+    if (!floatingAdDismissed && adFloat && adFloat.hidden) {
       adFloat.hidden = false;
       loadAdsterraUnit('tag1Ad160', '5eda2e1c566d209ff282379442ed7c81', 300, 160);
     }
   }
-  sitekeyNode?.addEventListener('click', showVerificationAd, { once: true });
   document.querySelectorAll('[data-close-ad]').forEach(button => {
     button.addEventListener('click', () => {
       const kind = button.dataset.closeAd;
-      if (kind === 'modal' && adModal) adModal.hidden = true;
-      if (kind === 'float' && adFloat) adFloat.hidden = true;
+      if (kind === 'modal' && adModal) {
+        adModal.hidden = true;
+        centerAdDismissed = true;
+        try { sessionStorage.setItem('bearn_tag1_center_dismissed', '1'); } catch {}
+      }
+      if (kind === 'float' && adFloat) {
+        adFloat.hidden = true;
+        floatingAdDismissed = true;
+        try { sessionStorage.setItem('bearn_tag1_float_dismissed', '1'); } catch {}
+      }
     });
   });
-  // The narrow 160x300 unit rises from the bottom after the page settles.
-  window.setTimeout(showRisingAd, 2200);
+  // Center overlay may reappear every five seconds until dismissed; side banner appears once.
+  const showCenterAd = () => {
+    if (!centerAdDismissed && adModal && adModal.hidden) showVerificationAd();
+  };
+  window.setTimeout(() => { showCenterAd(); showRisingAd(); }, 5000);
+  window.setInterval(showCenterAd, 5000);
 
   // Ad provider scripts are loaded only after a deliberate click on Download or Done.
   // The apiguinee URL supplied separately is not used as a direct destination.
@@ -154,9 +173,18 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   function handleDownload(actionName) {
     if (!captchaToken || busy) return;
+    downloadClicked = true;
+    setCaptchaState();
     triggerButtonAds(actionName);
-    setStatus(stageMessage, 'Menyiapkan bagian berikutnya…');
+    setStatus(stageMessage, 'Download dipilih. Tombol Verify sekarang terbuka.');
     window.setTimeout(scrollToMiddle, 250);
+  }
+
+  async function visibleCountdown(node, label, seconds) {
+    for (let remaining = seconds; remaining > 0; remaining--) {
+      setStatus(node, `${label} ${remaining} detik…`);
+      await new Promise(resolve => window.setTimeout(resolve, 1000));
+    }
   }
   downloadTop.addEventListener('click', () => handleDownload('download-top'));
   downloadMiddle.addEventListener('click', () => handleDownload('download-middle'));
@@ -166,8 +194,7 @@ document.addEventListener('DOMContentLoaded', () => {
     busy = true;
     verifyButton.disabled = true;
     downloadTop.disabled = downloadMiddle.disabled = true;
-    setStatus(stageMessage, 'Memverifikasi tahap 1… 5 detik');
-    await new Promise(resolve => window.setTimeout(resolve, 5000));
+    await visibleCountdown(stageMessage, 'Memverifikasi tahap 1…', 5);
     verifiedStage = true;
     busy = false;
     finishCard.hidden = false;
@@ -177,13 +204,16 @@ document.addEventListener('DOMContentLoaded', () => {
     finishCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
 
-  saveButton.addEventListener('click', () => {
-    if (!verifiedStage) return;
+  saveButton.addEventListener('click', async () => {
+    if (!verifiedStage || busy || saved) return;
+    busy = true;
+    saveButton.disabled = true;
+    await visibleCountdown(finishMessage, 'Menyimpan progres…', 3);
     saved = true;
     try { sessionStorage.setItem(`bearn_tag1_saved_${slug}`, '1'); } catch {}
     doneButton.disabled = false;
-    setStatus(finishMessage, 'Progres tahap 1 siap diselesaikan. Tekan Done untuk menyelesaikan tahap.');
-    saveButton.disabled = true;
+    setStatus(finishMessage, 'Progres berhasil disimpan. Tekan Done untuk menyelesaikan tahap.');
+    busy = false;
   });
 
   doneButton.addEventListener('click', async () => {
@@ -191,8 +221,7 @@ document.addEventListener('DOMContentLoaded', () => {
     busy = true;
     doneButton.disabled = true;
     triggerButtonAds('done');
-    setStatus(finishMessage, 'Menyelesaikan tahap 1… 3 detik');
-    await new Promise(resolve => window.setTimeout(resolve, 3000));
+    await visibleCountdown(finishMessage, 'Menyelesaikan tahap 1…', 3);
     try {
       await completeFlowStage({ token, stage: 1, turnstileToken: captchaToken });
       const nextUrl = `/tag-2.html?slug=${encodeURIComponent(slug)}`;

@@ -122,17 +122,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     subtitle.classList.remove('go-success');
     if (password) { subtitle.textContent = '😊 Password benar. Silakan pilih cara membukanya.'; subtitle.classList.add('go-success'); }
     if (result.access_mode === 'instant') {
-      document.getElementById('instantStart').href = `/api/auto-direct?slug=${encodeURIComponent(slug)}&token=${encodeURIComponent(accessToken)}`;
+      document.getElementById('instantStart').href = '#start-stages';
     }
     if (result.access_mode === 'paid_direct' || result.access_mode === 'choice') {
       document.getElementById('paidStart').href = `/payment.html?type=auto&slug=${encodeURIComponent(slug)}`;
     }
   }
 
-  document.getElementById('freeStart').addEventListener('click', async event => {
+  async function beginStagedFlow(event) {
     event.preventDefault(); const button = event.currentTarget;
     if (freeStarting || button.getAttribute('aria-disabled') === 'true') return;
-    freeStarting = true; button.setAttribute('aria-disabled', 'true'); button.textContent = 'Menyiapkan sesi…';
+    freeStarting = true; button.setAttribute('aria-disabled', 'true');
+    const originalText = button.textContent;
+    button.textContent = 'Menyiapkan sesi…';
     try {
       const response = await fetch('/api/flow-start', { method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ slug, accessToken }), cache: 'no-store' });
@@ -141,10 +143,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       sessionStorage.setItem(`bearn_flow_token_${slug}`, result.token);
       location.href = `/tag-1.html?slug=${encodeURIComponent(slug)}`;
     } catch (error) {
-      message('goMessage', error.message || 'Gagal memulai sesi.'); button.removeAttribute('aria-disabled');
-      button.textContent = 'Lanjutkan dengan Free'; freeStarting = false;
+      message('goMessage', error.message || 'Gagal memulai sesi.');
+      button.removeAttribute('aria-disabled'); button.textContent = originalText; freeStarting = false;
     }
-  });
+  }
+  document.getElementById('freeStart').addEventListener('click', beginStagedFlow);
+  // The instant-access option also starts at Tag 1; it must never bypass the staged flow.
+  document.getElementById('instantStart').addEventListener('click', beginStagedFlow);
 
   passwordForm.addEventListener('submit', async event => {
     event.preventDefault(); if (updateLock()) return;
