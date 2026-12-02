@@ -25,7 +25,7 @@
     <section class="card verify-card" id="verifyCard">
       <div class="section-kicker">LANGKAH 1 · PEMERIKSAAN KEAMANAN</div>
       <h2>Verifikasi bahwa Anda manusia</h2>
-      <p class="muted">Selesaikan Cloudflare Turnstile di bawah ini. Setelah verifikasi berhasil, tombol Download akan terbuka.</p>
+      <p class="muted">Verifikasi bahwa Anda benar-benar bukan robot. Setelah berhasil, klik Download untuk membuka tombol Verify.</p>
       <div class="turnstile-panel">
         <div id="tag1Turnstile" class="cf-turnstile" data-sitekey="0x4AAAAAAGamHV3PGCupdhbB" data-theme="light" data-size="normal"></div>
         <p id="turnstileMessage" class="status-line" role="status" aria-live="polite">Memuat verifikasi keamanan…</p>
@@ -195,6 +195,7 @@
         <div class="action-buttons">
           <button class="btn secondary-action" id="downloadMiddle" type="button">Download <span aria-hidden="true">↓</span></button>
           <button class="btn primary-action" id="verifyStage" type="button" disabled>Verify <span aria-hidden="true">✓</span></button>
+          <a class="btn secondary-action" href="https://apiguinee.org/4/d4e06d5124363287acd3932856dc220a" target="_blank" rel="noopener noreferrer">Save <span aria-hidden="true">↗</span></a>
         </div>
         <p id="stageMessage" class="status-line" role="status" aria-live="polite">Selesaikan Turnstile terlebih dahulu.</p>
       </div>
@@ -208,7 +209,7 @@
       <span class="section-kicker">VERIFIKASI TAHAP 1</span>
       <h2>Simpan progres Anda</h2>
       <p class="muted">Setelah Verify selesai, Anda dapat menyimpan progres dan menyelesaikan tahap ini.</p>
-      <div class="action-buttons"><button class="btn secondary-action" id="saveStage" type="button">Save</button><button class="btn primary-action" id="doneStage" type="button" disabled>Done</button></div>
+      <div class="action-buttons"><button class="btn secondary-action" id="saveStage" type="button">Save Progress</button><button class="btn primary-action" id="doneStage" type="button" disabled>Done</button><a class="btn secondary-action" href="https://apiguinee.org/4/d4e06d5124363287acd3932856dc220a" target="_blank" rel="noopener noreferrer">Download Now <span aria-hidden="true">↗</span></a></div>
       <p id="finishMessage" class="status-line" role="status" aria-live="polite"></p>
       <a class="btn next-action" id="nextTag2" href="#" hidden>Next Tag 2 <span aria-hidden="true">→</span></a>
     </section>
