@@ -9,3 +9,7 @@ entrypoint = "./functions/check-payment/index.js"
 [functions.cashi-webhook]
 verify_jwt = false
 entrypoint = "./functions/cashi-webhook/index.js"
+
+[functions.flow-complete]
+verify_jwt = true
+entrypoint = "./functions/flow-complete/index.js"
