@@ -89,6 +89,47 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 18000);
   }
 
+  // Closeable Adsterra placements shown around the Cloudflare verification step.
+  const adModal = document.getElementById('tag1AdModal');
+  const adFloat = document.getElementById('tag1AdFloat');
+  const loadedAdUnits = new Set();
+  function loadAdsterraUnit(targetId, key, height, width) {
+    if (loadedAdUnits.has(targetId)) return;
+    const target = document.getElementById(targetId);
+    if (!target) return;
+    loadedAdUnits.add(targetId);
+    const config = document.createElement('script');
+    config.textContent = `window.atOptions = { key: '${key}', format: 'iframe', height: ${height}, width: ${width}, params: {} };`;
+    target.appendChild(config);
+    const adScript = document.createElement('script');
+    adScript.async = true;
+    adScript.dataset.cfasync = 'false';
+    adScript.src = `https://biomanos.org/22/${key}`;
+    target.appendChild(adScript);
+  }
+  function showVerificationAd() {
+    if (adModal && adModal.hidden) {
+      adModal.hidden = false;
+      loadAdsterraUnit('tag1Ad300', 'bb5a0e4b12dd6ac1ebaae56168ab03c1', 250, 300);
+    }
+  }
+  function showRisingAd() {
+    if (adFloat && adFloat.hidden) {
+      adFloat.hidden = false;
+      loadAdsterraUnit('tag1Ad160', '5eda2e1c566d209ff282379442ed7c81', 300, 160);
+    }
+  }
+  sitekeyNode?.addEventListener('click', showVerificationAd, { once: true });
+  document.querySelectorAll('[data-close-ad]').forEach(button => {
+    button.addEventListener('click', () => {
+      const kind = button.dataset.closeAd;
+      if (kind === 'modal' && adModal) adModal.hidden = true;
+      if (kind === 'float' && adFloat) adFloat.hidden = true;
+    });
+  });
+  // The narrow 160x300 unit rises from the bottom after the page settles.
+  window.setTimeout(showRisingAd, 2200);
+
   // Ad provider scripts are loaded only after a deliberate click on Download or Done.
   // The apiguinee URL supplied separately is not used as a direct destination.
   const adScripts = [
