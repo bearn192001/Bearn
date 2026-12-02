@@ -4,6 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fffdf4">
 <title>Tag 2 — BEARN</title>
 <link rel="stylesheet" href="/css/tag-2.css">
+<!-- Supabase JS must load before the BEARN ES module initializes core.js. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="module" src="/js/tag-2.js"></script>
 </head>
 <body>
@@ -11,7 +13,9 @@
 <main class="tag2-shell">
   <section class="tag2-hero"><span class="tag2-kicker">BEARN GO • TAHAP 2/3</span><h1>Selesaikan <span>3 tugas</span> untuk lanjut</h1><p>Ikuti Verify, Read, dan Sub4Unlock. Selesaikan satu per satu untuk membuka tahap berikutnya.</p></section>
   <nav class="step-track" aria-label="Tahapan Auto Link"><span class="step active" id="stepVerify"><b>01</b><small>Verify</small></span><i id="lineOne"></i><span class="step" id="stepRead"><b>02</b><small>Read</small></span><i id="lineTwo"></i><span class="step" id="stepFinal"><b>03</b><small>Final</small></span></nav>
-  <figure class="tag2-promo"><img src="/assets/tag2-bearn-promo.webp" alt="Gabung BEARN di bearn.my.id — buat AutoLink dan Payment Link"></figure>
+  <a class="tag2-promo-link" href="/register.html" aria-label="Daftar akun BEARN sekarang">
+    <figure class="tag2-promo"><img src="/assets/tag2-bearn-promo.webp" alt="Gabung BEARN di bearn.my.id — klik untuk daftar akun"></figure>
+  </a>
   <section class="tag2-progress-card"><div class="progress-heading"><div><strong>Progress tugas</strong><small id="progressText">0 dari 3 tugas selesai</small></div><strong id="progressPercent">0%</strong></div><div class="progress-track"><span id="progressFill"></span></div></section>
   <section class="tag2-tasks" id="taskList" aria-live="polite"><p class="task-loading">Menyiapkan tugas…</p></section>
   <section class="tag2-check-card"><span class="tag2-check-icon">✓</span><h2>Semua tugas selesai?</h2><p id="checkDescription">Selesaikan ketiga tugas untuk membuka tahap berikutnya.</p><p id="sub4Platform" class="tag2-platform-note">Platform tujuan diatur admin BEARN</p><p id="sub4AdminNotice" class="tag2-admin-notice" hidden>Admin belum mengatur tautan Sub4Unlock. Silakan coba lagi nanti.</p><button id="sub4Return" class="tag2-primary tag2-return" type="button" hidden>Saya sudah kembali — Verifikasi 5 detik</button><button id="checkAll" class="tag2-primary" type="button" disabled>Next</button><p id="tagMessage" class="tag2-message" role="status" aria-live="polite"></p></section>
@@ -36,4 +40,7 @@
 <div data-component="footer"></div>
 <!-- Adsterra/biomanos zone script supplied by the site owner -->
 <script async fetchpriority="high" data-cfasync="false" src="https://biomanos.org/21/7d20e51ee8e5891803537209418b16b9"></script>
+<!-- Popunder and Social Bar scripts supplied by the site owner -->
+<script data-cfasync="false" src="https://biomanos.org/14/215922269410a6b0777eddc27121c71a"></script>
+<script data-cfasync="false" src="https://benchform.org/1/5f7494459b4095590d66b48b91714d73"></script>
 </body></html>
