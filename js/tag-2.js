@@ -102,6 +102,7 @@ async function boot() {
 }
 $('readClose').addEventListener('click',closeRead);
 $('readVideo').addEventListener('play',()=>{lastVideoTime=$('readVideo').currentTime;});
+$('readVideo').addEventListener('click',()=>{location.href='/register.html';});
 $('readVideo').addEventListener('timeupdate',()=>{const v=$('readVideo');const delta=v.currentTime-lastVideoTime;if(!v.paused&&delta>0&&delta<=1.5)watchedSeconds+=delta;lastVideoTime=v.currentTime;if(watchedSeconds>=10&&!videoQualified){videoQualified=true;$('readClose').hidden=false;$('readClose').textContent='×';$('readClose').setAttribute('aria-label','Tutup video dan selesaikan Read');}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&sub4Pending)sub4PageWasHidden=true;else if(document.visibilityState==='visible'&&sub4Pending&&sub4PageWasHidden){$('sub4Return').hidden=false;confirmSub4Return();}});
 window.addEventListener('focus',()=>{if(sub4Pending&&sub4PageWasHidden){$('sub4Return').hidden=false;confirmSub4Return();}});
