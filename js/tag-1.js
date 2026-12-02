@@ -44,6 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!node) return;
     node.textContent = message;
     node.classList.toggle('is-error', error);
+    node.classList.toggle('is-loading', /Memverifikasi|Menyelesaikan|Menyiapkan/.test(message));
   };
   const setCaptchaState = () => {
     downloadTop.disabled = !captchaToken || busy;
