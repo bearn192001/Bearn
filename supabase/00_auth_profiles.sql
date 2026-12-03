@@ -19,3 +19,6 @@ end;
 $$;
 drop trigger if exists prevent_profile_role_escalation on public.profiles;
 create trigger prevent_profile_role_escalation before update on public.profiles for each row execute function public.prevent_profile_role_escalation();
+
+-- Allow authenticated clients to read their own profile; RLS limits rows to auth.uid().
+grant select on table public.profiles to authenticated;
