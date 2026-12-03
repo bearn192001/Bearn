@@ -1,1 +1,85 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Create Payment Link — BEARN</title><link rel="stylesheet" href="/css/create-payment-link.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script type="module" src="/js/create-payment-link.js"></script></head><body data-auth="required"><div data-component="navbar"></div><main class="app"><section class="hero"><span class="eyebrow">PAYMENT LINK CREATOR</span><h1>Buat Payment Link</h1><p class="muted">Buat tautan pembayaran dengan nominal yang kamu tentukan.</p></section><form id="paymentCreateForm" class="card form-card"><div class="form-grid"><div class="field full"><label>Nama produk / layanan</label><input name="title" required maxlength="120"></div><div class="field full"><label>Deskripsi</label><textarea name="description" rows="3"></textarea></div><div class="field full"><label>Nominal pembayaran (Rp)</label><input name="price" type="number" min="1000" step="1" required placeholder="15000"></div></div><div class="fee-preview"><div><span>Biaya platform 10%</span><b id="feeValue">Rp0</b></div><div><span>Pendapatan bersih</span><b id="netValue">Rp0</b></div></div><div class="notice">QR DANA hanya dapat ditampilkan setelah gateway DANA/payment partner membuat instruksi pembayaran yang sah.</div><div class="page-actions"><button class="btn" type="submit">Buat Payment Link</button></div><p id="paymentCreateMessage" class="muted" role="status"></p></form></main><div data-component="footer"></div></body></html>
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f7fb">
+  <title>Create Payment Link — BEARN</title>
+  <link rel="stylesheet" href="/css/create-payment-link.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="module" src="/js/create-payment-link.js"></script>
+</head>
+<body data-auth="required">
+  <div data-component="navbar"></div>
+  <main class="app payment-app">
+    <section class="hero payment-hero"><span class="eyebrow"><i class="fa-solid fa-credit-card"></i> BEARN • PAYMENT LINK STUDIO</span><h1>Buat Payment Link</h1><p class="muted">Terima pembayaran dengan tautan yang bisa dibagikan kepada pelanggan.</p></section>
+
+    <section id="paymentAccessLoading" class="card access-state"><span class="state-spinner"><i class="fa-solid fa-circle-notch fa-spin"></i></span><b>Memeriksa akses Payment Link…</b><small>Mohon tunggu sebentar.</small></section>
+
+    <section id="paymentLocked" class="card access-state" hidden>
+      <span class="state-icon locked"><i class="fa-solid fa-lock"></i></span>
+      <span class="eyebrow">AKSES TERBATAS</span><h2>Payment Link belum tersedia</h2>
+      <p>Fitur Payment Link hanya dapat digunakan oleh member VIP yang sudah berhasil melakukan withdraw minimal satu kali dan memperoleh persetujuan admin.</p>
+      <div class="requirement-list"><span><i class="fa-solid fa-crown"></i> Status VIP aktif</span><span><i class="fa-solid fa-money-bill-transfer"></i> Minimal 1 withdraw berhasil dibayar</span><span><i class="fa-solid fa-user-check"></i> Persetujuan admin BEARN</span></div>
+      <button id="openPaymentRequest" class="btn request-btn" type="button"><i class="fa-solid fa-paper-plane"></i> Ajukan penggunaan Payment Link</button>
+      <p id="paymentAccessMessage" class="state-message" role="status"></p>
+    </section>
+
+    <section id="paymentPending" class="card access-state" hidden>
+      <span class="state-spinner"><i class="fa-solid fa-circle-notch fa-spin"></i></span><span class="eyebrow">PENGAJUAN DITERIMA</span>
+      <h2>Payment Link sedang pengajuan</h2><p>Mohon bersabar untuk persetujuan. Tim admin BEARN sedang memeriksa pengajuanmu.</p>
+      <small>Status pengajuan: <b>Menunggu verifikasi admin</b></small>
+    </section>
+
+    <section id="paymentRejected" class="card access-state" hidden>
+      <span class="state-icon rejected"><i class="fa-solid fa-circle-xmark"></i></span><span class="eyebrow">PENGAJUAN DITOLAK</span>
+      <h2>Pengajuan belum disetujui</h2><p id="paymentRejectReason">Silakan periksa catatan dari admin.</p>
+      <button id="retryPaymentRequest" class="btn request-btn" type="button"><i class="fa-solid fa-rotate-right"></i> Ajukan kembali</button>
+    </section>
+
+    <form id="paymentCreateForm" class="card premium-form" hidden>
+      <div class="form-heading"><span class="form-heading-icon"><i class="fa-solid fa-link"></i></span><div><h2>Detail Payment Link</h2><p class="muted">Lengkapi informasi produk atau layanan yang akan dibayar.</p></div></div>
+      <div class="form-grid">
+        <div class="field full"><label for="paymentTitle">Masukan judul</label><input id="paymentTitle" name="title" required maxlength="120" placeholder="Contoh: Produk Digital Premium"></div>
+        <div class="field full"><label for="paymentContent">Masukan konten</label><textarea id="paymentContent" name="description" rows="5" maxlength="5000" placeholder="Jelaskan produk atau layanan yang ditawarkan…"></textarea></div>
+        <div class="field full"><label for="paymentPrice">Nominal pembayaran (Rp)</label><input id="paymentPrice" name="price" type="number" min="1000" step="1" required placeholder="15000"><small class="muted">Masukkan nominal yang harus dibayar pelanggan.</small></div>
+      </div>
+      <div class="page-actions"><button class="btn create-payment-btn" id="createPaymentButton" type="submit"><i class="fa-solid fa-sparkles"></i> Create Payment Link</button></div>
+      <p id="paymentCreateMessage" class="muted" role="status" aria-live="polite"></p>
+    </form>
+
+    <section id="paymentRequestModal" class="request-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="requestTitle">
+      <form id="paymentRequestForm" class="card request-modal">
+        <button id="closePaymentRequest" class="modal-close" type="button" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+        <span class="eyebrow">PAYMENT LINK ACCESS</span><h2 id="requestTitle">Form Pengajuan Payment Link</h2><p class="muted">Isi data berikut dengan benar. Pengajuan akan dikirim ke panel admin BEARN.</p>
+        <div class="field"><label for="requestUsername">Username</label><input id="requestUsername" name="username" required maxlength="60" placeholder="Username BEARN"></div>
+        <div class="field"><label for="requestEmail">Gmail</label><input id="requestEmail" name="email" type="email" required maxlength="254" placeholder="nama@gmail.com"></div>
+        <div class="field"><label for="requestFullName">Nama lengkap</label><input id="requestFullName" name="full_name" required maxlength="120" placeholder="Nama lengkap"></div>
+        <div class="field"><label for="requestReason">Alasan menggunakan Payment Link</label><textarea id="requestReason" name="reason" rows="4" required maxlength="2000" placeholder="Jelaskan kebutuhanmu menggunakan Payment Link…"></textarea></div>
+        <button id="submitPaymentRequest" class="btn request-btn" type="submit"><i class="fa-solid fa-paper-plane"></i> Kirim Pengajuan</button>
+        <p id="paymentRequestMessage" class="state-message" role="status"></p>
+      </form>
+    </section>
+
+    <section id="createdPaymentResult" class="card created-result" hidden aria-live="polite">
+      <div class="result-success"><span><i class="fa-solid fa-check"></i></span><div><span class="eyebrow">PUBLISHED SUCCESSFULLY</span><h2>Payment Link berhasil dibuat!</h2><p class="muted">Link pembayaranmu siap dibagikan.</p></div></div>
+      <label for="createdPaymentUrl">Link Payment Link kamu</label>
+      <div class="result-url-row"><input id="createdPaymentUrl" type="text" readonly><button class="btn" id="copyPaymentUrl" type="button"><i class="fa-regular fa-copy"></i> Salin</button></div>
+      <div class="share-heading"><b>Bagikan ke media sosial</b><span class="muted">Pilih platform untuk membagikan link.</span></div>
+      <div class="social-share-grid">
+        <button type="button" class="social-btn facebook" data-share="facebook"><i class="fa-brands fa-facebook-f"></i><span>Facebook</span></button>
+        <button type="button" class="social-btn whatsapp" data-share="whatsapp"><i class="fa-brands fa-whatsapp"></i><span>WhatsApp</span></button>
+        <button type="button" class="social-btn telegram" data-share="telegram"><i class="fa-brands fa-telegram"></i><span>Telegram</span></button>
+        <button type="button" class="social-btn x-social" data-share="x"><i class="fa-brands fa-x-twitter"></i><span>X</span></button>
+        <button type="button" class="social-btn linkedin" data-share="linkedin"><i class="fa-brands fa-linkedin-in"></i><span>LinkedIn</span></button>
+        <button type="button" class="social-btn instagram" data-share="instagram"><i class="fa-brands fa-instagram"></i><span>Instagram</span></button>
+        <button type="button" class="social-btn youtube" data-share="youtube"><i class="fa-brands fa-youtube"></i><span>YouTube</span></button>
+        <button type="button" class="social-btn native-share" data-share="native"><i class="fa-solid fa-arrow-up-from-bracket"></i><span>Lainnya</span></button>
+      </div>
+      <p class="share-note muted">Instagram dan YouTube: link akan disalin agar bisa ditempel pada bio, deskripsi, atau postingan.</p>
+      <div class="result-footer"><a class="btn secondary" href="/my-link?type=payment"><i class="fa-solid fa-list"></i> Lihat Payment Link Saya</a><button class="btn ghost" id="createAnotherPayment" type="button"><i class="fa-solid fa-plus"></i> Buat lagi</button></div>
+      <p id="paymentShareMessage" class="muted" role="status"></p>
+    </section>
+  </main>
+  <div data-component="footer"></div>
+</body>
+</html>
