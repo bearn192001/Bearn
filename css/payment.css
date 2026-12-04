@@ -36,3 +36,109 @@ body{background:radial-gradient(circle at 8% 2%,#e3f1ff 0,transparent 28%),linea
 .pl-join-cta a{display:inline-flex;align-items:center;gap:8px;color:#0758d7;font-size:13px;font-weight:800;text-decoration:none}
 .pl-join-cta a:hover{text-decoration:underline}
 @media(max-width:560px){.pl-product-page{padding:20px 16px}.pl-product-image{width:min(100%,420px);border-radius:14px}.pl-product-image img{max-height:220px}.pl-product-price{padding:17px}.pl-join-cta{padding:15px}}
+
+
+/* Premium Payment Link purchase + confirmation experience */
+.pl-product-page{max-width:720px;padding:clamp(20px,4.5vw,40px);border-color:#e4ebf5;box-shadow:0 22px 70px rgba(20,48,88,.10)}
+.pl-product-heading{margin:2px 0 22px}
+.pl-product-heading .eyebrow{letter-spacing:.18em}
+.pl-product-heading h1{letter-spacing:-.035em}
+.pl-product-image{position:relative;display:block;width:100%;aspect-ratio:16/7;min-height:150px;max-height:310px;margin:0 auto 23px;border-radius:20px;background:linear-gradient(135deg,#eaf2ff,#f8faff);text-decoration:none;isolation:isolate;transition:transform .22s ease,box-shadow .22s ease}
+.pl-product-image:hover{transform:translateY(-2px);box-shadow:0 18px 38px rgba(25,65,125,.14)}
+.pl-product-image:focus-visible{outline:3px solid #4387e8;outline-offset:4px}
+.pl-product-image img{display:block;width:100%;height:100%;max-height:none;object-fit:cover}
+.pl-image-cta{position:absolute;right:14px;bottom:14px;display:inline-flex;align-items:center;gap:9px;padding:10px 14px;border:1px solid rgba(255,255,255,.38);border-radius:999px;background:rgba(8,35,78,.88);backdrop-filter:blur(10px);color:#fff;font-size:12px;font-weight:800;box-shadow:0 8px 22px rgba(3,20,49,.2)}
+.pl-sales-count{margin:0 2px 10px;padding:13px 2px 12px;border-bottom:1px solid #edf1f7;color:#61728b;font-size:13px}
+.pl-sales-count i{color:#f07827;font-size:17px}
+.pl-sales-count span{font-weight:700}
+.pl-sales-count strong{color:#142f58;font-size:15px}
+.pl-product-price{padding:18px 20px;border-color:#dce7f5;background:linear-gradient(110deg,#f8fbff,#f1f6ff)}
+.pl-product-price span{font-size:13px;letter-spacing:.02em}
+.pl-product-price strong{font-size:clamp(27px,5vw,35px);letter-spacing:-.025em}
+.pl-product-page .pay-button{margin:19px 0 7px;min-height:60px;border-radius:15px;background:linear-gradient(105deg,#087bdf,#124dbb 58%,#263f9d);box-shadow:0 11px 25px rgba(15,79,177,.22);font-size:17px}
+.pl-product-page .pay-button:hover{box-shadow:0 15px 30px rgba(15,79,177,.28)}
+.pl-secure-note{margin:10px 0 23px}
+.pl-join-cta{background:linear-gradient(120deg,#f7faff,#f1f6ff);border-color:#e0e9f7}
+.pl-join-icon{background:#e5efff;color:#1358bd}
+
+/* Explicit purchase acknowledgement */
+.pl-confirm-overlay[hidden]{display:none!important}
+.pl-confirm-overlay{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:18px;background:rgba(7,20,43,.68);backdrop-filter:blur(8px);overflow-y:auto}
+.pl-modal-open{overflow:hidden}
+.pl-confirm-card{width:min(100%,570px);max-height:min(92vh,900px);overflow-y:auto;padding:clamp(22px,4vw,32px);border:1px solid rgba(255,255,255,.7);border-radius:24px;background:#fff;box-shadow:0 28px 90px rgba(0,13,40,.32);animation:plModalIn .2s ease-out}
+.pl-confirm-icon{width:50px;height:50px;display:grid;place-items:center;margin:0 auto 14px;border-radius:16px;background:#fff4df;color:#d58a13;font-size:22px}
+.pl-confirm-card>.eyebrow{text-align:center}
+.pl-confirm-card h2{margin:8px 0 10px;text-align:center;color:#102b59;font:800 clamp(21px,4vw,27px) Manrope,sans-serif;letter-spacing:-.025em}
+.pl-confirm-intro{text-align:center;color:#66758b;font-size:13px;line-height:1.65;margin:0 auto 18px;max-width:470px}
+.pl-confirm-summary{padding:14px 16px;border:1px solid #e4ebf5;border-radius:14px;background:#f8faff}
+.pl-confirm-summary>div{display:flex;justify-content:space-between;gap:14px;padding:6px 0;font-size:13px}
+.pl-confirm-summary span{color:#718096}
+.pl-confirm-summary strong{max-width:65%;color:#17365f;text-align:right;overflow-wrap:anywhere}
+.pl-warning-list{display:grid;gap:10px;margin:17px 0;padding:0}
+.pl-warning-list p{display:flex;gap:10px;align-items:flex-start;margin:0;color:#4f6077;font-size:12px;line-height:1.55}
+.pl-warning-list i{flex:0 0 16px;margin-top:2px;color:#1b70c9}
+.pl-warning-list p:nth-child(3) i{color:#d38a16}
+.pl-confirm-check{display:flex;align-items:flex-start;gap:11px;padding:14px;border:1px solid #cddcf0;border-radius:13px;background:#f4f8ff;color:#29415f;font-size:12px;font-weight:700;line-height:1.55;cursor:pointer}
+.pl-confirm-check input{width:19px;height:19px;flex:0 0 19px;margin:1px 0 0;accent-color:#125dc5;cursor:pointer}
+.pl-confirm-error{margin:9px 0 0;color:#bd3030;font-size:12px;font-weight:700}
+.pl-confirm-actions{display:grid;grid-template-columns:.8fr 1.2fr;gap:10px;margin-top:17px}
+.pl-confirm-actions button{min-height:48px;padding:10px 13px;border-radius:12px;font:800 12px Manrope,sans-serif;cursor:pointer}
+.pl-cancel-button{border:1px solid #dbe4ef;background:#fff;color:#53657d}
+.pl-confirm-pay{border:0;background:linear-gradient(110deg,#087bdf,#174bb0);color:#fff;box-shadow:0 8px 18px rgba(15,79,177,.18)}
+.pl-confirm-pay:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
+
+/* QRIS layout and payment guidance */
+.pl-qris-panel{max-width:780px}
+.pl-qris-panel .qris-title{margin:20px 0 22px}
+.pl-qris-panel .qris-title h1{letter-spacing:-.03em}
+.pl-qr-frame{width:min(100%,370px);padding:21px 20px 16px;border:1px solid #dfe8f5;border-radius:23px;box-shadow:0 15px 40px rgba(14,48,93,.09)}
+.pl-qr-frame .qr-brand{font-size:21px;letter-spacing:.02em;color:#102b59}
+.pl-qr-frame .qr-brand span{font-size:11px}
+.pl-qr-caption{margin-top:5px;color:#75849a;font-size:11px;font-weight:700}
+.pl-qr-frame img{width:100%;max-width:300px;min-height:180px;object-fit:contain;padding:8px;background:#fff}
+.pl-qr-secure{display:flex;justify-content:center;align-items:center;gap:7px;margin-top:10px;color:#138052;font-size:10px;font-weight:700}
+.pl-open-checkout{width:min(100%,370px);min-height:50px;display:flex;justify-content:center;align-items:center;gap:10px;margin:0 auto 18px;padding:12px 16px;border:1px solid #0d65bd;border-radius:13px;background:#fff;color:#0758b8;text-decoration:none;font-size:14px;font-weight:800;box-shadow:0 5px 15px rgba(12,77,150,.07)}
+.pl-open-checkout:hover{background:#f2f7ff}
+.pl-qris-panel .order-meta{max-width:600px;margin:0 auto}
+.pl-qris-panel .auto-check-row{max-width:600px;margin:18px auto 12px}
+.pl-check-button{max-width:600px;display:block;margin:0 auto}
+.pl-qris-panel .payment-message{max-width:600px;margin:12px auto 22px}
+.pl-supported-title{margin:25px 0 8px;text-align:center;color:#304866;font:800 14px Manrope,sans-serif}
+.pl-qris-panel .bank-marquee .marquee-track{animation-direction:normal;animation-duration:30s}
+.pl-qris-panel .wallet-marquee .marquee-track{animation-direction:reverse;animation-duration:25s}
+.pl-qris-panel .payment-marquee{margin:11px 0;padding:10px 0}
+.pl-qris-panel .how-to-pay{margin-top:22px;background:#f8fbff;border-color:#dfe9f7}
+.pl-qris-panel .how-to-pay h3{display:flex;align-items:center;gap:9px;color:#164b91}
+.pl-qris-panel .how-to-pay h3 i{color:#d18a1b}
+.pl-qris-panel .how-to-pay ol{color:#50627b}
+.pl-qris-panel .how-to-pay li{padding:7px 0;line-height:1.65}
+.pl-qris-panel .yellow-notice{background:#fff7e8;border-color:#f2d79f;color:#77500f}
+.pl-qris-panel .yellow-notice p{line-height:1.65}
+@keyframes plModalIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:560px){
+ .pl-product-page{padding:19px 15px}
+ .pl-product-image{aspect-ratio:16/8;min-height:125px;border-radius:15px}
+ .pl-image-cta{right:9px;bottom:9px;padding:8px 11px;font-size:10px}
+ .pl-sales-count{padding:11px 2px}
+ .pl-product-price{padding:16px}
+ .pl-confirm-overlay{padding:10px}
+ .pl-confirm-card{padding:21px 17px;border-radius:19px;max-height:94vh}
+ .pl-confirm-actions{grid-template-columns:1fr}
+ .pl-confirm-actions button{min-height:46px}
+ .pl-qr-frame{padding:17px 14px 14px}
+ .pl-qr-frame img{max-width:270px}
+ .pl-qris-panel .how-to-pay{padding:16px 14px}
+}
+
+.pl-method-guides{margin:24px 0 0}
+.pl-method-guides>h3{display:flex;align-items:center;gap:9px;margin:0 0 13px;color:#183d70;font:800 17px Manrope,sans-serif}
+.pl-method-guides>h3 i{color:#1764bd}
+.pl-method-card{margin:11px 0;padding:17px 18px;border:1px solid #e1eaf6;border-radius:16px;background:#fbfdff}
+.pl-method-heading{display:flex;align-items:center;gap:10px;margin-bottom:8px;color:#164b91}
+.pl-method-heading i{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:#eaf2ff}
+.pl-method-heading strong{font:800 14px Manrope,sans-serif}
+.pl-method-card p{margin:0 0 9px;color:#64748b;font-size:12px;line-height:1.6}
+.pl-method-card ol{margin:0;padding-left:20px;color:#50627b}
+.pl-method-card li{padding:4px 0;font-size:12px;line-height:1.6}
+.pl-method-footnote{margin:10px 2px 0;color:#7b899d;font-size:11px;line-height:1.6}
+@media(max-width:560px){.pl-method-card{padding:15px 13px}.pl-method-guides>h3{font-size:15px}}
