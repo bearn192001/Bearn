@@ -1,3 +1,7 @@
+create or replace function public.payment_link_fee_for_price(p_price bigint)
+returns bigint language sql immutable strict as $$
+  select round(p_price * case when p_price < 10000 then 0.30 when p_price <= 30000 then 0.20 else 0.15 end)::bigint;
+$$;
 -- BEARN MIGRATION 10: SERVER-VERIFIED AUTO LINK FLOW, UNIQUE VIEWS AND EARNINGS.
 -- Apply after 00..09. Cloudflare Pages Functions require SUPABASE_URL and
 -- SUPABASE_SERVICE_ROLE_KEY environment secrets. Never expose the service key in browser JS.
@@ -60,7 +64,7 @@ begin
   select price into v_price from public.payment_links where id = new.payment_link_id;
   if v_price is null then raise exception 'Payment Link tidak ditemukan'; end if;
   new.gross_amount := v_price;
-  new.platform_fee := round(v_price * 0.10)::bigint;
+  new.platform_fee := public.payment_link_fee_for_price(v_price);
   new.creator_net := v_price - new.platform_fee;
   return new;
 end;

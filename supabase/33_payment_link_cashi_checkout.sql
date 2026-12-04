@@ -46,7 +46,7 @@ begin
     raise exception 'Payment Link tidak ditemukan atau sudah tidak aktif.';
   end if;
   new.gross_amount := v_price;
-  new.platform_fee := round(v_price * 0.10)::bigint;
+  new.platform_fee := public.payment_link_fee_for_price(v_price);
   new.creator_net := v_price - new.platform_fee;
   if new.provider is null then new.provider := 'CASHI'; end if;
   return new;

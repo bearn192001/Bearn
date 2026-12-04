@@ -54,12 +54,14 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object(
       'day', to_char(d.day, 'YYYY-MM-DD'),
       'sales', coalesce(s.sales, 0),
-      'revenue', coalesce(s.earnings, 0)
+      'revenue', coalesce(s.earnings, 0),
+      'platform_fee', coalesce(s.platform_fee, 0)
     ) order by d.day), '[]'::jsonb)
     into v_payment_daily
   from generate_series(v_start, current_date, interval '1 day') as d(day)
   left join lateral (
-    select count(*)::bigint as sales, coalesce(sum(o.creator_net), 0)::bigint as earnings
+    select count(*)::bigint as sales, coalesce(sum(o.creator_net), 0)::bigint as earnings,
+      coalesce(sum(o.platform_fee), 0)::bigint as platform_fee
     from public.payment_link_orders o
     join public.payment_links p on p.id = o.payment_link_id
     where p.user_id = v_uid and o.status = 'paid'
@@ -82,6 +84,7 @@ begin
       + (select coalesce(sum(o.creator_net), 0) from public.auto_link_orders o join public.auto_links a on a.id=o.auto_link_id where a.user_id=v_uid and o.status='paid'),
     'payment_link_paid_count', (select count(*) from public.payment_link_orders o join public.payment_links p on p.id=o.payment_link_id where p.user_id=v_uid and o.status='paid'),
     'payment_link_revenue', (select coalesce(sum(o.creator_net), 0) from public.payment_link_orders o join public.payment_links p on p.id=o.payment_link_id where p.user_id=v_uid and o.status='paid'),
+    'payment_link_platform_fee', (select coalesce(sum(o.platform_fee), 0) from public.payment_link_orders o join public.payment_links p on p.id=o.payment_link_id where p.user_id=v_uid and o.status='paid'),
     'auto_link_new_period', (select count(*) from public.auto_links where user_id=v_uid and created_at >= v_start and created_at < current_date + 1),
     'auto_link_new_prev_period', (select count(*) from public.auto_links where user_id=v_uid and created_at >= v_prev_start and created_at < v_start),
     'auto_link_views_period', (select count(*) from public.auto_link_view_events where owner_user_id=v_uid and created_at >= v_start and created_at < current_date + 1),

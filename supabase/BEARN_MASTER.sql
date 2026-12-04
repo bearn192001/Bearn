@@ -55,7 +55,11 @@ alter table public.auto_links enable row level security; create policy "auto lin
 
 -- ===== 03_payment_links.sql =====
 -- PAYMENT LINK. Gateway fields intentionally remain pending until provider is chosen.
-create table if not exists public.payment_links(id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade, title text not null, description text, slug text not null unique, price bigint not null check(price>=1000), platform_fee bigint generated always as (round(price*0.10)::bigint) stored, creator_net bigint generated always as (price-round(price*0.10)::bigint) stored, is_active boolean not null default true, created_at timestamptz not null default now());
+create or replace function public.payment_link_fee_for_price(p_price bigint)
+returns bigint language sql immutable strict as $$
+  select round(p_price * case when p_price < 10000 then 0.30 when p_price <= 30000 then 0.20 else 0.15 end)::bigint;
+$$;
+create table if not exists public.payment_links(id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade, title text not null, description text, slug text not null unique, price bigint not null check(price>=1000), platform_fee bigint generated always as (public.payment_link_fee_for_price(price)) stored, creator_net bigint generated always as (price-public.payment_link_fee_for_price(price)) stored, is_active boolean not null default true, created_at timestamptz not null default now());
 create table if not exists public.payment_link_orders(id uuid primary key default gen_random_uuid(), payment_link_id uuid not null references public.payment_links(id), buyer_user_id uuid references auth.users(id), buyer_email text, gross_amount bigint not null, platform_fee bigint not null, creator_net bigint not null, status text not null default 'pending' check(status in ('pending','paid','failed','expired','refunded')), provider text, provider_reference text, paid_at timestamptz, created_at timestamptz not null default now());
 alter table public.payment_links enable row level security; alter table public.payment_link_orders enable row level security; create policy "payment links public read active" on public.payment_links for select using(is_active=true or auth.uid()=user_id); create policy "payment links owner insert" on public.payment_links for insert to authenticated with check(user_id=auth.uid()); create policy "payment links owner update" on public.payment_links for update to authenticated using(user_id=auth.uid()) with check(user_id=auth.uid()); create policy "orders buyer read" on public.payment_link_orders for select to authenticated using(buyer_user_id=auth.uid());
 
@@ -397,7 +401,7 @@ begin
   select price into v_price from public.payment_links where id = new.payment_link_id;
   if v_price is null then raise exception 'Payment Link tidak ditemukan'; end if;
   new.gross_amount := v_price;
-  new.platform_fee := round(v_price * 0.10)::bigint;
+  new.platform_fee := public.payment_link_fee_for_price(v_price);
   new.creator_net := v_price - new.platform_fee;
   return new;
 end;
@@ -734,6 +738,7 @@ begin
       + (select coalesce(sum(o.creator_net), 0) from public.auto_link_orders o join public.auto_links a on a.id=o.auto_link_id where a.user_id=v_uid and o.status='paid'),
     'payment_link_paid_count', (select count(*) from public.payment_link_orders o join public.payment_links p on p.id=o.payment_link_id where p.user_id=v_uid and o.status='paid'),
     'payment_link_revenue', (select coalesce(sum(o.creator_net), 0) from public.payment_link_orders o join public.payment_links p on p.id=o.payment_link_id where p.user_id=v_uid and o.status='paid'),
+    'payment_link_platform_fee', (select coalesce(sum(o.platform_fee), 0) from public.payment_link_orders o join public.payment_links p on p.id=o.payment_link_id where p.user_id=v_uid and o.status='paid'),
     'auto_link_new_period', (select count(*) from public.auto_links where user_id=v_uid and created_at >= v_start and created_at < current_date + 1),
     'auto_link_new_prev_period', (select count(*) from public.auto_links where user_id=v_uid and created_at >= v_prev_start and created_at < v_start),
     'auto_link_views_period', (select count(*) from public.auto_link_view_events where owner_user_id=v_uid and created_at >= v_start and created_at < current_date + 1),
@@ -2198,7 +2203,7 @@ begin
     raise exception 'Payment Link tidak ditemukan atau sudah tidak aktif.';
   end if;
   new.gross_amount := v_price;
-  new.platform_fee := round(v_price * 0.10)::bigint;
+  new.platform_fee := public.payment_link_fee_for_price(v_price);
   new.creator_net := v_price - new.platform_fee;
   if new.provider is null then new.provider := 'CASHI'; end if;
   return new;
