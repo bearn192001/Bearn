@@ -2,7 +2,7 @@
   <div class="my-links-panel-head"><div><span class="panel-kicker">LINK LIBRARY</span><h2 id="myLinksSectionTitle">Daftar Link</h2><p id="myLinksCount">Kelola link yang sudah kamu publikasikan.</p></div></div>
   <div id="myLinksContent" class="my-links-content"><div class="empty-state">Memuat link…</div></div>
 </section>
-<dialog id="linkEditDialog" class="link-edit-dialog">
+<div id="linkEditDialog" class="link-edit-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="linkEditTitle">
   <form id="linkEditForm" class="link-edit-form">
     <div class="edit-dialog-head"><div><span class="panel-kicker">LINK SETTINGS</span><h2 id="linkEditTitle">Edit Link</h2><p>Perbarui informasi link kamu.</p></div><button type="button" class="edit-close" id="linkEditClose" aria-label="Tutup">×</button></div>
     <input type="hidden" id="editLinkId"><input type="hidden" id="editLinkKind">
@@ -13,4 +13,4 @@
     <div id="editLinkMessage" class="edit-message" role="status"></div>
     <div class="edit-dialog-actions"><button type="button" class="edit-cancel" id="linkEditCancel">Batal</button><button type="submit" class="edit-save" id="linkEditSave">Update</button></div>
   </form>
-</dialog></main><div data-component="footer"></div></body></html>
+</div></main><div data-component="footer"></div></body></html>
