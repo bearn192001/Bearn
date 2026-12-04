@@ -135,12 +135,15 @@ const showPlPanel=id=>['plPrePayment','plProcessing','plQris','plPaid'].forEach(
 async function loadPaymentLink(slug){
  const client=window.BEARN?.client;
  if(!client)throw new Error('Koneksi BEARN belum tersedia.');
- const {data,error}=await client.from('payment_links').select('title,description,slug,price,is_active').eq('slug',slug).maybeSingle();
+ const {data,error}=await client.from('payment_links').select('title,slug,price,is_active').eq('slug',slug).maybeSingle();
  if(error||!data||!data.is_active)throw new Error('Payment Link tidak ditemukan atau sudah tidak aktif.');
  const price=Number(data.price);if(!Number.isSafeInteger(price)||price<1000)throw new Error('Nominal Payment Link tidak valid.');
  plInfo=data;
- $('plTitle').textContent=data.title;$('plDescription').textContent=data.description||'Selesaikan pembayaran untuk melanjutkan.';
- $('plAmount').textContent=money(price);$('plFee').textContent=money(Math.round(price*.10));$('plNet').textContent=money(price-Math.round(price*.10));
+ $('plTitle').textContent=data.title;
+ $('plAmount').textContent=money(price);
+ // Public aggregate exposes only the number of verified sales, never buyer/order details.
+ const {data:salesCount,error:salesError}=await client.rpc('get_public_payment_link_sales',{p_slug:slug});
+ $('plSold').textContent=!salesError&&Number.isFinite(Number(salesCount))?Number(salesCount).toLocaleString('id-ID'):'0';
  $('paymentLinkCheckout').hidden=false;$('autoCheckout').hidden=true;$('legacyCheckout').hidden=true;
 }
 async function startPaymentLinkPayment(){
