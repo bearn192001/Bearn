@@ -3,6 +3,23 @@ import { COMMUNITY_LINKS, getAdminContact } from '/js/community.js';
 
 const formatCount = value => new Intl.NumberFormat('id-ID').format(Number(value || 0));
 
+function animateStat(node, target, formatter = formatCount) {
+  if (!node) return;
+  const end = Math.max(0, Number(target) || 0);
+  const start = Number(node.dataset.currentValue || 0);
+  const duration = 1400;
+  const startedAt = performance.now();
+  const tick = now => {
+    const progress = Math.min(1, (now - startedAt) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const value = Math.round(start + (end - start) * eased);
+    node.textContent = formatter(value);
+    if (progress < 1) requestAnimationFrame(tick);
+    else node.dataset.currentValue = String(end);
+  };
+  requestAnimationFrame(tick);
+}
+
 function runTypewriter() {
   const node = document.getElementById('heroTypewriter');
   if (!node || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -87,10 +104,10 @@ async function loadPublicStats() {
   };
   if (!client) return;
   const { data, error } = await client.rpc('get_public_home_stats');
-  if (error || !data) return; // Keep neutral placeholders if optional public stats SQL is not installed.
-  if (nodes.users) nodes.users.textContent = formatCount(data.total_users);
-  if (nodes.shares) nodes.shares.textContent = formatCount(data.total_shared_links);
-  if (nodes.withdrawals) nodes.withdrawals.textContent = formatCount(data.total_paid_withdrawals);
+  if (error || !data) return;
+  animateStat(nodes.users, data.total_users, value => value >= 100 ? `${formatCount(value)}+` : formatCount(value));
+  animateStat(nodes.shares, data.total_shared_links, value => value >= 1000 ? `${(value / 1000).toFixed(value >= 10000 ? 0 : 1).replace('.', ',')}K+` : formatCount(value));
+  animateStat(nodes.withdrawals, data.total_paid_withdrawal_amount, value => `Rp${formatCount(value)}`);
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -99,4 +116,5 @@ document.addEventListener('DOMContentLoaded', async () => {
   setupSocialSharing();
   setupAdminContact();
   await loadPublicStats();
+  window.setInterval(loadPublicStats, 30000);
 });
