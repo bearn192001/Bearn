@@ -13,9 +13,8 @@ function render(){const host=$('paymentRequestQueue'),filter=$('paymentRequestFi
     const reason=node('div','request-reason');reason.append(node('b','','Alasan pengajuan'),node('p','',row.reason||'—'));card.append(reason);
     if(row.admin_note)card.append(node('p','admin-note',`Catatan admin: ${row.admin_note}`));
     if(row.status==='pending'){
-      const actions=node('div','withdraw-actions');const approve=node('button','button button-success','Setujui');approve.type='button';approve.disabled=!(row.vip_active&&row.has_paid_withdraw);approve.title=approve.disabled?'Syarat VIP aktif dan withdraw berhasil belum terpenuhi':'';approve.addEventListener('click',()=>review(row,'approved'));
+      const actions=node('div','withdraw-actions');const approve=node('button','button button-success','Setujui');approve.type='button';approve.addEventListener('click',()=>review(row,'approved'));
       const reject=node('button','button button-danger','Tolak');reject.type='button';reject.addEventListener('click',()=>review(row,'rejected'));actions.append(approve,reject);card.append(actions);
-      if(approve.disabled)card.append(node('small','eligibility-warning','Belum bisa disetujui: member wajib VIP aktif dan memiliki minimal satu withdraw berstatus dibayar.'));
     }
     host.append(card);
   });

@@ -16,17 +16,25 @@ function shareTarget(platform,url,title){
 }
 function renderAccess(data){
   ['paymentAccessLoading','paymentLocked','paymentPending','paymentRejected','paymentCreateForm'].forEach(id=>show(id,false));
-  if(data?.can_create){show('paymentCreateForm',true);return;}
+  if(data?.can_create){
+    show('paymentCreateForm',true);
+    const accessNote=$('paymentAccessMessage');
+    if(accessNote) accessNote.textContent=data.vip_active&&data.has_paid_withdraw
+      ? 'Akses otomatis aktif: status VIP aktif dan sudah memiliki minimal satu withdraw berhasil.'
+      : data.vip_active
+        ? 'Akses otomatis aktif karena status VIP kamu masih aktif.'
+        : data.has_paid_withdraw
+          ? 'Akses otomatis aktif karena kamu sudah memiliki minimal satu withdraw berhasil.'
+          : 'Akses aktif berdasarkan persetujuan admin.';
+    return;
+  }
   if(data?.request_status==='pending'){show('paymentPending',true);return;}
   if(data?.request_status==='rejected'){
     $('paymentRejectReason').textContent=data.admin_note||'Tidak ada alasan yang dicantumkan admin.';
     show('paymentRejected',true);return;
   }
   show('paymentLocked',true);
-  const parts=[];
-  if(!data?.vip_active)parts.push('Status VIP belum aktif');
-  if(!data?.has_paid_withdraw)parts.push('Belum ada withdraw yang berhasil dibayar');
-  statusMessage('paymentAccessMessage',parts.length?`Persyaratan saat ini: ${parts.join(' dan ')}.`:'Kamu dapat mengajukan akses untuk diperiksa admin.');
+  statusMessage('paymentAccessMessage','Akses otomatis tersedia jika akun memiliki VIP aktif ATAU sudah pernah withdraw minimal satu kali. Jika belum memenuhi keduanya, kamu bisa langsung mengajukan akses kepada admin tanpa harus membeli VIP atau melakukan withdraw.');
 }
 async function loadAccess(){
   show('paymentAccessLoading',true);
