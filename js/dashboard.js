@@ -154,6 +154,7 @@ function renderMetrics(data) {
   setText('autoLinkTotalRevenue', compactMoney(autoRevenue));
   setText('paymentLinkPaidCount', countFormat(data.payment_link_paid_count));
   setText('paymentLinkRevenue', compactMoney(paymentRevenue));
+  setText('paymentLinkPlatformFee', compactMoney(data.payment_link_platform_fee));
 
   const periodLabel = PERIOD_LABELS[periodDays];
   setTrend('autoLinkCountTrend', data.auto_link_new_period, data.auto_link_new_prev_period, periodLabel);

@@ -3,6 +3,8 @@ import { param, message, money } from '/js/flow-common.js';
 
 const $ = (id) => document.getElementById(id);
 const AUTO_AMOUNT = 3500;
+const paymentLinkFeeRate = amount => amount < 10000 ? 0.30 : amount <= 30000 ? 0.20 : 0.15;
+const paymentLinkFee = amount => Math.round(amount * paymentLinkFeeRate(amount));
 let payableAmount = AUTO_AMOUNT;
 let activePaymentId = '';
 let statusTimer = null;
@@ -220,13 +222,14 @@ async function initLegacyPayment(type, slug, client) {
     message('legacyPaymentMessage', 'Link pembayaran tidak ditemukan atau sudah tidak aktif.'); return;
   }
   const amount = type === 'auto' ? AUTO_AMOUNT : Number(data.price);
-  const fee = type === 'auto' ? 1500 : Math.round(amount * 0.10);
+  const feeRate = type === 'payment' ? paymentLinkFeeRate(amount) : 0;
+  const fee = type === 'auto' ? 1500 : paymentLinkFee(amount);
   const net = type === 'auto' ? 2000 : amount - fee;
   $('checkoutType').textContent = type === 'auto' ? 'AUTO LINK DIRECT' : 'PAYMENT LINK';
   $('checkoutTitle').textContent = data.title;
   $('checkoutDescription').textContent = data.description || '';
   $('checkoutAmount').textContent = money(amount);
-  $('checkoutFeeLabel').textContent = type === 'auto' ? 'Biaya BEARN' : 'Biaya platform (10%)';
+  $('checkoutFeeLabel').textContent = type === 'auto' ? 'Biaya BEARN' : `Biaya platform (${Math.round(feeRate * 100)}%)`;
   $('checkoutFee').textContent = money(fee);
   $('checkoutCreatorNet').textContent = money(net);
   $('checkoutTotal').textContent = money(amount);
