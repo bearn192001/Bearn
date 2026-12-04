@@ -21,7 +21,10 @@ export async function onRequestPost({ request, env }) {
     const password = typeof body?.password === 'string' ? body.password : '';
     if (!/^[A-Za-z0-9_-]{3,80}$/.test(slug)) return json({ ok: false, message: 'Slug Auto Link tidak valid.' }, 400);
     const link = await getAutoLink(env, slug);
-    if (!link) return json({ ok: false, message: 'Auto Link tidak ditemukan atau sudah tidak aktif.' }, 404);
+    if (!link) return json({ ok: false, message: 'Auto Link tidak ditemukan.' }, 404);
+    if (link.moderation_status === 'blocked') return json({ ok: false, message: link.moderation_note || 'Link ini diblokir oleh admin BEARN.' }, 403);
+    if (link.moderation_status === 'deleted') return json({ ok: false, message: 'Link ini sudah dihapus oleh pemiliknya.' }, 410);
+    if (!link.is_published) return json({ ok: false, message: 'Auto Link tidak ditemukan atau sudah tidak aktif.' }, 404);
     if (link.password_enabled && !(await verifyPassword(password, link.password_salt, link.password_hash))) {
       return json({ ok: false, message: password ? 'Password salah. Silakan coba lagi.' : 'PASSWORD_REQUIRED' }, 401);
     }
