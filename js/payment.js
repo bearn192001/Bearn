@@ -137,6 +137,10 @@ const showPlPanel=id=>['plPrePayment','plProcessing','plQris','plPaid'].forEach(
 async function loadPaymentLink(slug){
  const client=window.BEARN?.client;
  if(!client)throw new Error('Koneksi BEARN belum tersedia.');
+ const {data:statusData}=await client.rpc('bearn_public_link_status',{p_type:'payment',p_slug:slug});
+ if(statusData?.status==='blocked')throw new Error(statusData.message||'Link ini diblokir oleh admin BEARN.');
+ if(statusData?.status==='deleted')throw new Error('Link ini sudah dihapus oleh pemiliknya.');
+ if(statusData?.status==='not_found')throw new Error('Payment Link tidak ditemukan.');
  const {data,error}=await client.from('payment_links').select('title,slug,price,is_active').eq('slug',slug).maybeSingle();
  if(error||!data||!data.is_active)throw new Error('Payment Link tidak ditemukan atau sudah tidak aktif.');
  const price=Number(data.price);if(!Number.isSafeInteger(price)||price<1000)throw new Error('Nominal Payment Link tidak valid.');
@@ -215,6 +219,9 @@ async function initLegacyPayment(type, slug, client) {
   if (!client || !slug || !['auto', 'payment'].includes(type)) {
     message('legacyPaymentMessage', 'Detail pembayaran tidak valid.'); return;
   }
+  const {data:linkStatus}=await client.rpc('bearn_public_link_status',{p_type:type,p_slug:slug});
+  if(linkStatus?.status==='blocked'){message('legacyPaymentMessage',linkStatus.message||'Link ini diblokir oleh admin BEARN.');return;}
+  if(linkStatus?.status==='deleted'){message('legacyPaymentMessage','Link ini sudah dihapus oleh pemiliknya.');return;}
   const table = type === 'auto' ? 'auto_links' : 'payment_links';
   const columns = type === 'auto' ? 'title,slug,price,access_mode,is_published' : 'title,slug,price,description,is_active';
   const { data, error } = await client.from(table).select(columns).eq('slug', slug).maybeSingle();
