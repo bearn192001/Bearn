@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f5f8ff">
-  <title>Pembayaran Auto Link — BEARN</title>
+  <title>Payment Link — BEARN</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -83,14 +83,33 @@
 
 
     <section id="paymentLinkCheckout" class="auto-checkout" hidden>
-      <section id="plPrePayment" class="premium-card pre-payment">
-        <div class="secure-label"><span class="secure-dot"></span> PEMBAYARAN AMAN · CASHI QRIS</div>
-        <div class="payment-heading"><span class="eyebrow">CREATOR PAYMENT LINK</span><h1 id="plTitle">Memuat Payment Link…</h1><p id="plDescription"></p></div>
-        <div class="price-line"><span>Nominal pembayaran</span><strong id="plAmount">—</strong></div>
-        <div class="summary-row"><span>Biaya platform (10%)</span><b id="plFee">—</b></div>
-        <div class="summary-row"><span>Penghasilan pemilik link</span><b id="plNet">—</b></div>
-        <button id="plStart" class="pay-button" type="button">Bayar Sekarang <span aria-hidden="true">→</span></button>
-        <p class="payment-footnote">Pembayaran diproses melalui Cashi QRIS. Nominal mengikuti harga yang ditetapkan pemilik Payment Link.</p>
+      <section id="plPrePayment" class="premium-card pre-payment pl-product-page">
+        <div class="pl-product-heading">
+          <span class="eyebrow">PAYMENT LINK</span>
+          <h1 id="plTitle">Memuat produk…</h1>
+        </div>
+        <div class="pl-product-image" id="plProductImage">
+          <img src="/assets/bearn-payment-promo.webp" alt="Promosi BEARN Payment Link" loading="lazy" decoding="async">
+        </div>
+        <div class="pl-product-price">
+          <span>Harga</span>
+          <strong id="plAmount">—</strong>
+        </div>
+        <div class="pl-sales-count">
+          <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
+          <span>Total terjual</span>
+          <strong id="plSold">0</strong>
+        </div>
+        <button id="plStart" class="pay-button" type="button"><i class="fa-solid fa-lock" aria-hidden="true"></i> Bayar Sekarang <span aria-hidden="true">→</span></button>
+        <p class="pl-secure-note"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Pembayaran aman diproses melalui Cashi.</p>
+        <section class="pl-join-cta">
+          <span class="pl-join-icon"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></span>
+          <div>
+            <h2>Ingin membuat halaman pembayaran seperti ini?</h2>
+            <p>Bergabung dengan BEARN dan buat Payment Link milikmu sendiri.</p>
+            <a href="/register.html">Gabung BEARN <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+          </div>
+        </section>
       </section>
       <section id="plProcessing" class="premium-card processing-panel" hidden><div class="processing-ring"></div><span class="eyebrow">SECURE CHECKOUT</span><h2>Menyiapkan pembayaran</h2><p>Mohon tunggu, QRIS sedang dibuat.</p></section>
       <section id="plQris" class="premium-card qris-panel" hidden>
