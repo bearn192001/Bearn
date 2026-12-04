@@ -192,3 +192,22 @@
 /* Keep legacy global.css footer defaults from leaking into nested footer elements. */
 .footer div,.footer nav,.footer p,.footer span{margin-right:0}
 .footer .footer-inner{margin-left:auto!important;margin-right:auto!important}
+
+
+/* BEARN official image wordmarks */
+.brand .brand-logo-image{
+  display:block!important;width:clamp(132px,15vw,174px)!important;height:auto!important;
+  max-height:54px!important;object-fit:contain!important;object-position:left center!important;
+}
+.footer .footer-wordmark{display:inline-flex!important;align-items:center!important;max-width:min(100%,300px)!important}
+.footer .footer-logo-image{
+  display:block!important;width:clamp(175px,22vw,228px)!important;height:auto!important;
+  max-height:82px!important;object-fit:contain!important;object-position:left center!important;
+}
+@media(max-width:760px){
+  .brand .brand-logo-image{width:142px!important;max-height:47px!important}
+  .footer .footer-logo-image{width:190px!important;max-height:72px!important}
+}
+@media(max-width:380px){
+  .brand .brand-logo-image{width:126px!important;max-height:42px!important}
+}
