@@ -211,3 +211,72 @@
 @media(max-width:380px){
   .brand .brand-logo-image{width:126px!important;max-height:42px!important}
 }
+
+
+/* Refined compact BEARN wordmarks — final responsive sizing */
+.topbar .brand{
+  flex:0 0 auto!important;
+  min-width:0!important;
+  max-width:190px!important;
+  padding:4px 0!important;
+}
+.topbar .brand .brand-logo-image{
+  width:clamp(108px,11vw,132px)!important;
+  max-width:100%!important;
+  height:auto!important;
+  max-height:38px!important;
+  object-fit:contain!important;
+  object-position:left center!important;
+}
+.footer .footer-brand-block{
+  align-items:center!important;
+  gap:10px 14px!important;
+}
+.footer .footer-wordmark{
+  flex:0 1 auto!important;
+  min-width:0!important;
+  max-width:190px!important;
+  overflow:hidden!important;
+}
+.footer .footer-logo-image{
+  width:clamp(142px,16vw,170px)!important;
+  max-width:100%!important;
+  height:auto!important;
+  max-height:54px!important;
+  object-fit:contain!important;
+  object-position:left center!important;
+}
+.footer .footer-tagline{
+  font-size:8px!important;
+  letter-spacing:1.05px!important;
+}
+@media(max-width:760px){
+  .topbar .brand{max-width:150px!important}
+  .topbar .brand .brand-logo-image{
+    width:112px!important;
+    max-height:34px!important;
+  }
+  .footer .footer-brand-block{
+    gap:8px 12px!important;
+  }
+  .footer .footer-wordmark{max-width:160px!important}
+  .footer .footer-logo-image{
+    width:148px!important;
+    max-height:47px!important;
+  }
+  .footer .footer-tagline{
+    font-size:7px!important;
+    letter-spacing:.9px!important;
+  }
+}
+@media(max-width:380px){
+  .topbar .brand{max-width:132px!important}
+  .topbar .brand .brand-logo-image{
+    width:100px!important;
+    max-height:31px!important;
+  }
+  .footer .footer-logo-image{
+    width:136px!important;
+    max-height:43px!important;
+  }
+}
