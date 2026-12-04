@@ -1793,3 +1793,424 @@ create policy "payment links approved creator insert" on public.payment_links
 -- other members' profiles and does not grant anonymous access.
 
 grant select on table public.profiles to authenticated;
+
+
+-- ===== 29_fix_payment_link_admin_ambiguous_user_id.sql =====
+-- Fix: column reference "user_id" is ambiguous in admin_get_payment_link_access_requests.
+-- The function RETURNS TABLE includes an output variable named user_id.
+-- Always qualify profiles columns to avoid PL/pgSQL name collisions.
+
+create or replace function public.admin_get_payment_link_access_requests(
+  p_status text default 'all',
+  p_limit integer default 250
+)
+returns table(
+  id uuid,
+  user_id uuid,
+  username text,
+  email text,
+  full_name text,
+  reason text,
+  status text,
+  admin_note text,
+  created_at timestamptz,
+  vip_active boolean,
+  has_paid_withdraw boolean
+)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_role text;
+begin
+  select p.role
+    into v_role
+  from public.profiles as p
+  where p.user_id = auth.uid();
+
+  if v_role is distinct from 'admin' then
+    raise exception 'Akses ditolak. Hanya admin yang dapat melihat pengajuan Payment Link.';
+  end if;
+
+  if p_status not in ('all', 'pending', 'approved', 'rejected') then
+    raise exception 'Filter status tidak valid.';
+  end if;
+
+  return query
+  select
+    r.id,
+    r.user_id,
+    r.username,
+    r.email,
+    r.full_name,
+    r.reason,
+    r.status,
+    r.admin_note,
+    r.created_at,
+    exists (
+      select 1
+      from public.vip_memberships as v
+      where v.user_id = r.user_id
+        and v.status = 'active'
+        and (v.starts_at is null or v.starts_at <= now())
+        and (v.expires_at is null or v.expires_at > now())
+    ) as vip_active,
+    exists (
+      select 1
+      from public.withdraw_requests as w
+      where w.user_id = r.user_id
+        and w.status = 'paid'
+    ) as has_paid_withdraw
+  from public.payment_link_access_requests as r
+  where p_status = 'all' or r.status = p_status
+  order by r.created_at desc
+  limit greatest(1, least(coalesce(p_limit, 250), 500));
+end;
+$$;
+
+revoke all on function public.admin_get_payment_link_access_requests(text, integer) from public, anon;
+grant execute on function public.admin_get_payment_link_access_requests(text, integer) to authenticated;
+
+
+-- ===== 31_payment_link_access_rules.sql =====
+-- BEARN MIGRATION 31: PAYMENT LINK ACCESS RULES
+-- Automatic access: active VIP OR at least one successfully paid withdrawal.
+-- Members meeting neither condition may apply; admin approval grants access.
+-- Admin may approve/reject any pending application regardless of VIP/withdrawal.
+
+create or replace function public.bearn_payment_link_user_eligible(p_user_id uuid)
+returns boolean
+language sql stable security definer
+set search_path = public, pg_temp
+as $$
+  select
+    exists (
+      select 1
+      from public.vip_memberships as v
+      where v.user_id = p_user_id
+        and v.status = 'active'
+        and (v.starts_at is null or v.starts_at <= now())
+        and (v.expires_at is null or v.expires_at > now())
+    )
+    or exists (
+      select 1
+      from public.withdraw_requests as w
+      where w.user_id = p_user_id
+        and w.status = 'paid'
+    );
+$$;
+revoke all on function public.bearn_payment_link_user_eligible(uuid) from public, anon, authenticated;
+
+create or replace function public.get_my_payment_link_access()
+returns jsonb
+language plpgsql stable security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_request public.payment_link_access_requests%rowtype;
+  v_vip boolean := false;
+  v_withdraw boolean := false;
+  v_approved boolean := false;
+  v_can_create boolean := false;
+begin
+  if v_uid is null then
+    raise exception 'Silakan login terlebih dahulu.';
+  end if;
+
+  select exists (
+    select 1 from public.vip_memberships as v
+    where v.user_id = v_uid
+      and v.status = 'active'
+      and (v.starts_at is null or v.starts_at <= now())
+      and (v.expires_at is null or v.expires_at > now())
+  ) into v_vip;
+
+  select exists (
+    select 1 from public.withdraw_requests as w
+    where w.user_id = v_uid and w.status = 'paid'
+  ) into v_withdraw;
+
+  select * into v_request
+  from public.payment_link_access_requests as r
+  where r.user_id = v_uid
+  order by r.created_at desc
+  limit 1;
+
+  v_approved := coalesce(v_request.status = 'approved', false);
+  v_can_create := v_vip or v_withdraw or v_approved;
+
+  return jsonb_build_object(
+    'vip_active', v_vip,
+    'has_paid_withdraw', v_withdraw,
+    'request_status', case when v_can_create then null else v_request.status end,
+    'admin_note', v_request.admin_note,
+    'can_create', v_can_create
+  );
+end;
+$$;
+revoke all on function public.get_my_payment_link_access() from public, anon;
+grant execute on function public.get_my_payment_link_access() to authenticated;
+
+create or replace function public.submit_payment_link_access_request(
+  p_username text,
+  p_email text,
+  p_full_name text,
+  p_reason text
+) returns uuid
+language plpgsql security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_email text;
+  v_username text;
+  v_id uuid;
+begin
+  if v_uid is null then
+    raise exception 'Silakan login terlebih dahulu.';
+  end if;
+
+  if public.bearn_payment_link_user_eligible(v_uid) then
+    raise exception 'Akses Payment Link kamu sudah terbuka otomatis. Silakan buat Payment Link.';
+  end if;
+
+  if length(trim(coalesce(p_username, ''))) < 2
+     or length(trim(coalesce(p_full_name, ''))) < 2
+     or length(trim(coalesce(p_reason, ''))) < 10 then
+    raise exception 'Lengkapi username, nama lengkap, dan alasan minimal 10 karakter.';
+  end if;
+
+  select lower(u.email) into v_email
+  from auth.users as u where u.id = v_uid;
+
+  select lower(p.username) into v_username
+  from public.profiles as p where p.user_id = v_uid;
+
+  if lower(trim(coalesce(p_email, ''))) is distinct from coalesce(v_email, '') then
+    raise exception 'Gmail harus sama dengan email yang terdaftar pada akun BEARN.';
+  end if;
+
+  if lower(trim(coalesce(p_username, ''))) is distinct from coalesce(v_username, '') then
+    raise exception 'Username tidak sesuai dengan akun BEARN.';
+  end if;
+
+  if exists (
+    select 1 from public.payment_link_access_requests as r
+    where r.user_id = v_uid and r.status = 'pending'
+  ) then
+    raise exception 'Pengajuan Payment Link kamu masih menunggu verifikasi admin.';
+  end if;
+
+  insert into public.payment_link_access_requests(user_id, username, email, full_name, reason)
+  values(v_uid, trim(p_username), trim(p_email), trim(p_full_name), trim(p_reason))
+  returning id into v_id;
+
+  insert into public.notifications(user_id, title, body)
+  select p.user_id, 'Pengajuan Payment Link baru',
+    format('Pengajuan dari @%s (%s) menunggu pemeriksaan admin.', trim(p_username), trim(p_full_name))
+  from public.profiles as p where p.role = 'admin';
+
+  return v_id;
+end;
+$$;
+revoke all on function public.submit_payment_link_access_request(text, text, text, text) from public, anon;
+grant execute on function public.submit_payment_link_access_request(text, text, text, text) to authenticated;
+
+create or replace function public.admin_review_payment_link_access(
+  p_request_id uuid,
+  p_status text,
+  p_admin_note text default null
+) returns jsonb
+language plpgsql security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_role text;
+  v_request public.payment_link_access_requests%rowtype;
+  v_note text := nullif(trim(coalesce(p_admin_note, '')), '');
+begin
+  select p.role into v_role
+  from public.profiles as p
+  where p.user_id = auth.uid();
+
+  if v_role is distinct from 'admin' then
+    raise exception 'Akses ditolak. Hanya admin yang dapat memproses pengajuan.';
+  end if;
+
+  if p_status not in ('approved', 'rejected') then
+    raise exception 'Status persetujuan tidak valid.';
+  end if;
+  if p_status = 'rejected' and v_note is null then
+    raise exception 'Alasan penolakan wajib diisi.';
+  end if;
+
+  select r.* into v_request
+  from public.payment_link_access_requests as r
+  where r.id = p_request_id
+  for update;
+
+  if not found then
+    raise exception 'Pengajuan Payment Link tidak ditemukan.';
+  end if;
+  if v_request.status <> 'pending' then
+    raise exception 'Pengajuan ini sudah pernah diproses.';
+  end if;
+
+  update public.payment_link_access_requests as r
+  set status = p_status,
+      admin_note = v_note,
+      reviewed_by = auth.uid(),
+      reviewed_at = now()
+  where r.id = p_request_id;
+
+  if p_status = 'approved' then
+    insert into public.notifications(user_id, title, body)
+    values (
+      v_request.user_id,
+      'Pengajuan Payment Link disetujui',
+      'Pengajuan Payment Link kamu telah disetujui admin. Sekarang kamu dapat membuat Payment Link. Catatan admin: ' || coalesce(v_note, 'Tidak ada catatan tambahan.')
+    );
+  else
+    insert into public.notifications(user_id, title, body)
+    values (
+      v_request.user_id,
+      'Pengajuan Payment Link ditolak',
+      'Pengajuan Payment Link kamu ditolak. Alasan: ' || v_note
+    );
+  end if;
+
+  return jsonb_build_object('success', true, 'status', p_status);
+end;
+$$;
+revoke all on function public.admin_review_payment_link_access(uuid, text, text) from public, anon;
+grant execute on function public.admin_review_payment_link_access(uuid, text, text) to authenticated;
+
+create or replace function public.bearn_can_create_payment_link()
+returns boolean
+language sql stable security definer
+set search_path = public, pg_temp
+as $$
+  select auth.uid() is not null
+    and (
+      public.bearn_payment_link_user_eligible(auth.uid())
+      or exists (
+        select 1 from public.payment_link_access_requests as r
+        where r.user_id = auth.uid() and r.status = 'approved'
+      )
+    );
+$$;
+revoke all on function public.bearn_can_create_payment_link() from public, anon;
+grant execute on function public.bearn_can_create_payment_link() to authenticated;
+
+drop policy if exists "payment links owner insert" on public.payment_links;
+drop policy if exists "payment links approved creator insert" on public.payment_links;
+create policy "payment links eligible or approved creator insert"
+on public.payment_links
+for insert to authenticated
+with check (
+  user_id = auth.uid()
+  and public.bearn_can_create_payment_link()
+);
+
+
+-- ===== 32_fix_payment_links_table_permission.sql =====
+-- BEARN MIGRATION 32: FIX PAYMENT LINK TABLE PRIVILEGES
+-- RLS policies control WHICH rows a member may insert.
+-- PostgreSQL table grants control WHETHER the role may access the table at all.
+-- The create-payment-link page inserts directly into public.payment_links as
+-- the authenticated Supabase user, so authenticated needs INSERT privilege.
+
+grant usage on schema public to authenticated;
+grant insert on table public.payment_links to authenticated;
+
+-- Keep row-level security enabled. This policy permits only:
+-- 1) the signed-in user inserting a row for their own user_id; and
+-- 2) users whose access is automatic (active VIP OR >=1 paid withdrawal),
+--    or who have an admin-approved Payment Link access request.
+alter table public.payment_links enable row level security;
+
+drop policy if exists "payment links owner insert" on public.payment_links;
+drop policy if exists "payment links approved creator insert" on public.payment_links;
+drop policy if exists "payment links eligible or approved creator insert" on public.payment_links;
+
+create policy "payment links eligible or approved creator insert"
+on public.payment_links
+for insert
+to authenticated
+with check (
+  user_id = auth.uid()
+  and public.bearn_can_create_payment_link()
+);
+
+-- Do not grant INSERT to anon. Existing SELECT/UPDATE policies remain unchanged.
+revoke insert on table public.payment_links from anon;
+
+
+-- ===== 33_payment_link_cashi_checkout.sql =====
+-- BEARN MIGRATION 33: Complete Cashi checkout for creator-priced Payment Links.
+-- Apply after migrations 03, 08, 19 and 20.
+alter table public.payment_links
+  add column if not exists destination_url text;
+
+alter table public.payment_link_orders
+  add column if not exists checkout_reference text unique,
+  add column if not exists provider_payload jsonb;
+
+-- The server creates orders using the service role only. Keep public clients
+-- from forging paid orders or wallet credits.
+alter table public.payment_link_orders enable row level security;
+revoke insert, update, delete on public.payment_link_orders from anon, authenticated;
+grant select, insert, update on public.payment_link_orders to service_role;
+
+drop policy if exists "payment orders buyer read" on public.payment_link_orders;
+create policy "payment orders buyer read"
+  on public.payment_link_orders for select to authenticated
+  using (buyer_user_id = auth.uid());
+drop policy if exists "payment orders seller read" on public.payment_link_orders;
+create policy "payment orders seller read"
+  on public.payment_link_orders for select to authenticated
+  using (exists (
+    select 1 from public.payment_links p
+    where p.id = payment_link_orders.payment_link_id and p.user_id = auth.uid()
+  ));
+
+create index if not exists payment_link_orders_provider_reference_idx
+  on public.payment_link_orders(provider_reference) where provider_reference is not null;
+
+-- Derive the billed amount and revenue split from the published link record.
+-- The browser/server request cannot choose a different amount or fee split.
+create or replace function public.set_bearn_payment_link_order_amounts()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_price bigint;
+begin
+  select price into v_price
+  from public.payment_links
+  where id = new.payment_link_id and is_active = true;
+  if v_price is null then
+    raise exception 'Payment Link tidak ditemukan atau sudah tidak aktif.';
+  end if;
+  new.gross_amount := v_price;
+  new.platform_fee := round(v_price * 0.10)::bigint;
+  new.creator_net := v_price - new.platform_fee;
+  if new.provider is null then new.provider := 'CASHI'; end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists set_bearn_payment_link_order_amounts_before_insert
+  on public.payment_link_orders;
+create trigger set_bearn_payment_link_order_amounts_before_insert
+before insert on public.payment_link_orders
+for each row execute function public.set_bearn_payment_link_order_amounts();
+create index if not exists payment_link_orders_checkout_reference_idx
+  on public.payment_link_orders(checkout_reference) where checkout_reference is not null;
+
+notify pgrst, 'reload schema';

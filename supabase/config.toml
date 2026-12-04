@@ -13,3 +13,19 @@ entrypoint = "./functions/cashi-webhook/index.js"
 [functions.flow-complete]
 verify_jwt = true
 entrypoint = "./functions/flow-complete/index.js"
+
+[functions.create-payment-link]
+verify_jwt = false
+entrypoint = "./functions/create-payment-link/index.js"
+
+[functions.check-payment-link]
+verify_jwt = false
+entrypoint = "./functions/check-payment-link/index.js"
+
+[functions.payment-link-payment-access]
+verify_jwt = false
+entrypoint = "./functions/payment-link-payment-access/index.js"
+
+[functions.auto-link-payment-access]
+verify_jwt = false
+entrypoint = "./functions/auto-link-payment-access/index.js"
