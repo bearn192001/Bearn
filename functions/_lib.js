@@ -26,9 +26,8 @@ export async function getAutoLink(env, slug) {
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!baseUrl || !key) throw new Error('Server belum dikonfigurasi: SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY.');
   const url = new URL(`${baseUrl}/rest/v1/auto_links`);
-  url.searchParams.set('select', 'title,slug,destination_url,content_text,access_mode,is_published,password_enabled,password_salt,password_hash');
+  url.searchParams.set('select', 'title,slug,destination_url,content_text,access_mode,is_published,moderation_status,moderation_note,password_enabled,password_salt,password_hash');
   url.searchParams.set('slug', `eq.${slug}`);
-  url.searchParams.set('is_published', 'eq.true');
   url.searchParams.set('limit', '1');
   const response = await fetch(url, { headers: { apikey: key, authorization: `Bearer ${key}`, accept: 'application/json' } });
   const body = await response.text();
