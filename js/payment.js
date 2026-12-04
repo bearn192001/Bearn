@@ -141,13 +141,31 @@ async function loadPaymentLink(slug){
  plInfo=data;
  $('plTitle').textContent=data.title;
  $('plAmount').textContent=money(price);
+ $('plConfirmProduct').textContent=data.title;
+ $('plConfirmPrice').textContent=money(price);
  // Public aggregate exposes only the number of verified sales, never buyer/order details.
  const {data:salesCount,error:salesError}=await client.rpc('get_public_payment_link_sales',{p_slug:slug});
  $('plSold').textContent=!salesError&&Number.isFinite(Number(salesCount))?Number(salesCount).toLocaleString('id-ID'):'0';
  $('paymentLinkCheckout').hidden=false;$('autoCheckout').hidden=true;$('legacyCheckout').hidden=true;
 }
+function openPaymentLinkConfirmation(){
+ if(!plInfo)return;
+ $('plConfirmAccepted').checked=false;
+ $('plConfirmPay').disabled=true;
+ $('plConfirmError').hidden=true;
+ $('plConfirmModal').hidden=false;
+ document.body.classList.add('pl-modal-open');
+ $('plCancelConfirm').focus();
+}
+function closePaymentLinkConfirmation(){
+ $('plConfirmModal').hidden=true;
+ document.body.classList.remove('pl-modal-open');
+ $('plStart').focus();
+}
 async function startPaymentLinkPayment(){
+ closePaymentLinkConfirmation();
  $('plStart').disabled=true;showPlPanel('plProcessing');$('plError').hidden=true;
+ $('plMessage').textContent='';
  try{
   const client=window.BEARN?.client;
   if(!client)throw new Error('Koneksi Supabase belum tersedia.');
@@ -223,7 +241,29 @@ document.addEventListener('DOMContentLoaded', async () => {
   const client = window.BEARN?.client;
   if (type === 'auto' && slug && client) await initAutoCheckout(slug, client);
   else if (type === 'payment' && slug && client) {
-    try { await loadPaymentLink(slug); $('plStart').addEventListener('click', startPaymentLinkPayment); $('plCheck').addEventListener('click',()=>checkPaymentLinkStatus(true)); }
+    try {
+      await loadPaymentLink(slug);
+      $('plStart').addEventListener('click', openPaymentLinkConfirmation);
+      $('plCancelConfirm').addEventListener('click', closePaymentLinkConfirmation);
+      $('plConfirmAccepted').addEventListener('change', (event) => {
+        $('plConfirmPay').disabled = !event.target.checked;
+        $('plConfirmError').hidden = true;
+      });
+      $('plConfirmPay').addEventListener('click', () => {
+        if (!$('plConfirmAccepted').checked) {
+          $('plConfirmError').hidden = false;
+          return;
+        }
+        startPaymentLinkPayment();
+      });
+      $('plConfirmModal').addEventListener('click', (event) => {
+        if (event.target === $('plConfirmModal')) closePaymentLinkConfirmation();
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !$('plConfirmModal').hidden) closePaymentLinkConfirmation();
+      });
+      $('plCheck').addEventListener('click',()=>checkPaymentLinkStatus(true));
+    }
     catch (error) { $('paymentLinkCheckout').hidden=false; $('autoCheckout').hidden=true; $('legacyCheckout').hidden=true; $('plError').textContent=error.message||'Payment Link gagal dimuat.'; $('plError').hidden=false; }
   } else await initLegacyPayment(type, slug, client);
 });
