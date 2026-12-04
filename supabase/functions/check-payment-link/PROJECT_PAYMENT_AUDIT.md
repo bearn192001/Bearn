@@ -23,7 +23,7 @@ All payment server operations are routed through Supabase Edge Functions. Cloudf
 
 ## Existing payment rules retained
 - Auto Link Direct Access: Rp3,500 gross; Rp1,500 platform fee; Rp2,000 creator earning.
-- Payment Link: saved link price; 10% platform fee and 90% creator earning.
+- Payment Link: saved link price; tiered platform fee: 30% below Rp10,000; 20% from Rp10,000 through Rp30,000; 15% above Rp30,000 (including above Rp100,000).
 - Cashi fee tolerance remains capped at 0.7%.
 - `paid` status requires a signed settled webhook with matching amount or successful Cashi `check-status`.
 - Existing `credit_paid_link_order()` trigger remains responsible for idempotent creator wallet credit.
