@@ -18,8 +18,11 @@ function safeEqual(a, b) {
 }
 function parseMoney(value) {
   if (typeof value === "number") return Number.isFinite(value) ? value : NaN;
-  const normalized = String(value ?? "").trim().replace(/[\sRp]/gi, "").replace(/,/g, "");
-  return normalized ? Number(normalized) : NaN;
+  let normalized = String(value ?? "").trim().replace(/[\sRp]/gi, "");
+  if (!normalized) return NaN;
+  if (/^\d{1,3}([.,]\d{3})+$/.test(normalized)) normalized = normalized.replace(/[.,]/g, "");
+  else normalized = normalized.replace(/,/g, "");
+  return Number(normalized);
 }
 function validCashiPaidAmount(expected, paid) {
   const feeCeiling = Math.ceil(expected * 0.007);
@@ -91,9 +94,10 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false }
   });
 
-  // Our create-payment function sends BEARNAL-... as order_id and also stores
-  // Cashi's returned orderId. Cashi webhook may echo either reference.
+  // Auto Link orders use fixed Rp3,500. Payment Link orders use the
+  // creator-defined price snapshot stored when the order was created.
   let order = null;
+  let orderType = "";
   let lookupError = null;
   for (const column of ["provider_merchant_reference", "provider_reference"]) {
     const result = await db.from("auto_link_orders")
@@ -103,31 +107,33 @@ Deno.serve(async (req) => {
       .eq(column, orderId)
       .maybeSingle();
     if (result.error) { lookupError = result.error; break; }
-    if (result.data) { order = result.data; break; }
+    if (result.data) { order = result.data; orderType = "auto"; break; }
   }
-
+  if (!lookupError && !order) {
+    for (const column of ["checkout_reference", "provider_reference"]) {
+      const result = await db.from("payment_link_orders")
+        .select("id,status,gross_amount,provider")
+        .eq("provider", "CASHI")
+        .eq(column, orderId)
+        .maybeSingle();
+      if (result.error) { lookupError = result.error; break; }
+      if (result.data) { order = result.data; orderType = "payment"; break; }
+    }
+  }
   if (lookupError) {
     console.error("Cashi webhook order lookup failed", lookupError);
     return json({ ok: false, message: "Gagal mencari order di Supabase." }, 500);
   }
   if (!order) {
-    // Do not silently return 200: Cashi delivery logs must show an unmatched order.
     console.error("Cashi webhook order not found", { orderId });
-    return json({ ok: false, message: "Order Cashi tidak ditemukan di auto_link_orders.", orderId }, 404);
+    return json({ ok: false, message: "Order Cashi tidak ditemukan pada tabel Auto Link maupun Payment Link.", orderId }, 404);
   }
+  if (order.status === "paid") return json({ ok: true, alreadyPaid: true, paymentId: order.id, type: orderType });
 
-  if (order.status === "paid") {
-    return json({ ok: true, alreadyPaid: true, paymentId: order.id });
-  }
-
-  // Validate the settled amount when Cashi supplies it. The create-order
-  // response is retained as a fallback because webhook docs may omit amount.
   const rawPaidAmount = [data.amount, data.paid_amount, data.total_amount, payload?.amount]
     .find(value => value !== undefined && value !== null && String(value).trim() !== "");
   const expectedAmount = Number(order.gross_amount);
   const paidAmount = parseMoney(rawPaidAmount);
-  // Some Cashi webhook payloads only include order_id/status. Do not credit from
-  // an amount-less webhook; acknowledge it and let check-payment verify Cashi API.
   if (rawPaidAmount === undefined) {
     return json({ ok: true, pendingVerification: true, reason: "amount_missing_check_status_required", orderId });
   }
@@ -136,9 +142,8 @@ Deno.serve(async (req) => {
     return json({ ok: false, message: "Nominal transaksi Cashi tidak cocok dengan tagihan setelah memperhitungkan biaya admin maksimal 0,7%." }, 400);
   }
 
-  // This status update fires the existing credit_auto_link_order trigger.
-  // The trigger credits creator_net once; duplicate webhooks cannot double-credit.
-  const { data: updated, error: updateError } = await db.from("auto_link_orders")
+  const table = orderType === "auto" ? "auto_link_orders" : "payment_link_orders";
+  const { data: updated, error: updateError } = await db.from(table)
     .update({ status: "paid", paid_at: new Date().toISOString() })
     .eq("id", order.id)
     .neq("status", "paid")
@@ -150,14 +155,12 @@ Deno.serve(async (req) => {
     return json({ ok: false, message: "Gagal memperbarui status pembayaran di Supabase." }, 500);
   }
   if (!updated) {
-    // A concurrent duplicate delivery may have changed the row to paid first.
-    const { data: latest, error: latestError } = await db.from("auto_link_orders")
+    const { data: latest, error: latestError } = await db.from(table)
       .select("id,status").eq("id", order.id).maybeSingle();
     if (latestError || latest?.status !== "paid") {
       return json({ ok: false, message: "Status pembayaran belum berhasil diperbarui." }, 500);
     }
   }
-
-  console.log("Cashi Auto Link payment settled", { paymentId: order.id, orderId });
-  return json({ ok: true, paymentId: order.id, status: "paid" });
+  console.log("Cashi payment settled", { paymentId: order.id, orderId, type: orderType });
+  return json({ ok: true, paymentId: order.id, status: "paid", type: orderType });
 });
