@@ -1,3 +1,44 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pembayaran Berhasil — BEARN</title><link rel="stylesheet" href="/css/with-payment-link.css"><script type="module" src="/js/with-payment-link.js"></script></head>
-<body><div data-component="navbar"></div><main class="app narrow"><section class="card success-card" aria-live="polite"><div class="success-mark">✓</div><span class="eyebrow">PAYMENT CONFIRMED</span><h1 id="paidTitle">Memverifikasi pembayaran…</h1><p id="paidDescription" class="muted">Mohon tunggu, BEARN sedang memeriksa transaksi.</p><a id="destinationLink" class="btn" href="#" hidden>Buka akses sekarang</a><a id="dashboardLink" class="btn" href="/dashboard.html" hidden>Kembali ke Dashboard</a></section></main><div data-component="footer"></div></body></html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Akses Payment Link — BEARN</title>
+  <link rel="stylesheet" href="/css/with-payment-link.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="module" src="/js/with-payment-link.js"></script>
+</head>
+<body>
+  <div data-component="navbar"></div>
+  <main class="app narrow">
+    <section class="card success-card" aria-live="polite">
+      <div class="success-mark" id="statusMark">✓</div>
+      <span class="eyebrow" id="statusEyebrow">PAYMENT CONFIRMED</span>
+
+      <div id="verificationState" class="verification-state">
+        <span class="loading-spinner" aria-hidden="true"></span>
+        <h1 id="paidTitle">Memverifikasi pembayaran…</h1>
+        <p id="paidDescription" class="muted">Mohon tunggu, BEARN sedang memeriksa transaksi.</p>
+      </div>
+
+      <article id="purchasedContent" class="purchased-content" hidden>
+        <span class="content-tag">PAYMENT LINK</span>
+        <h1 id="contentTitle"></h1>
+        <div id="contentDescription" class="content-description"></div>
+        <a id="destinationLink" class="btn destination-btn" href="#" target="_blank" rel="noopener noreferrer" hidden>Buka link tujuan <span aria-hidden="true">↗</span></a>
+        <p class="content-footnote">Pembayaran berhasil diverifikasi. Simpan halaman ini agar konten dapat dibuka kembali selama link masih aktif.</p>
+      </article>
+
+      <div id="verificationError" class="verification-error" hidden>
+        <h1>Verifikasi pembayaran belum berhasil</h1>
+        <p id="errorDescription" class="muted">Silakan coba periksa kembali transaksi.</p>
+        <button id="retryVerification" class="btn secondary-btn" type="button">Coba verifikasi lagi</button>
+      </div>
+
+      <a id="dashboardLink" class="dashboard-link" href="/dashboard.html" hidden>Kembali ke Dashboard</a>
+    </section>
+  </main>
+  <div data-component="footer"></div>
+</body>
+</html>
