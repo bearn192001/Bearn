@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <link rel="stylesheet" href="/css/payment.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="module" src="/js/payment.js"></script>
@@ -88,20 +89,21 @@
           <span class="eyebrow">PAYMENT LINK</span>
           <h1 id="plTitle">Memuat produk…</h1>
         </div>
-        <div class="pl-product-image" id="plProductImage">
-          <img src="/assets/bearn-payment-promo.webp" alt="Promosi BEARN Payment Link" loading="lazy" decoding="async">
+        <a class="pl-product-image" id="plProductImage" href="/register.html" aria-label="Daftar BEARN untuk membuat Payment Link">
+          <img src="/assets/bearn-payment-promo.webp" alt="Promosi BEARN Payment Link — klik untuk daftar" loading="lazy" decoding="async">
+          <span class="pl-image-cta"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Buat Payment Link-mu</span>
+        </a>
+        <div class="pl-sales-count">
+          <i class="fa-solid fa-fire-flame-curved" aria-hidden="true"></i>
+          <span>Total terjual</span>
+          <strong id="plSold">0</strong>
         </div>
         <div class="pl-product-price">
           <span>Harga</span>
           <strong id="plAmount">—</strong>
         </div>
-        <div class="pl-sales-count">
-          <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
-          <span>Total terjual</span>
-          <strong id="plSold">0</strong>
-        </div>
-        <button id="plStart" class="pay-button" type="button"><i class="fa-solid fa-lock" aria-hidden="true"></i> Bayar Sekarang <span aria-hidden="true">→</span></button>
-        <p class="pl-secure-note"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Pembayaran aman diproses melalui Cashi.</p>
+        <button id="plStart" class="pay-button" type="button"><i class="fa-solid fa-lock" aria-hidden="true"></i> Beli Sekarang <span aria-hidden="true">→</span></button>
+        <p class="pl-secure-note"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Pembayaran diproses aman melalui Cashi QRIS.</p>
         <section class="pl-join-cta">
           <span class="pl-join-icon"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></span>
           <div>
@@ -111,17 +113,93 @@
           </div>
         </section>
       </section>
-      <section id="plProcessing" class="premium-card processing-panel" hidden><div class="processing-ring"></div><span class="eyebrow">SECURE CHECKOUT</span><h2>Menyiapkan pembayaran</h2><p>Mohon tunggu, QRIS sedang dibuat.</p></section>
-      <section id="plQris" class="premium-card qris-panel" hidden>
+      <section id="plConfirmModal" class="pl-confirm-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="plConfirmTitle">
+        <div class="pl-confirm-card">
+          <div class="pl-confirm-icon"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i></div>
+          <span class="eyebrow">KONFIRMASI PEMBELIAN</span>
+          <h2 id="plConfirmTitle">Pastikan sebelum melanjutkan</h2>
+          <p class="pl-confirm-intro">Mohon periksa kembali detail Payment Link ini. Dengan melanjutkan, Anda benar-benar membuat pesanan untuk membeli akses link tersebut, bukan hanya mencoba membuat QR pembayaran.</p>
+          <div class="pl-confirm-summary">
+            <div><span>Produk</span><strong id="plConfirmProduct">—</strong></div>
+            <div><span>Harga</span><strong id="plConfirmPrice">—</strong></div>
+          </div>
+          <div class="pl-warning-list">
+            <p><i class="fa-solid fa-check-circle" aria-hidden="true"></i> Pastikan judul dan harga sudah sesuai sebelum membuat pesanan.</p>
+            <p><i class="fa-solid fa-qrcode" aria-hidden="true"></i> Setelah QRIS berhasil dibuat, Anda wajib menyelesaikan pembayaran sesuai nominal yang tampil.</p>
+            <p><i class="fa-solid fa-clock" aria-hidden="true"></i> Jangan meninggalkan halaman atau mengabaikan QRIS setelah pesanan dibuat. Selesaikan pembayaran sebelum masa berlaku berakhir.</p>
+            <p><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Harga produk ditampilkan tanpa rincian potongan platform. Periksa kembali nominal akhir pada halaman QRIS/Cashi sebelum membayar.</p>
+          </div>
+          <label class="pl-confirm-check">
+            <input id="plConfirmAccepted" type="checkbox">
+            <span>Saya sudah memeriksa produk dan harga, memahami bahwa ini adalah pembelian sungguhan, serta bersedia menyelesaikan pembayaran setelah QRIS dibuat.</span>
+          </label>
+          <p id="plConfirmError" class="pl-confirm-error" hidden>Centang persetujuan terlebih dahulu untuk melanjutkan.</p>
+          <div class="pl-confirm-actions">
+            <button id="plCancelConfirm" class="pl-cancel-button" type="button">Periksa Kembali</button>
+            <button id="plConfirmPay" class="pl-confirm-pay" type="button" disabled><i class="fa-solid fa-lock" aria-hidden="true"></i> Konfirmasi &amp; Buat QRIS</button>
+          </div>
+        </div>
+      </section>
+      <section id="plProcessing" class="premium-card processing-panel" hidden aria-live="polite"><div class="processing-ring"></div><span class="eyebrow">SECURE CHECKOUT</span><h2>Menyiapkan pembayaran</h2><p>Sistem sedang membuat pesanan dan meminta kode QRIS kepada Cashi. Mohon tunggu dan jangan tutup halaman ini.</p><small>Pembuatan QRIS sedang diproses secara aman.</small></section>
+      <section id="plQris" class="premium-card qris-panel pl-qris-panel" hidden>
         <div class="qris-topline"><span class="secure-dot"></span> PEMBAYARAN QRIS TERJAGA</div>
-        <div class="qris-title"><span class="eyebrow">SCAN & PAY</span><h1>Selesaikan Pembayaran</h1><p>Scan QRIS menggunakan aplikasi bank atau e-wallet.</p></div>
-        <div class="qris-amount-card"><span>Total pembayaran</span><strong id="plPayable">—</strong><small>Nominal sesuai Payment Link</small></div>
-        <div class="qr-frame"><div class="qr-brand">QRIS <span>by Cashi</span></div><img id="plQr" alt="QRIS Payment Link"><div id="plQrFallback" hidden>Gunakan halaman checkout Cashi.</div></div>
-        <a id="plCheckoutUrl" class="check-button" href="#" target="_blank" rel="noopener noreferrer" hidden>Buka Halaman Pembayaran Cashi ↗</a>
+        <div class="qris-title"><span class="eyebrow">SECURE CHECKOUT</span><h1>Selesaikan Pembayaran</h1><p>Scan QRIS menggunakan aplikasi mobile banking atau e-wallet pilihan Anda.</p></div>
+        <div class="qris-amount-card"><span>Total pembayaran</span><strong id="plPayable">—</strong><small>Pastikan nominal pada aplikasi pembayaran sesuai</small></div>
+        <div class="qr-frame pl-qr-frame">
+          <div class="qr-brand">BEARN <span>· QRIS by Cashi</span></div>
+          <div class="pl-qr-caption">Pindai kode QR di bawah ini</div>
+          <img id="plQr" alt="Kode QRIS untuk pembayaran Payment Link">
+          <div id="plQrFallback" hidden>QRIS belum dapat ditampilkan. Gunakan tombol Buka Halaman Pembayaran di bawah.</div>
+          <div class="pl-qr-secure"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Kode pembayaran khusus untuk transaksi ini</div>
+        </div>
+        <a id="plCheckoutUrl" class="pl-open-checkout" href="#" target="_blank" rel="noopener noreferrer" hidden><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Buka Halaman Pembayaran</a>
         <div class="order-meta"><span>ID Transaksi</span><strong id="plOrderId">—</strong></div>
-        <div class="auto-check-row"><span class="live-indicator"></span><span><strong>Cek otomatis aktif</strong><small id="plCheckText">Memeriksa pembayaran…</small></span></div>
-        <button id="plCheck" class="check-button" type="button">↻ Cek Pembayaran</button>
-        <p id="plMessage" class="payment-message" role="status" aria-live="polite">Selesaikan pembayaran dan tunggu verifikasi otomatis.</p>
+        <div class="auto-check-row"><span class="live-indicator"></span><span><strong>Pemeriksaan otomatis aktif</strong><small id="plCheckText">Memeriksa pembayaran secara berkala…</small></span><span class="auto-spin" aria-hidden="true">↻</span></div>
+        <button id="plCheck" class="check-button pl-check-button" type="button"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Cek Pembayaran</button>
+        <p id="plMessage" class="payment-message" role="status" aria-live="polite">Selesaikan pembayaran. Status akan diperiksa otomatis setiap beberapa detik.</p>
+        <div class="pl-supported-title">Pilih aplikasi pembayaran QRIS</div>
+        <div class="payment-marquee bank-marquee" aria-label="Contoh bank dengan layanan QRIS"><div class="marquee-track">
+          <span>BCA</span><span>BRI</span><span>BNI</span><span>Mandiri</span><span>BSI</span><span>BTN</span><span>Permata</span><span>CIMB Niaga</span><span>Danamon</span><span>Maybank</span><span>OCBC</span><span>Panin</span><span>UOB</span><span>HSBC</span><span>DBS</span><span>Bank Jago</span><span>BTPN</span><span>Jenius</span><span>Bank Neo</span><span>SeaBank</span><span>Bank Jatim</span><span>Bank Jateng</span><span>Bank DIY</span><span>Bank DKI</span><span>Bank BJB</span><span>Bank Sumut</span><span>Bank Sumsel Babel</span><span>Bank Kalsel</span><span>Bank Kaltimtara</span><span>Bank Sulselbar</span><span>Bank SulutGo</span><span>Bank NTB</span><span>Bank NTT</span><span>Bank Papua</span><span>Bank Muamalat</span><span>Bank Mega</span><span>Sinarmas</span><span>BCA</span><span>BRI</span><span>BNI</span><span>Mandiri</span><span>BSI</span><span>BTN</span><span>Permata</span><span>CIMB Niaga</span><span>Danamon</span><span>Maybank</span><span>OCBC</span><span>Panin</span><span>UOB</span><span>HSBC</span><span>DBS</span><span>Bank Jago</span><span>BTPN</span><span>Jenius</span><span>Bank Neo</span><span>SeaBank</span><span>Bank Jatim</span><span>Bank Jateng</span><span>Bank DIY</span><span>Bank DKI</span><span>Bank BJB</span><span>Bank Sumut</span><span>Bank Sumsel Babel</span><span>Bank Kalsel</span><span>Bank Kaltimtara</span><span>Bank Sulselbar</span><span>Bank SulutGo</span><span>Bank NTB</span><span>Bank NTT</span><span>Bank Papua</span><span>Bank Muamalat</span><span>Bank Mega</span><span>Sinarmas</span>
+        </div></div>
+        <div class="payment-marquee wallet-marquee" aria-label="Contoh e-wallet yang mendukung QRIS"><div class="marquee-track">
+          <span>DANA</span><span>GoPay</span><span>OVO</span><span>ShopeePay</span><span>LinkAja</span><span>ShopeePay</span><span>AstraPay</span><span>i.saku</span><span>DANA</span><span>GoPay</span><span>OVO</span><span>LinkAja</span><span>AstraPay</span><span>i.saku</span>
+        </div></div>
+        <section class="pl-method-guides" aria-label="Panduan berdasarkan aplikasi pembayaran">
+          <h3><i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i> Cara Membayar dari Aplikasi</h3>
+          <div class="pl-method-card">
+            <div class="pl-method-heading"><i class="fa-solid fa-building-columns" aria-hidden="true"></i><strong>Mobile Banking</strong></div>
+            <p>BCA mobile / myBCA, BRImo, wondr by BNI, Livin’ by Mandiri, BYOND by BSI, BTN Mobile, dan aplikasi bank lain yang menyediakan QRIS:</p>
+            <ol>
+              <li>Buka aplikasi bank dan masuk ke akun Anda.</li>
+              <li>Pilih menu <b>QRIS</b>, <b>Scan QR</b>, atau <b>Bayar dengan QR</b>.</li>
+              <li>Arahkan kamera ke QRIS BEARN. Jika tersedia pilihan <b>Galeri/Upload</b>, Anda juga dapat memilih screenshot QRIS.</li>
+              <li>Periksa nama merchant dan nominal, lalu konfirmasi dengan PIN/otorisasi aplikasi.</li>
+            </ol>
+          </div>
+          <div class="pl-method-card">
+            <div class="pl-method-heading"><i class="fa-solid fa-wallet" aria-hidden="true"></i><strong>E-Wallet</strong></div>
+            <p>DANA, GoPay, OVO, ShopeePay, LinkAja, AstraPay, i.saku, dan dompet digital lain yang menyediakan pembayaran QRIS:</p>
+            <ol>
+              <li>Buka aplikasi e-wallet dan pilih menu <b>Pay/Bayar</b>, <b>Scan</b>, atau <b>QRIS</b>.</li>
+              <li>Pindai QRIS menggunakan kamera aplikasi. Jika aplikasi mendukung unggah gambar, pilih screenshot QRIS dari galeri.</li>
+              <li>Pastikan detail merchant dan nominal sudah benar.</li>
+              <li>Tekan <b>Bayar</b> dan selesaikan otorisasi sesuai petunjuk aplikasi.</li>
+            </ol>
+          </div>
+          <p class="pl-method-footnote">Nama menu dapat berbeda sesuai versi aplikasi. Jika QRIS dibuka di ponsel yang sama dan aplikasi tidak menyediakan unggah dari galeri, tampilkan QRIS di perangkat lain lalu pindai menggunakan ponsel pembayaran.</p>
+        </section>
+        <section class="how-to-pay pl-how-to-pay">
+          <h3><i class="fa-solid fa-lightbulb" aria-hidden="true"></i> Langkah Setelah QRIS Muncul</h3>
+          <ol>
+            <li><b>Simpan kode QRIS</b> dengan screenshot atau fitur simpan gambar. Pastikan seluruh kode QR terlihat jelas.</li>
+            <li><b>Buka aplikasi bank atau e-wallet</b> yang mendukung QRIS, lalu masuk ke menu <b>Scan QRIS / Bayar / QRIS</b>.</li>
+            <li>Jika QRIS ditampilkan di ponsel yang sama, pilih menu <b>Unggah dari Galeri</b> atau ikon foto (jika tersedia), lalu pilih screenshot QRIS. Jika menu tersebut tidak tersedia, buka QRIS di perangkat lain dan pindai menggunakan kamera aplikasi.</li>
+            <li><b>Periksa nama merchant dan nominal pembayaran</b> pada aplikasi. Pastikan sesuai dengan informasi transaksi sebelum menekan Bayar.</li>
+            <li><b>Konfirmasi pembayaran</b> di aplikasi bank/e-wallet Anda, lalu tunggu bukti transaksi berhasil.</li>
+            <li>Kembali ke halaman BEARN ini. Sistem akan mengecek pembayaran otomatis. Anda juga dapat menekan tombol <b>Cek Pembayaran</b>.</li>
+          </ol>
+          <div class="yellow-notice"><strong><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Jangan tinggalkan transaksi</strong><p>QRIS yang sudah dibuat menandakan pesanan pembayaran telah dimulai. Segera selesaikan pembayaran sebelum QRIS kedaluwarsa. Jangan menutup halaman ini sebelum status pembayaran terkonfirmasi. Akses link diberikan setelah pembayaran berhasil diverifikasi oleh sistem.</p></div>
+        </section>
       </section>
       <section id="plPaid" class="premium-card paid-panel" hidden><div class="paid-check">✓</div><span class="eyebrow">PAYMENT VERIFIED</span><h2>Pembayaran Berhasil!</h2><p>Pembayaran terverifikasi. Menyiapkan akses…</p></section>
       <p id="plError" class="error-banner" role="alert" hidden></p>
