@@ -81,6 +81,33 @@
       <p id="autoPaymentError" class="error-banner" role="alert" hidden></p>
     </section>
 
+
+    <section id="paymentLinkCheckout" class="auto-checkout" hidden>
+      <section id="plPrePayment" class="premium-card pre-payment">
+        <div class="secure-label"><span class="secure-dot"></span> PEMBAYARAN AMAN · CASHI QRIS</div>
+        <div class="payment-heading"><span class="eyebrow">CREATOR PAYMENT LINK</span><h1 id="plTitle">Memuat Payment Link…</h1><p id="plDescription"></p></div>
+        <div class="price-line"><span>Nominal pembayaran</span><strong id="plAmount">—</strong></div>
+        <div class="summary-row"><span>Biaya platform (10%)</span><b id="plFee">—</b></div>
+        <div class="summary-row"><span>Penghasilan pemilik link</span><b id="plNet">—</b></div>
+        <button id="plStart" class="pay-button" type="button">Bayar Sekarang <span aria-hidden="true">→</span></button>
+        <p class="payment-footnote">Pembayaran diproses melalui Cashi QRIS. Nominal mengikuti harga yang ditetapkan pemilik Payment Link.</p>
+      </section>
+      <section id="plProcessing" class="premium-card processing-panel" hidden><div class="processing-ring"></div><span class="eyebrow">SECURE CHECKOUT</span><h2>Menyiapkan pembayaran</h2><p>Mohon tunggu, QRIS sedang dibuat.</p></section>
+      <section id="plQris" class="premium-card qris-panel" hidden>
+        <div class="qris-topline"><span class="secure-dot"></span> PEMBAYARAN QRIS TERJAGA</div>
+        <div class="qris-title"><span class="eyebrow">SCAN & PAY</span><h1>Selesaikan Pembayaran</h1><p>Scan QRIS menggunakan aplikasi bank atau e-wallet.</p></div>
+        <div class="qris-amount-card"><span>Total pembayaran</span><strong id="plPayable">—</strong><small>Nominal sesuai Payment Link</small></div>
+        <div class="qr-frame"><div class="qr-brand">QRIS <span>by Cashi</span></div><img id="plQr" alt="QRIS Payment Link"><div id="plQrFallback" hidden>Gunakan halaman checkout Cashi.</div></div>
+        <a id="plCheckoutUrl" class="check-button" href="#" target="_blank" rel="noopener noreferrer" hidden>Buka Halaman Pembayaran Cashi ↗</a>
+        <div class="order-meta"><span>ID Transaksi</span><strong id="plOrderId">—</strong></div>
+        <div class="auto-check-row"><span class="live-indicator"></span><span><strong>Cek otomatis aktif</strong><small id="plCheckText">Memeriksa pembayaran…</small></span></div>
+        <button id="plCheck" class="check-button" type="button">↻ Cek Pembayaran</button>
+        <p id="plMessage" class="payment-message" role="status" aria-live="polite">Selesaikan pembayaran dan tunggu verifikasi otomatis.</p>
+      </section>
+      <section id="plPaid" class="premium-card paid-panel" hidden><div class="paid-check">✓</div><span class="eyebrow">PAYMENT VERIFIED</span><h2>Pembayaran Berhasil!</h2><p>Pembayaran terverifikasi. Menyiapkan akses…</p></section>
+      <p id="plError" class="error-banner" role="alert" hidden></p>
+    </section>
+
     <section id="legacyCheckout" class="legacy-checkout" hidden>
       <section class="legacy-hero"><span class="eyebrow">SECURE CHECKOUT</span><h1>Pembayaran</h1><p class="muted">Periksa detail pembayaranmu.</p></section>
       <section class="legacy-card"><span id="checkoutType" class="pill">LINK</span><h2 id="checkoutTitle">Memuat detail…</h2><p id="checkoutDescription" class="muted"></p><div class="amount" id="checkoutAmount">—</div><div class="summary-row"><span id="checkoutFeeLabel">Potongan platform</span><b id="checkoutFee">—</b></div><div class="summary-row"><span>Penghasilan pemilik link</span><b id="checkoutCreatorNet">—</b></div><div class="summary-row"><span>Total pembayaran</span><b id="checkoutTotal">—</b></div><div id="paymentUnavailable" class="notice">Gateway belum dikonfigurasi.</div><p id="legacyPaymentMessage" class="muted" role="status"></p></section>
