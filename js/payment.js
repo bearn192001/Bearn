@@ -199,7 +199,7 @@ async function checkPaymentLinkStatus(manual){
   if(!data?.ok)throw new Error(data?.message||'Gagal memeriksa pembayaran.');
   if(data.status==='paid'){
    plRedirect=true;clearInterval(plTimer);showPlPanel('plPaid');
-   setTimeout(()=>location.replace(`/with-payment-link.html?paid=${encodeURIComponent(plPaymentId)}`),1200);
+   setTimeout(()=>location.replace(`/with-payment-link.html?paid=${encodeURIComponent(plPaymentId)}`),3000);
   }else if(['failed','expired'].includes(data.status)){
    clearInterval(plTimer);throw new Error('Pembayaran gagal atau kedaluwarsa. Muat ulang halaman untuk mencoba lagi.');
   }else{$('plCheckText').textContent='Pembayaran belum terdeteksi. Pemeriksaan otomatis tetap berjalan.';if(manual)$('plMessage').textContent='Belum terdeteksi. Pastikan QRIS sudah dibayar.';}
