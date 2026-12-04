@@ -1,2 +1,25 @@
-
-.link-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.link-tabs button,.pagination button{border:1px solid #dce3ed;background:#fff;border-radius:10px;padding:9px 14px;cursor:pointer}.link-tabs button.active{background:#243b80;color:#fff}.link-admin-list{display:grid;gap:13px}.admin-link-card{background:#fff;border:1px solid #e2e8f0;border-radius:15px;padding:16px;display:grid;gap:10px}.admin-link-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.admin-link-meta{display:flex;gap:8px;flex-wrap:wrap;color:#667085;font-size:.86rem}.admin-link-content{white-space:pre-wrap;overflow-wrap:anywhere;background:#f7f9fc;border-radius:10px;padding:12px;max-height:180px;overflow:auto}.admin-link-actions{display:flex;gap:8px;flex-wrap:wrap}.admin-link-actions button{border:1px solid #d5dce7;border-radius:9px;padding:8px 11px;background:#fff;cursor:pointer}.admin-link-actions .danger{color:#b42318}.admin-link-actions .success{color:#067647}.pagination{display:flex;gap:6px;justify-content:center;margin:16px;flex-wrap:wrap}
+.link-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:18px 0 15px;padding:5px;width:max-content;max-width:100%;border:1px solid #e8ecf4;border-radius:12px;background:#fff}
+.link-tabs button{padding:9px 13px;border:0;border-radius:8px;background:transparent;color:#8290a5;font-size:10px;font-weight:800;cursor:pointer}
+.link-tabs button.active{background:#edf2ff;color:#4265d3}
+.link-admin-list{display:grid;gap:12px}
+.admin-link-card{padding:18px 19px;border:1px solid #e7ebf3;border-radius:16px;background:#fff;box-shadow:0 6px 22px rgba(37,59,104,.045);transition:border-color .18s,box-shadow .18s}
+.admin-link-card:hover{border-color:#dce4f3;box-shadow:0 10px 28px rgba(37,59,104,.07)}
+.admin-link-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.admin-link-head small{color:#8d9ab0;font-size:9px;font-weight:900;letter-spacing:1px}
+.admin-link-head h3{margin:6px 0 0;color:#293750;font:800 15px Manrope,sans-serif;overflow-wrap:anywhere}
+.admin-link-head>b{display:inline-flex;align-items:center;padding:6px 9px;border-radius:99px;background:#eaf8f2;color:#16865b;font-size:9px;text-transform:capitalize}
+.admin-link-meta{display:flex;gap:8px 17px;flex-wrap:wrap;margin-top:13px;color:#8995a8;font-size:10px}
+.admin-link-content{margin-top:12px;padding:13px 14px;border:1px solid #edf0f5;border-radius:11px;background:#f8f9fc;color:#66748a;font-size:10px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto}
+.admin-link-card>p{margin:12px 0 0;color:#78869b;font-size:10px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.admin-link-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px;padding-top:13px;border-top:1px solid #edf0f5}
+.admin-link-actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 11px;border:1px solid #e3e8f0;border-radius:9px;background:#fff;color:#62718a;font-size:10px;font-weight:800;cursor:pointer}
+.admin-link-actions button:hover{border-color:#cbd7f5;background:#f8faff;color:#4568d8}
+.admin-link-actions .danger{border-color:#f0dddd;color:#c25353}.admin-link-actions .danger:hover{background:#fff6f6;border-color:#e9c1c1;color:#b43f3f}
+.admin-link-actions .success{border-color:#d8eee4;color:#16865b}.admin-link-actions .success:hover{background:#f2fbf6}
+#adminLinkPagination{display:flex;align-items:center;justify-content:center;gap:6px;margin:18px 0;flex-wrap:wrap}
+#adminLinkPagination:empty{display:none}
+#adminLinkPagination button{min-width:32px;height:32px;padding:0 9px;border:1px solid #e4e9f1;border-radius:9px;background:#fff;color:#64728a;font-size:10px;font-weight:800;cursor:pointer}
+#adminLinkPagination button[aria-current=page]{border-color:#4265d3;background:#4265d3;color:#fff}
+#adminLinkPagination button:disabled{opacity:.4;cursor:not-allowed}
+#adminLinkPagination span{margin-left:5px;color:#929db0;font-size:10px}
+@media(max-width:700px){.link-tabs{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}.link-tabs button{padding:9px 5px;font-size:9px}.admin-link-card{padding:14px}.admin-link-head h3{font-size:13px}.admin-link-actions button{flex:1}.admin-link-meta{gap:7px 12px}}
