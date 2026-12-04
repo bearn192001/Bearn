@@ -52,18 +52,28 @@ async function submitRequest(event){
   event.preventDefault();const form=event.currentTarget,button=$('submitPaymentRequest'),d=new FormData(form);
   const payload={p_username:String(d.get('username')||'').trim(),p_email:String(d.get('email')||'').trim(),p_full_name:String(d.get('full_name')||'').trim(),p_reason:String(d.get('reason')||'').trim()};
   if(Object.values(payload).some(v=>!v)){statusMessage('paymentRequestMessage','Semua kolom wajib diisi.');return;}
+  let destination_url=null;
+  if(destinationRaw){
+    try{const parsed=new URL(destinationRaw);if(!['http:','https:'].includes(parsed.protocol))throw new Error();destination_url=parsed.href;}
+    catch{statusMessage('paymentCreateMessage','Link tujuan harus berupa URL HTTP atau HTTPS yang valid.');return;}
+  }
   button.disabled=true;button.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Mengirim…';
   try{const {error}=await client.rpc('submit_payment_link_access_request',payload);if(error)throw error;show('paymentRequestModal',false);await loadAccess();toast('Pengajuan Payment Link berhasil dikirim.');}
   catch(error){statusMessage('paymentRequestMessage',error.message||'Pengajuan gagal dikirim.');}
   finally{button.disabled=false;button.innerHTML='<i class="fa-solid fa-paper-plane"></i> Kirim Pengajuan';}
 }
 async function createLink(event){
-  event.preventDefault();const form=event.currentTarget,button=$('createPaymentButton'),d=new FormData(form),title=String(d.get('title')||'').trim(),description=String(d.get('description')||'').trim(),price=Number(d.get('price'));
-  if(!title||!Number.isSafeInteger(price)||price<1000){statusMessage('paymentCreateMessage','Judul wajib diisi dan nominal minimal Rp1.000.');return;}
+  event.preventDefault();const form=event.currentTarget,button=$('createPaymentButton'),d=new FormData(form),title=String(d.get('title')||'').trim(),description=String(d.get('description')||'').trim(),destinationRaw=String(d.get('destination_url')||'').trim(),price=Number(d.get('price'));
+  if(!title||!Number.isSafeInteger(price)||price<1000||price>1000000000){statusMessage('paymentCreateMessage','Judul wajib diisi dan nominal harus antara Rp1.000 hingga Rp1.000.000.000.');return;}
+  let destination_url=null;
+  if(destinationRaw){
+    try{const parsed=new URL(destinationRaw);if(!['http:','https:'].includes(parsed.protocol))throw new Error();destination_url=parsed.href;}
+    catch{statusMessage('paymentCreateMessage','Link tujuan harus berupa URL HTTP atau HTTPS yang valid.');return;}
+  }
   button.disabled=true;button.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Membuat Payment Link…';
   try{
     const {data:userData,error:userError}=await client.auth.getUser();if(userError||!userData?.user)throw new Error('Sesi login tidak tersedia. Silakan login kembali.');
-    const row={user_id:userData.user.id,title,description,slug:slug(),price,is_active:true};let error=null;
+    const row={user_id:userData.user.id,title,description,destination_url,slug:slug(),price,is_active:true};let error=null;
     for(let attempt=0;attempt<8;attempt++){const result=await client.from('payment_links').insert(row);error=result.error;if(!error)break;if(error.code!=='23505')break;row.slug=slug();}
     if(error)throw error;
     currentTitle=title;$('createdPaymentUrl').value=`${location.origin}/p/${encodeURIComponent(row.slug)}`;

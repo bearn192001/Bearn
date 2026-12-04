@@ -129,6 +129,63 @@ async function initAutoCheckout(slug, client) {
   $('checkPayment').addEventListener('click', () => checkAutoPayment(true));
 }
 
+
+let plInfo=null, plPaymentId='', plTimer=null, plBusy=false, plRedirect=false, plPayable=0;
+const showPlPanel=id=>['plPrePayment','plProcessing','plQris','plPaid'].forEach(x=>$(x).hidden=x!==id);
+async function loadPaymentLink(slug){
+ const client=window.BEARN?.client;
+ if(!client)throw new Error('Koneksi BEARN belum tersedia.');
+ const {data,error}=await client.from('payment_links').select('title,description,slug,price,is_active').eq('slug',slug).maybeSingle();
+ if(error||!data||!data.is_active)throw new Error('Payment Link tidak ditemukan atau sudah tidak aktif.');
+ const price=Number(data.price);if(!Number.isSafeInteger(price)||price<1000)throw new Error('Nominal Payment Link tidak valid.');
+ plInfo=data;
+ $('plTitle').textContent=data.title;$('plDescription').textContent=data.description||'Selesaikan pembayaran untuk melanjutkan.';
+ $('plAmount').textContent=money(price);$('plFee').textContent=money(Math.round(price*.10));$('plNet').textContent=money(price-Math.round(price*.10));
+ $('paymentLinkCheckout').hidden=false;$('autoCheckout').hidden=true;$('legacyCheckout').hidden=true;
+}
+async function startPaymentLinkPayment(){
+ $('plStart').disabled=true;showPlPanel('plProcessing');$('plError').hidden=true;
+ try{
+  const client=window.BEARN?.client;
+  if(!client)throw new Error('Koneksi Supabase belum tersedia.');
+  const {data,error}=await client.functions.invoke('create-payment-link',{body:{slug:plInfo.slug}});
+  if(error){
+   let detail=error.message||'Supabase gagal membuat pembayaran.';
+   try{const payload=await error.context?.json?.();if(payload?.message)detail=payload.message;}catch{}
+   throw new Error(detail);
+  }
+  if(!data?.ok)throw new Error(data?.message||'Gagal membuat QRIS Payment Link.');
+  plPaymentId=data.paymentId;plPayable=Number(data.amount)||Number(data.requestedAmount);
+  $('plPayable').textContent=money(plPayable);$('plOrderId').textContent=data.orderId||data.paymentId;
+  $('plCheckoutUrl').hidden=!data.checkoutUrl;if(data.checkoutUrl)$('plCheckoutUrl').href=data.checkoutUrl;
+  $('plQr').hidden=!data.qrUrl;$('plQrFallback').hidden=!!data.qrUrl;
+  if(data.qrUrl){$('plQr').src=data.qrUrl;$('plQr').onerror=()=>{$('plQr').hidden=true;$('plQrFallback').hidden=false;$('plQrFallback').textContent='QRIS tidak dapat ditampilkan. Gunakan checkout Cashi.';};}
+  showPlPanel('plQris');plTimer=setInterval(()=>checkPaymentLinkStatus(false),5000);checkPaymentLinkStatus(false);
+ }catch(e){$('plError').textContent=e.message||'Pembayaran tidak dapat dibuat.';$('plError').hidden=false;showPlPanel('plPrePayment');$('plStart').disabled=false;}
+}
+async function checkPaymentLinkStatus(manual){
+ if(!plPaymentId||plBusy||plRedirect)return;plBusy=true;
+ if(manual){$('plCheck').disabled=true;$('plCheck').textContent='Memeriksa…';}
+ try{
+  const client=window.BEARN?.client;
+  if(!client)throw new Error('Koneksi Supabase belum tersedia.');
+  const {data,error}=await client.functions.invoke('check-payment-link',{body:{paymentId:plPaymentId}});
+  if(error){
+   let detail=error.message||'Gagal memeriksa pembayaran.';
+   try{const payload=await error.context?.json?.();if(payload?.message)detail=payload.message;}catch{}
+   throw new Error(detail);
+  }
+  if(!data?.ok)throw new Error(data?.message||'Gagal memeriksa pembayaran.');
+  if(data.status==='paid'){
+   plRedirect=true;clearInterval(plTimer);showPlPanel('plPaid');
+   setTimeout(()=>location.replace(`/with-payment-link.html?paid=${encodeURIComponent(plPaymentId)}`),1200);
+  }else if(['failed','expired'].includes(data.status)){
+   clearInterval(plTimer);throw new Error('Pembayaran gagal atau kedaluwarsa. Muat ulang halaman untuk mencoba lagi.');
+  }else{$('plCheckText').textContent='Pembayaran belum terdeteksi. Pemeriksaan otomatis tetap berjalan.';if(manual)$('plMessage').textContent='Belum terdeteksi. Pastikan QRIS sudah dibayar.';}
+ }catch(e){$('plMessage').textContent=e.message||'Pengecekan gagal.';}
+ finally{plBusy=false;if(manual){$('plCheck').disabled=false;$('plCheck').textContent='↻ Cek Pembayaran';}}
+}
+
 async function initLegacyPayment(type, slug, client) {
   $('autoCheckout').hidden = true;
   $('legacyCheckout').hidden = false;
@@ -162,5 +219,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const slug = param('slug');
   const client = window.BEARN?.client;
   if (type === 'auto' && slug && client) await initAutoCheckout(slug, client);
-  else await initLegacyPayment(type, slug, client);
+  else if (type === 'payment' && slug && client) {
+    try { await loadPaymentLink(slug); $('plStart').addEventListener('click', startPaymentLinkPayment); $('plCheck').addEventListener('click',()=>checkPaymentLinkStatus(true)); }
+    catch (error) { $('paymentLinkCheckout').hidden=false; $('autoCheckout').hidden=true; $('legacyCheckout').hidden=true; $('plError').textContent=error.message||'Payment Link gagal dimuat.'; $('plError').hidden=false; }
+  } else await initLegacyPayment(type, slug, client);
 });
