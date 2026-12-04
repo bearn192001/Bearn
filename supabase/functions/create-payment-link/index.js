@@ -38,13 +38,17 @@ Deno.serve(async (req) => {
     return json({ ok: false, message: "Nominal Payment Link tidak valid." }, 400);
   }
 
+  const feeRate = amount < 10000 ? 0.30 : amount <= 30000 ? 0.20 : 0.15;
+  const platformFee = Math.round(amount * feeRate);
+  const creatorNet = amount - platformFee;
+
   let order = null;
   try {
     const { data, error } = await db.from("payment_link_orders").insert({
       payment_link_id: link.id,
       gross_amount: amount,
-      platform_fee: Math.round(amount * 0.10),
-      creator_net: amount - Math.round(amount * 0.10),
+      platform_fee: platformFee,
+      creator_net: creatorNet,
       status: "pending",
       provider: "CASHI"
     }).select("id,gross_amount,platform_fee,creator_net").single();
