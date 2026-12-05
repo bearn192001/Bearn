@@ -63,7 +63,7 @@ Deno.serve(async request => {
   }
 
   try {
-    if (stage === 1) {
+    if (stage === 1 || stage === 3) {
       const verified = await verifyTurnstile(turnstileSecret, body?.turnstileToken, request);
       if (!verified) {
         return json({ ok: false, message: "Verifikasi Cloudflare Turnstile belum valid. Silakan verifikasi kembali." }, 403);
