@@ -3,7 +3,8 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/favicon-180.png">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f7fb"><title>My Link — BEARN</title><link rel="stylesheet" href="/css/my-link.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script type="module" src="/js/my-link.js"></script></head><body data-auth="required"><div data-component="navbar"></div><main class="app"><section class="hero"><span class="eyebrow">LINK MANAGEMENT</span><h1 id="myLinksTitle">My Link</h1><p class="muted" id="myLinksDescription">Semua Auto Link dan Payment Link milikmu dikelola di sini.</p><a class="btn" href="/buat-link.html">＋ Tambah Link</a></section><section class="my-links-panel">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f7fb"><title>My Link — BEARN</title><link rel="stylesheet" href="/css/my-link.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script type="module" src="/js/my-link.js"></script>  <link rel="stylesheet" href="/css/page-header.css">
+</head><body data-auth="required"><div data-component="navbar"></div><main class="app"><section class="hero bearn-page-hero"><div><span class="eyebrow">LINK MANAGEMENT</span><h1 id="myLinksTitle">My Link</h1><p class="muted" id="myLinksDescription">Semua Auto Link dan Payment Link milikmu dikelola di sini.</p><a class="btn" href="/buat-link.html">＋ Tambah Link</a></div><div class="bearn-updated-time"><span class="live-dot"></span><span data-bearn-updated></span></div></section><section class="my-links-panel">
   <div class="my-links-panel-head"><div><span class="panel-kicker">LINK LIBRARY</span><h2 id="myLinksSectionTitle">Daftar Link</h2><p id="myLinksCount">Kelola link yang sudah kamu publikasikan.</p></div></div>
   <div id="myLinksContent" class="my-links-content"><div class="empty-state">Memuat link…</div></div>
 </section>
@@ -18,4 +19,5 @@
     <div id="editLinkMessage" class="edit-message" role="status"></div>
     <div class="edit-dialog-actions"><button type="button" class="edit-cancel" id="linkEditCancel">Batal</button><button type="submit" class="edit-save" id="linkEditSave">Update</button></div>
   </form>
-</div></main><div data-component="footer"></div></body></html>
+</div></main><div data-component="footer"></div>  <script src="/js/page-header.js" defer></script>
+</body></html>

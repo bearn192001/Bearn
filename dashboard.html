@@ -13,11 +13,12 @@
   <link rel="stylesheet" href="/css/dashboard.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="module" src="/js/dashboard.js"></script>
+  <link rel="stylesheet" href="/css/page-header.css">
 </head>
 <body data-auth="required">
   <div data-component="navbar"></div>
   <main class="app dashboard-app">
-    <section class="dashboard-hero">
+    <section class="dashboard-hero bearn-page-hero">
       <div>
         <span class="eyebrow">BEARN ANALYTICS</span>
         <h1>Dashboard</h1>
@@ -30,7 +31,7 @@
             <option value="7">7 hari</option><option value="15">15 hari</option><option value="30">1 bulan</option><option value="90">3 bulan</option><option value="365">12 bulan</option>
           </select>
         </label>
-        <div class="last-updated"><span class="live-dot"></span><span id="lastUpdated">Memuat statistik…</span></div>
+        <div class="last-updated"><span class="live-dot"></span><span id="lastUpdated" data-bearn-updated></span></div>
       </div>
     </section>
 
@@ -140,5 +141,6 @@
     <section class="notice-card"><span class="notice-icon"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></span><div><b>Informasi BEARN</b><p>Penghasilan hanya dihitung dari redirect Auto Link yang berhasil dan transaksi dengan status <strong>paid</strong>. Transaksi pending, gagal, atau kedaluwarsa tidak masuk statistik pendapatan.</p></div><a href="/pengumuman.html">Pengumuman <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></section>
   </main>
   <div data-component="footer"></div>
+  <script src="/js/page-header.js" defer></script>
 </body>
 </html>

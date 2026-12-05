@@ -13,17 +13,12 @@
   <link rel="stylesheet" href="/css/withdraw.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="module" src="/js/withdraw.js"></script>
+  <link rel="stylesheet" href="/css/page-header.css">
 </head>
 <body data-auth="required">
   <div data-component="navbar"></div>
   <main class="app dashboard-app withdraw-app">
-    <section class="dashboard-hero withdraw-hero">
-      <div>
-        <span class="eyebrow">PAYOUT CENTER</span>
-        <h1>Withdraw</h1>
-        <p class="muted">Kelola pencairan saldo dengan proses yang jelas, aman, dan transparan.</p>
-      </div>
-    </section>
+    <section class="dashboard-hero withdraw-hero bearn-page-hero"><div><span class="eyebrow">PAYOUT CENTER</span><h1>Withdraw</h1><p class="muted">Kelola pencairan saldo dengan proses yang jelas, aman, dan transparan.</p></div><div class="bearn-updated-time"><span class="live-dot"></span><span data-bearn-updated></span></div></section>
     <div class="withdraw-load-notice" id="withdrawLoadNotice" role="status" aria-live="polite" hidden></div>
 
     <!-- 1. Rekening tujuan: hanya rekening utama yang tersimpan ditampilkan. -->
@@ -102,5 +97,6 @@
     </section>
   </main>
   <div data-component="footer"></div>
+  <script src="/js/page-header.js" defer></script>
 </body>
 </html>

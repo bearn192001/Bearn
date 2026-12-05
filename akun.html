@@ -11,14 +11,12 @@
   <link rel="stylesheet" href="/css/akun.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="module" src="/js/akun.js"></script>
+  <link rel="stylesheet" href="/css/page-header.css">
 </head>
 <body data-auth="required">
   <div data-component="navbar"></div>
   <main class="app profile-app">
-    <section class="profile-hero">
-      <div><span class="eyebrow">BEARN ACCOUNT</span><h1>Profil Saya</h1><p>Ringkasan akun, saldo, tautan, dan perangkat yang sedang menggunakan akunmu.</p></div>
-      <div class="profile-avatar" id="profileAvatar">B</div>
-    </section>
+    <section class="profile-hero bearn-page-hero"><div><span class="eyebrow">BEARN ACCOUNT</span><h1>Profil Saya</h1><p class="muted">Ringkasan akun, saldo, tautan, dan perangkat yang sedang menggunakan akunmu.</p></div><div class="profile-hero-meta"><div class="bearn-updated-time"><span class="live-dot"></span><span data-bearn-updated></span></div><div class="profile-avatar" id="profileAvatar">B</div></div></section>
     <section class="profile-card identity-card">
       <div class="profile-card-heading"><div><span class="profile-kicker">INFORMASI AKUN</span><h2>Identitas</h2></div><a class="profile-outline-btn" href="/pengaturan.html"><i class="fa-solid fa-gear"></i> Pengaturan</a></div>
       <div class="identity-grid">
@@ -48,4 +46,5 @@
     <div class="profile-bottom-actions"><button type="button" class="profile-logout-btn" id="profileLogout"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</button></div>
   </main>
   <div data-component="footer"></div>
+  <script src="/js/page-header.js" defer></script>
 </body></html>

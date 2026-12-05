@@ -12,15 +12,12 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="module" src="/js/create-auto-link.js"></script>
+  <link rel="stylesheet" href="/css/page-header.css">
 </head>
 <body data-auth="required">
   <div data-component="navbar"></div>
   <main class="app auto-create-app">
-    <section class="hero auto-hero">
-      <span class="eyebrow"><i class="fa-solid fa-wand-magic-sparkles"></i> BEARN • AUTO LINK STUDIO</span>
-      <h1>Buat Auto Link</h1>
-      <p class="muted">Bangun pengalaman akses yang lebih rapi, fleksibel, dan profesional untuk audiensmu.</p>
-    </section>
+    <section class="hero bearn-page-hero"><div><span class="eyebrow">AUTO LINK STUDIO</span><h1>Buat Auto Link</h1><p class="muted">Bangun pengalaman akses yang lebih rapi, fleksibel, dan profesional untuk audiensmu.</p></div><div class="bearn-updated-time"><span class="live-dot"></span><span data-bearn-updated></span></div></section>
     <form id="autoCreateForm" class="card form-card premium-form">
       <div class="form-heading"><span class="form-heading-icon"><i class="fa-solid fa-link"></i></span><div><h2>Detail Auto Link</h2><p class="muted">Lengkapi informasi utama sebelum menerbitkan link.</p></div></div>
       <div class="form-grid">
@@ -83,5 +80,6 @@
     </section>
   </main>
   <div data-component="footer"></div>
+  <script src="/js/page-header.js" defer></script>
 </body>
 </html>

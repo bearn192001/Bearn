@@ -13,11 +13,12 @@
   <link rel="stylesheet" href="/css/saldo.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="module" src="/js/saldo.js"></script>
+  <link rel="stylesheet" href="/css/page-header.css">
 </head>
 <body data-auth="required">
   <div data-component="navbar"></div>
   <main class="app wallet-app">
-    <section class="wallet-hero">
+    <section class="wallet-hero bearn-page-hero">
       <div>
         <span class="eyebrow">BEARN WALLET</span>
         <h1>Saldo</h1>
@@ -109,5 +110,6 @@
     <div class="wallet-notice"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><p>Pendapatan Auto Link dihitung dari redirect valid yang lolos verifikasi server. View berulang dari visitor yang sama pada link yang sama dalam satu hari tidak menambah pendapatan.</p></div>
   </main>
   <div data-component="footer"></div>
+  <script src="/js/page-header.js" defer></script>
 </body>
 </html>

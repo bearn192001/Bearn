@@ -9,11 +9,12 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f7fb">
   <title>Notifikasi — BEARN</title><link rel="stylesheet" href="/css/notifikasi.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script type="module" src="/js/notifikasi.js"></script>
+  <link rel="stylesheet" href="/css/page-header.css">
 </head>
 <body data-auth="required">
   <div data-component="navbar"></div>
   <main class="app notification-app">
-    <section class="hero"><span class="eyebrow">ACTIVITY CENTER</span><h1>Notifikasi</h1><p class="muted">Pengumuman admin, pembelian, withdraw, dan aktivitas akunmu.</p></section>
+    <section class="hero bearn-page-hero"><div><span class="eyebrow">ACTIVITY CENTER</span><h1>Notifikasi</h1><p class="muted">Pengumuman admin, pembelian, withdraw, dan aktivitas akunmu.</p></div><div class="bearn-updated-time"><span class="live-dot"></span><span data-bearn-updated></span></div></section>
     <section class="notification-actions" aria-label="Aksi notifikasi">
       <button id="markAllRead" type="button"><i class="fa-solid fa-check-double"></i> Tandai semua dibaca</button>
       <button id="deleteReadAll" type="button" class="danger-action"><i class="fa-solid fa-trash"></i> Hapus yang sudah dibaca</button>
@@ -24,5 +25,6 @@
   </main>
   <dialog id="notificationDialog" class="notification-dialog"><div class="dialog-head"><span>DETAIL NOTIFIKASI</span><button id="closeNotification" type="button" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div><h2 id="dialogTitle"></h2><p id="dialogDate" class="dialog-date"></p><div id="dialogBody" class="dialog-body"></div><div class="dialog-actions"><button id="dialogDelete" type="button" class="danger-action"><i class="fa-solid fa-trash"></i> Hapus notifikasi</button><button id="dialogCloseBottom" type="button">Tutup</button></div></dialog>
   <div data-component="footer"></div>
+  <script src="/js/page-header.js" defer></script>
 </body>
 </html>

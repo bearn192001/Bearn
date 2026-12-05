@@ -13,13 +13,14 @@
   <link rel="stylesheet" href="/css/pengaturan.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="module" src="/js/pengaturan.js"></script>
+  <link rel="stylesheet" href="/css/page-header.css">
 </head>
 <body data-auth="required">
   <div data-component="navbar"></div>
   <main class="app dashboard-app settings-app">
-    <section class="dashboard-hero">
+    <section class="dashboard-hero bearn-page-hero">
       <div><span class="eyebrow">ACCOUNT PREFERENCES</span><h1>Pengaturan</h1><p class="muted">Kelola informasi akun dan rekening tujuan pencairan.</p></div>
-      <div class="last-updated"><span class="live-dot"></span><span>Pengaturan akun</span></div>
+      <div class="last-updated"><span class="live-dot"></span><span data-bearn-updated></span></div>
     </section>
 
     <section class="settings-section" id="email-settings">
@@ -63,5 +64,6 @@
     </section>
   </main>
   <div data-component="footer"></div>
+  <script src="/js/page-header.js" defer></script>
 </body>
 </html>
