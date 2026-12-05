@@ -83,11 +83,6 @@ async function verifyAndShow() {
     $('purchasedContent').hidden = false;
     $('contentTitle').textContent = data.title || 'Payment Link';
     appendLinkedText($('contentDescription'), data.description || 'Konten untuk Payment Link ini belum ditambahkan.');
-    if (data.destination_url) {
-      const destination = $('destinationLink');
-      destination.href = data.destination_url;
-      destination.hidden = false;
-    }
     $('statusMark').textContent = '✓';
     $('statusEyebrow').textContent = 'PAYMENT CONFIRMED';
     $('dashboardLink').hidden = false;
