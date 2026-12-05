@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="/css/admin-withdraw.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="module" src="/js/admin-withdraw.js"></script>
+  <link rel="stylesheet" href="/css/page-header.css">
 </head>
 <body data-auth="required">
   <header class="admin-topbar">
@@ -21,10 +22,10 @@
     <button id="adminLogout" class="logout-button" type="button">Keluar</button>
   </header>
   <main class="admin-shell">
-    <section class="admin-heading">
+    <section class="admin-heading bearn-admin-hero">
       <div><span class="eyebrow">PAYOUT MANAGEMENT</span><h1>Kelola Withdraw</h1><p>Periksa pengajuan withdraw instan dan manual, proses, selesaikan pembayaran, atau tolak dengan alasan.</p></div>
       <button id="refreshWithdrawals" class="button button-light" type="button"><i class="fa-solid fa-rotate"></i> Muat ulang</button>
-    </section>
+    <div class="bearn-updated-time"><span class="live-dot"></span><span data-bearn-updated></span></div></section>
     <div id="adminMessage" class="admin-message" role="status" aria-live="polite">Memeriksa akses admin…</div>
     <section id="adminContent" hidden>
       <div class="summary-grid">
@@ -44,5 +45,6 @@
     </section>
     <section id="accessDenied" class="access-denied" hidden><i class="fa-solid fa-lock"></i><h2>Akses admin diperlukan</h2><p>Akun ini tidak memiliki role admin. Silakan masuk menggunakan akun admin BEARN.</p><a class="button" href="/dashboard.html">Kembali ke dashboard</a></section>
   </main>
+  <script src="/js/page-header.js" defer></script>
 </body>
 </html>
