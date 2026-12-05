@@ -48,7 +48,6 @@
         <div class="field full"><label for="paymentTitle">Masukan judul</label><input id="paymentTitle" name="title" required maxlength="120" placeholder="Contoh: Produk Digital Premium"></div>
         <div class="field full"><label for="paymentContent">Masukan konten</label><textarea id="paymentContent" name="description" rows="5" maxlength="5000" placeholder="Jelaskan produk atau layanan yang ditawarkan…"></textarea></div>
         <div class="field full"><label for="paymentPrice">Nominal pembayaran (Rp)</label><input id="paymentPrice" name="price" type="number" min="1000" step="1" required placeholder="15000"><small class="muted">Masukkan nominal yang harus dibayar pelanggan.</small></div>
-        <div class="field full"><label for="paymentDestination">Link tujuan setelah pembayaran <span class="muted">(opsional)</span></label><input id="paymentDestination" name="destination_url" type="url" maxlength="2048" placeholder="https://contoh.com/akses"><small class="muted">Jika diisi, pelanggan akan diarahkan ke link ini setelah pembayaran berhasil diverifikasi.</small></div>
       </div>
       <div class="page-actions"><button class="btn create-payment-btn" id="createPaymentButton" type="submit"><i class="fa-solid fa-sparkles"></i> Create Payment Link</button></div>
       <p id="paymentCreateMessage" class="muted" role="status" aria-live="polite"></p>
