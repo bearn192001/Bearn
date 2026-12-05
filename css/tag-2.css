@@ -48,3 +48,17 @@ body.tag2-timed-ad-open{overflow:hidden}
 .tag2-video-save{background:#ffd43b;color:#604800;border:1px solid #edc32e}
 .tag2-video-download{background:#16834f;color:#fff;border:1px solid #10683f}
 @media(max-width:420px){.tag2-video-actions{gap:8px}.tag2-video-actions a{flex:1;min-width:0}}
+
+/* Loading transitions and explicit five-second skip flow for the Read video. */
+.tag2-action-loading[hidden],.tag2-video-loading[hidden]{display:none!important}
+.tag2-action-loading{position:fixed;inset:0;z-index:11000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;background:rgba(248,250,247,.88);backdrop-filter:blur(7px);color:#294b37;font-size:13px}
+.tag2-spinner{display:block;width:34px;height:34px;border:3px solid #dce9df;border-top-color:#16834f;border-radius:50%;animation:t2spin .7s linear infinite}
+.tag2-video-stage{position:relative;min-height:120px;border-radius:11px;overflow:hidden;background:#101010}
+.tag2-video-stage video{position:relative;z-index:1}
+.tag2-video-loading{position:absolute;z-index:2;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#101010;color:#fff;font-size:12px;pointer-events:none}
+.tag2-video-loading .tag2-spinner{border-color:#ffffff40;border-top-color:#fff}
+.tag2-video-controls{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:12px 0 4px}
+.tag2-video-skip{min-width:140px;padding:11px 18px;border:0;border-radius:10px;background:#ffd43b;color:#604800;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 5px 14px #17243a16}
+.tag2-video-skip:disabled{opacity:.7;cursor:wait}
+.tag2-video-skip-hint{color:#89938b;font-size:10px}
+.tag2-video-panel p#readVideoNote{margin-top:8px}
