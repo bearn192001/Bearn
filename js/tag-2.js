@@ -15,6 +15,16 @@ let watchedSeconds = 0;
 let lastVideoTime = 0;
 let sub4PageWasHidden = false;
 let videoQualified = false;
+let skipRunning = false;
+let actionLoadingTimer = null;
+
+function showActionLoading(text='Memproses…', duration=650) {
+  const overlay=$('tag2ActionLoading'); if(!overlay)return;
+  $('tag2ActionLoadingText').textContent=text; overlay.hidden=false;
+  if(actionLoadingTimer)clearTimeout(actionLoadingTimer);
+  if(duration>0)actionLoadingTimer=setTimeout(()=>{overlay.hidden=true;actionLoadingTimer=null;},duration);
+}
+function hideActionLoading() { if(actionLoadingTimer)clearTimeout(actionLoadingTimer);actionLoadingTimer=null;const overlay=$('tag2ActionLoading');if(overlay)overlay.hidden=true; }
 
 function safeUrl(value) { try { const u = new URL(value, location.origin); return ['https:', 'http:'].includes(u.protocol) ? u.href : ''; } catch { return ''; } }
 function readState(slug) {
@@ -38,7 +48,7 @@ function makeCard({id,number,title,description,button,disabled,onClick,status}) 
 function render() {
   const host=$('taskList');host.replaceChildren();
   host.append(makeCard({id:'verify',number:'01',title:'Verify',description:'Klik tombol untuk membuka halaman sponsor. Setelah tab terbuka, klik Verify untuk memulai pemeriksaan 3 detik.',button:verifyOpened?'Verify':'Klik 2x to continue',disabled:false,status:verifyOpened?'Siap diverifikasi':'Langkah pertama',onClick:()=>verifyOpened?runVerify():openVerify()}));
-  host.append(makeCard({id:'read',number:'02',title:'Read',description:'Buka video BEARN dan tonton setidaknya 10 detik. Tombol X akan aktif setelah durasi tersebut.',button:'View Iklan',disabled:!completed.has('verify'),status:completed.has('verify')?'Siap dibuka':'Selesaikan Verify terlebih dahulu',onClick:openRead}));
+  host.append(makeCard({id:'read',number:'02',title:'Read',description:'Tonton video setidaknya 10 detik atau tekan Lewati video. Setelah hitung mundur 5 detik, tombol Tutup akan muncul.',button:'View Iklan',disabled:!completed.has('verify'),status:completed.has('verify')?'Siap dibuka':'Selesaikan Verify terlebih dahulu',onClick:openRead}));
   host.append(makeCard({id:'sub4unlock',number:'03',title:'Sub4Unlock',description:'Buka akun atau kanal resmi yang diatur admin. Setelah kembali ke halaman ini, tekan tombol konfirmasi untuk pemeriksaan 5 detik.',button:'Buka & Lanjutkan',disabled:!completed.has('read')||!sub4Url,status:!completed.has('read')?'Selesaikan Read terlebih dahulu':(!sub4Url?'Admin belum mengatur tautan':'Buka tautan platform'),onClick:openSub4}));
   const count=completed.size, percent=Math.round(count/3*100);
   $('progressText').textContent=`${count} dari 3 tugas selesai`;$('progressPercent').textContent=`${percent}%`;$('progressFill').style.width=`${percent}%`;
@@ -51,27 +61,36 @@ function render() {
 function markDone(id) { completed.add(id);saveState();render(); }
 function openVerify() {
   if(verifyOpened||completed.has('verify'))return;
+  showActionLoading('Membuka halaman sponsor…',0);
   // Do not pass noopener/noreferrer in window.open's feature string:
   // browsers may then return null even when the new tab was opened successfully.
   const tab=window.open(AD_URL,'_blank');
-  if(!tab){message('Popup diblokir browser. Izinkan pop-up untuk bearn.my.id, lalu klik tombol lagi.',true);return;}
+  if(!tab){hideActionLoading();message('Popup diblokir browser. Izinkan pop-up untuk bearn.my.id, lalu klik tombol lagi.',true);return;}
   try{tab.opener=null;}catch{}
-  verifyOpened=true;saveState();render();message('Halaman sponsor sudah dibuka. Kembali ke Tag 2, lalu klik Verify untuk pemeriksaan 3 detik.');
+  verifyOpened=true;saveState();render();setTimeout(hideActionLoading,550);message('Halaman sponsor sudah dibuka. Kembali ke Tag 2, lalu klik Verify untuk pemeriksaan 3 detik.');
 }
 async function runVerify() {
-  if(timerRunning||completed.has('verify'))return;timerRunning=true;
-  for(let n=3;n>0;n--){message(`Memverifikasi… ${n} detik`,false,true);await new Promise(r=>setTimeout(r,1000));}
-  timerRunning=false;markDone('verify');message('Verify berhasil. Tugas Read sekarang terbuka.');
+  if(timerRunning||completed.has('verify'))return;timerRunning=true;showActionLoading('Memverifikasi tugas…',0);
+  for(let n=3;n>0;n--){message(`Memverifikasi… ${n} detik`,false,true);$('tag2ActionLoadingText').textContent=`Memverifikasi… ${n}`;await new Promise(r=>setTimeout(r,1000));}
+  timerRunning=false;hideActionLoading();markDone('verify');message('Verify berhasil. Tugas Read sekarang terbuka.');
 }
 function openRead() {
   if(!completed.has('verify'))return;
   const modal=$('readModal'),video=$('readVideo'),close=$('readClose');
-  video.pause();video.currentTime=0;videoQualified=false;watchedSeconds=0;lastVideoTime=0;close.hidden=true;modal.hidden=false;document.body.classList.add('tag2-modal-open');
-  video.play().catch(()=>message('Tekan Play pada video untuk memulai pemutaran.',true));
+  video.pause();video.currentTime=0;videoQualified=false;watchedSeconds=0;lastVideoTime=0;skipRunning=false;close.hidden=true;$('readSkip').hidden=false;$('readSkip').disabled=false;$('readSkip').textContent='Lewati video';$('readSkipHint').textContent='atau tonton video sampai selesai';$('readVideoNote').textContent='Tonton video atau pilih Lewati video. Setelah 5 detik, tombol Tutup akan muncul.';$('readVideoLoading').hidden=false;modal.hidden=false;document.body.classList.add('tag2-modal-open');
+  showActionLoading('Menyiapkan video…',900);
+  video.play().catch(()=>{$('readVideoLoading').hidden=true;message('Tekan Play pada video untuk memulai pemutaran.',true);});
 }
 function closeRead() {
+  if(!videoQualified)return;
   const video=$('readVideo');video.pause();$('readModal').hidden=true;document.body.classList.remove('tag2-modal-open');
   if(videoQualified){markDone('read');message('Read selesai. Tugas Sub4Unlock sekarang terbuka.');}
+}
+async function skipRead() {
+  if(skipRunning||videoQualified)return;
+  skipRunning=true;const button=$('readSkip');button.disabled=true;
+  for(let n=5;n>0;n--){button.textContent=`Tunggu ${n} detik…`;message(`Menyiapkan tombol tutup video… ${n} detik`,false,true);await new Promise(r=>setTimeout(r,1000));}
+  videoQualified=true;skipRunning=false;button.hidden=true;$('readSkipHint').textContent='';$('readClose').hidden=false;$('readClose').textContent='Tutup';$('readClose').setAttribute('aria-label','Tutup video dan selesaikan Read');$('readVideoNote').textContent='Kamu bisa menutup video sekarang.';message('Tombol Tutup sudah tersedia.');
 }
 function openSub4() {
   if(!completed.has('read')||!sub4Url)return;
@@ -101,9 +120,12 @@ async function boot() {
   render();
 }
 $('readClose').addEventListener('click',closeRead);
+$('readSkip').addEventListener('click',skipRead);
+$('readVideo').addEventListener('playing',()=>{$('readVideoLoading').hidden=true;hideActionLoading();lastVideoTime=$('readVideo').currentTime;});
+$('readVideo').addEventListener('waiting',()=>{$('readVideoLoading').hidden=false;});
 $('readVideo').addEventListener('play',()=>{lastVideoTime=$('readVideo').currentTime;});
 $('readVideo').addEventListener('click',()=>{location.href='/register.html';});
-$('readVideo').addEventListener('timeupdate',()=>{const v=$('readVideo');const delta=v.currentTime-lastVideoTime;if(!v.paused&&delta>0&&delta<=1.5)watchedSeconds+=delta;lastVideoTime=v.currentTime;if(watchedSeconds>=10&&!videoQualified){videoQualified=true;$('readClose').hidden=false;$('readClose').textContent='×';$('readClose').setAttribute('aria-label','Tutup video dan selesaikan Read');}});
+$('readVideo').addEventListener('timeupdate',()=>{const v=$('readVideo');const delta=v.currentTime-lastVideoTime;if(!v.paused&&delta>0&&delta<=1.5)watchedSeconds+=delta;lastVideoTime=v.currentTime;if(watchedSeconds>=10&&!videoQualified){videoQualified=true;$('readSkip').hidden=true;$('readSkipHint').textContent='';$('readClose').hidden=false;$('readClose').textContent='Tutup';$('readClose').setAttribute('aria-label','Tutup video dan selesaikan Read');$('readVideoNote').textContent='Durasi tonton terpenuhi. Kamu bisa menutup video sekarang.';}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&sub4Pending)sub4PageWasHidden=true;else if(document.visibilityState==='visible'&&sub4Pending&&sub4PageWasHidden){$('sub4Return').hidden=false;confirmSub4Return();}});
 window.addEventListener('focus',()=>{if(sub4Pending&&sub4PageWasHidden){$('sub4Return').hidden=false;confirmSub4Return();}});
 $('sub4Return').addEventListener('click',confirmSub4Return);
