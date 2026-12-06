@@ -122,7 +122,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     subtitle.classList.remove('go-success');
     if (password) { subtitle.textContent = '😊 Password benar. Silakan pilih cara membukanya.'; subtitle.classList.add('go-success'); }
     if (result.access_mode === 'instant') {
-      document.getElementById('instantStart').href = '#start-stages';
+      // Akses gratis langsung: jangan membuat sesi Tag atau membuka pembayaran.
+      document.getElementById('instantStart').href = `/api/auto-direct?slug=${encodeURIComponent(slug)}&token=${encodeURIComponent(accessToken)}`;
     }
     if (result.access_mode === 'paid_direct' || result.access_mode === 'choice') {
       document.getElementById('paidStart').href = `/payment.html?type=auto&slug=${encodeURIComponent(slug)}`;
@@ -148,8 +149,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
   document.getElementById('freeStart').addEventListener('click', beginStagedFlow);
-  // The instant-access option also starts at Tag 1; it must never bypass the staged flow.
-  document.getElementById('instantStart').addEventListener('click', beginStagedFlow);
+  // Langsung akses gratis: tampilkan konten Auto Link tanpa Tag dan tanpa pembayaran.
+  document.getElementById('instantStart').addEventListener('click', event => {
+    event.preventDefault();
+    if (!accessToken) { message('goMessage', 'Akses belum diverifikasi. Silakan muat ulang halaman Go.'); return; }
+    location.href = `/api/auto-direct?slug=${encodeURIComponent(slug)}&token=${encodeURIComponent(accessToken)}`;
+  });
 
   passwordForm.addEventListener('submit', async event => {
     event.preventDefault(); if (updateLock()) return;
