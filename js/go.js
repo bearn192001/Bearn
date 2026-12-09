@@ -22,15 +22,9 @@ function dropboxImageUrl(value) {
 }
 function makeEmptySlot(slot) {
   const panel = document.createElement('div'); panel.className = 'endorse-empty';
-  const heading = document.createElement('div'); heading.className = 'endorse-heading';
-  const kicker = document.createElement('span'); kicker.className = 'endorse-kicker'; kicker.textContent = 'RUANG PROMOSI';
-  const title = document.createElement('strong'); title.textContent = 'Tempat promosi Anda';
-  heading.append(kicker, title);
-  const body = document.createElement('div'); body.className = 'endorse-empty-body';
-  const copy = document.createElement('p'); copy.textContent = 'Belum ada konten promosi di area ini. Ingin produk atau layanan Anda tampil di halaman Go BEARN?';
-  const link = document.createElement('a'); link.className = 'btn endorse-cta'; link.href = '/endorse.html'; link.textContent = 'Pasang Promosi';
-  link.setAttribute('aria-label', `Pasang promosi pada area ${slot.dataset.endorseSlot}`);
-  body.append(copy, link); panel.append(heading, body); slot.replaceChildren(panel);
+  panel.setAttribute('aria-label', `Slot iklan ${slot.dataset.endorseSlot} belum diatur`);
+  const label = document.createElement('span'); label.textContent = 'Ruang iklan';
+  panel.append(label); slot.replaceChildren(panel);
 }
 function renderEndorseSlot(slot, item) {
   const imageUrl = dropboxImageUrl(item.image_url), targetUrl = safeHttpUrl(item.target_url);
@@ -40,7 +34,7 @@ function renderEndorseSlot(slot, item) {
   link.setAttribute('aria-label', item.alt_text || item.title || 'Buka promosi');
   const image = document.createElement('img'); image.className = 'endorse-image'; image.src = imageUrl;
   image.alt = item.alt_text || item.title || 'Promosi BEARN';
-  image.loading = slot.dataset.endorseSlot === 'top' ? 'eager' : 'lazy'; image.referrerPolicy = 'no-referrer';
+  image.loading = slot.dataset.endorseSlot === 'top' ? 'eager' : 'lazy'; image.decoding = 'async'; image.referrerPolicy = 'no-referrer';
   image.addEventListener('error', () => makeEmptySlot(slot), { once: true });
   link.append(image); slot.replaceChildren(link);
 }
@@ -87,7 +81,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     paidOption.hidden = !(mode === 'paid_direct' || mode === 'choice');
     freeOption.hidden = !(mode === 'free_tags' || mode === 'choice');
     instantOption.hidden = mode !== 'instant';
-    document.getElementById('goSubtitle').textContent = 'Silakan pilih cara membukanya.';
+    document.getElementById('goSubtitle').textContent = mode === 'instant' ? 'Auto Link ini bisa dibuka langsung. Silakan klik tombol di bawah untuk membukanya.' : mode === 'choice' ? 'Pilih salah satu cara akses di bawah ini: akses langsung atau buka dengan Free.' : mode === 'paid_direct' ? 'Untuk membuka link ini, silakan pilih akses langsung dan selesaikan pembayaran.' : 'Silakan lanjutkan tahapan Free untuk membuka link.';
   }
   function updateLock() {
     const left = Math.max(0, Math.ceil((lockUntil - Date.now()) / 1000));
