@@ -2,14 +2,15 @@ import { flowSlug, flowToken } from '/js/flow-session.js';
 import { init } from '/js/core.js';
 
 function appendLinkedText(container, text) {
-  const urlPattern = /https?:\/\/[^\s<>"']+/gi;
+  const urlPattern = /https?:\/\/[^\s<>"']+|www\.[^\s<>"']+/gi;
   let cursor = 0, match;
   while ((match = urlPattern.exec(text)) !== null) {
     if (match.index > cursor) container.append(document.createTextNode(text.slice(cursor, match.index)));
     let raw = match[0], suffix = '';
     while (/[),.;!?]$/.test(raw)) { suffix = raw.slice(-1) + suffix; raw = raw.slice(0, -1); }
     try {
-      const url = new URL(raw);
+      const href = raw.startsWith('www.') ? `https://${raw}` : raw;
+      const url = new URL(href);
       if (url.protocol === 'http:' || url.protocol === 'https:') {
         const a = document.createElement('a');
         a.href = url.href; a.textContent = raw; a.target = '_blank'; a.rel = 'noopener noreferrer nofollow';
