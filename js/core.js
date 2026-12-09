@@ -81,6 +81,22 @@ export async function init(){
   }
 
   const isLoggedIn=!!user;
+  if(isLoggedIn && client){
+    try{
+      const {data:accountProfile,error:accountError}=await client.from('profiles')
+        .select('account_status').eq('user_id',user.id).maybeSingle();
+      if(accountError) throw accountError;
+      if(accountProfile?.account_status && accountProfile.account_status!=='active'){
+        await client.auth.signOut({scope:'local'});
+        location.href='/login.html?account='+encodeURIComponent(accountProfile.account_status);
+        return;
+      }
+    }catch(error){
+      // Keep the page usable during transient profile-read failures;
+      // admin actions are still authorized by database-side RPC checks.
+      console.warn('[BEARN account status]',error.message);
+    }
+  }
   if(isLoggedIn) await initDeviceSession(user);
   const adminLink=document.getElementById('navAdminLink');
   if(adminLink) adminLink.hidden=true;
