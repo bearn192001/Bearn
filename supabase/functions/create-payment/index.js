@@ -12,15 +12,31 @@ Deno.serve(async (req) => {
   const slug=String(body?.slug||"").trim();
   if(!/^[A-Za-z0-9_-]{3,80}$/.test(slug)) return json({ok:false,message:"Auto Link tidak valid."},400);
   const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+  // Checkout is public. If the visitor already has a valid BEARN session, attach
+  // the buyer id for their records; an absent/expired session never blocks guests.
+  let buyerUserId=null;
+  const bearer=String(req.headers.get("authorization")||"").match(/^Bearer\s+(.+)$/i)?.[1]||"";
+  if(bearer){
+    try{const {data}=await db.auth.getUser(bearer);buyerUserId=data?.user?.id||null;}catch{buyerUserId=null;}
+  }
   const {data:link,error:linkError}=await db.from("auto_links").select("id,slug,is_published,access_mode").eq("slug",slug).eq("is_published",true).maybeSingle();
   if(linkError) return json({ok:false,message:"Gagal membaca Auto Link: "+linkError.message},500);
   if(!link||!["paid_direct","choice"].includes(link.access_mode)) return json({ok:false,message:"Auto Link tidak tersedia untuk akses langsung berbayar."},404);
-  const {data:order,error:orderError}=await db.from("auto_link_orders").insert({auto_link_id:link.id,gross_amount:3500,platform_fee:1500,creator_net:2000,status:"pending",provider:"CASHI"}).select("id").single();
+  // The database trigger is the source of truth for gross_amount, platform_fee,
+  // and creator_net. Do not duplicate the revenue split in Edge Function code.
+  const {data:order,error:orderError}=await db.from("auto_link_orders")
+    .insert({auto_link_id:link.id,buyer_user_id:buyerUserId,status:"pending",provider:"CASHI"})
+    .select("id,gross_amount,platform_fee,creator_net").single();
   if(orderError||!order?.id) return json({ok:false,message:"Gagal membuat order di Supabase: "+(orderError?.message||"ID order tidak ditemukan")},500);
+  const requestedAmount=Number(order.gross_amount);
+  if(!Number.isSafeInteger(requestedAmount)||requestedAmount!==3500) {
+    await db.from("auto_link_orders").update({status:"failed"}).eq("id",order.id).eq("status","pending");
+    return json({ok:false,message:"Nominal Auto Link pada database tidak sesuai konfigurasi pembayaran."},409);
+  }
   const merchantOrderId="BEARNAL-"+String(order.id).replaceAll("-","").toUpperCase();
   try {
     // kode_channel tidak dikirim agar Cashi memakai QRIS Utama default merchant.
-    const response=await fetch("https://cashi.id/api/create-order",{method:"POST",headers:{"x-api-key":cashiKey,"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({amount:3500,order_id:merchantOrderId}),signal:AbortSignal.timeout(20000)});
+    const response=await fetch("https://cashi.id/api/create-order",{method:"POST",headers:{"x-api-key":cashiKey,"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({amount:requestedAmount,order_id:merchantOrderId}),signal:AbortSignal.timeout(20000)});
     const raw=await response.text();
     let gateway={}; try{gateway=raw?JSON.parse(raw):{};}catch{throw new Error("Respons Cashi bukan JSON yang valid.");}
     if(!response.ok||gateway?.success!==true) throw new Error(gateway?.message||gateway?.error||`Cashi menolak pembuatan pembayaran (HTTP ${response.status}).`);
@@ -47,13 +63,13 @@ Deno.serve(async (req) => {
     // Cashi documents a 0.7% admin fee. Its check-status response may report
     // the final QRIS amount (base + fee/unique amount); never show an amount
     // outside the tolerance accepted by check-payment.
-    const maxPayable=3500+Math.ceil(3500*0.007);
-    const calculatedPayable=Math.ceil(3500*1.007);
-    const payableAmount=Number.isSafeInteger(gatewayAmount)&&gatewayAmount>3500&&gatewayAmount<=maxPayable
+    const maxPayable=requestedAmount+Math.ceil(requestedAmount*0.007);
+    const calculatedPayable=Math.ceil(requestedAmount*1.007);
+    const payableAmount=Number.isSafeInteger(gatewayAmount)&&gatewayAmount>=requestedAmount&&gatewayAmount<=maxPayable
       ? gatewayAmount : calculatedPayable;
     return json({ok:true,paymentId:order.id,orderId:providerReference,
-      amount:payableAmount,requestedAmount:3500,cashiFeeRate:gateway.fee??0.7,
-      platformFee:1500,creatorNet:2000,qrUrl,checkoutUrl,
+      amount:payableAmount,requestedAmount,cashiFeeRate:gateway.fee??0.7,
+      platformFee:Number(order.platform_fee),creatorNet:Number(order.creator_net),qrUrl,checkoutUrl,
       expiresAt:gateway.expires_at??null},201);
   } catch(error) {
     await db.from("auto_link_orders").update({status:"failed"}).eq("id",order.id).eq("status","pending");
