@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <link rel="icon" type="image/x-icon" href="/assets/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/favicon-180.png">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f4f6fb">
+  <title>Pengaturan Halaman Auto Link — BEARN Admin</title>
+  <link rel="stylesheet" href="/css/admin-withdraw.css"><link rel="stylesheet" href="/css/admin-auto-link-settings.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script type="module" src="/js/admin-auto-link-settings.js"></script>
+</head>
+<body data-auth="required">
+<header class="admin-topbar"><a class="admin-brand" href="/dashboard.html"><span class="brand-mark">B</span><span>BEARN <small>ADMIN PANEL</small></span></a>
+<nav><a href="/admin/all-links.html">Semua Link</a><a href="/admin/withdraw.html">Withdraw</a><a href="/admin/payment-link-requests.html">Payment Link</a><a href="/admin/tag2.html">Pengaturan Tag 2</a><a class="active" href="/admin/auto-link-settings.html">Halaman Auto Link</a></nav>
+<button id="adminLogout" class="logout-button" type="button">Keluar</button></header>
+<main class="admin-shell">
+<section class="admin-heading"><div><span class="eyebrow">PUBLIC PAGE CUSTOMIZATION</span><h1>Pengaturan Halaman Auto Link</h1><p>Atur teks berjalan di bagian atas dan tautan media sosial yang tampil pada halaman Akses Langsung Auto Link.</p></div><a class="button button-light" href="/dashboard.html">Kembali ke Dashboard</a></section>
+<div id="adminMessage" class="admin-message" role="status">Memeriksa akses admin…</div>
+<section id="adminContent" class="auto-settings-grid" hidden>
+<article class="queue-card settings-card"><div class="settings-card-head"><span class="settings-icon"><i class="fa-solid fa-bullhorn"></i></span><div><h2>Banner teks berjalan</h2><p>Banner ini tampil paling atas pada halaman konten. Pengunjung yang mengekliknya akan diarahkan ke halaman pendaftaran.</p></div></div>
+<label class="admin-field">Teks ajakan<textarea id="tickerText" rows="3" maxlength="240" placeholder="Gabung bersama BEARN dan mulai buat link kamu sendiri!"></textarea><small>Maksimal 240 karakter.</small></label>
+<label class="admin-field">Link tujuan saat banner diklik<input id="registerUrl" type="url" placeholder="/register.html"></label>
+<div class="settings-preview"><span class="preview-label">PRATINJAU BANNER</span><div class="preview-ticker"><span>📣 GABUNG BEARN</span><b id="tickerPreview">Gabung bersama BEARN dan mulai buat link kamu sendiri!</b><i class="fa-solid fa-arrow-up-right-from-square"></i></div></div>
+</article>
+<article class="queue-card settings-card social-card"><div class="settings-card-head"><span class="settings-icon"><i class="fa-solid fa-share-nodes"></i></span><div><h2>Media sosial / Grup resmi</h2><p>Tambahkan tautan komunitas resmi BEARN. Tautan aktif akan muncul di bawah tombol Like dan Share pada halaman Auto Link.</p></div></div>
+<div id="socialRows" class="social-rows"></div><button id="addSocial" class="button button-light add-social" type="button"><i class="fa-solid fa-plus"></i> Tambah media sosial</button>
+<div class="settings-hint"><i class="fa-solid fa-circle-info"></i> Platform yang tersedia: Telegram, WhatsApp, Facebook, YouTube, dan X. Kamu bisa menambahkan beberapa grup atau channel.</div>
+</article>
+<div class="settings-actions"><span>Perubahan berlaku untuk halaman Akses Langsung Auto Link setelah disimpan.</span><button id="saveSettings" class="button button-success" type="button"><i class="fa-solid fa-floppy-disk"></i> Simpan Pengaturan</button></div>
+</section>
+<section id="accessDenied" class="access-denied" hidden><h2>Akses admin diperlukan</h2><p>Masuk menggunakan akun dengan role admin BEARN.</p><a class="button" href="/dashboard.html">Kembali</a></section>
+</main>
+<script src="/js/page-header.js" defer></script>
+</body></html>
