@@ -17,3 +17,9 @@ Profile role changes are guarded against self-promotion. Admin role assignment m
 
 - Jalankan `08_link_sales_checkout.sql` setelah migrasi 00–07 untuk order Auto Link, pencatatan penjualan, saldo hasil pembayaran, dan RPC metrik dashboard/My Link.
 - Payment status `paid` hanya boleh diubah oleh webhook server yang sudah memverifikasi tanda tangan provider.
+
+
+## Halaman Akses Langsung Auto Link
+- Jalankan `supabase/39_auto_direct_public_page.sql` setelah skema Auto Link dan migrasi 37 terpasang.
+- Migrasi ini membuat pengaturan banner/media sosial, metrik view, dan like untuk halaman `/api/auto-direct`.
+- Panel admin pengaturan publik tersedia di `/admin/auto-link-settings.html`.
