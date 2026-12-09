@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <link rel="icon" type="image/x-icon" href="/assets/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/favicon-180.png">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f4f6fb">
+  <title>Pengaturan Iklan Go — BEARN Admin</title>
+  <link rel="stylesheet" href="/css/admin-withdraw.css"><link rel="stylesheet" href="/css/admin-go-ads.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script type="module" src="/js/admin-go-ads.js"></script>
+</head>
+<body data-auth="required">
+<header class="admin-topbar"><a class="admin-brand" href="/dashboard.html"><span class="brand-mark">B</span><span>BEARN <small>ADMIN PANEL</small></span></a>
+<nav><a href="/admin/all-links.html">Semua Link</a><a href="/admin/withdraw.html">Withdraw</a><a href="/admin/payment-link-requests.html">Payment Link</a><a href="/admin/tag2.html">Pengaturan Tag 2</a><a href="/admin/auto-link-settings.html">Halaman Auto Link</a><a class="active" href="/admin/go-ads.html">Iklan Halaman Go</a></nav>
+<button id="adminLogout" class="logout-button" type="button">Keluar</button></header>
+<main class="admin-shell">
+  <section class="admin-heading"><div><span class="eyebrow">GO PAGE ADVERTISEMENT</span><h1>Pengaturan Iklan Halaman Go</h1><p>Atur tiga slot iklan pada halaman Go. Gunakan tautan gambar atau kode embed Dropbox, lalu tentukan alamat tujuan saat gambar diklik.</p></div><a class="button button-light" href="/go.html" target="_blank" rel="noopener">Lihat Halaman Go ↗</a></section>
+  <div id="adminMessage" class="admin-message" role="status">Memeriksa akses admin…</div>
+  <section id="adminContent" class="go-ads-grid" hidden>
+    <article class="queue-card ad-slot-card" data-slot="top">
+      <div class="ad-slot-head"><span class="slot-number">01</span><div><h2>Iklan Atas</h2><p>Ditampilkan di bawah judul halaman Go.</p></div><span class="slot-status" id="status-top">Belum diatur</span></div>
+      <label class="admin-field">Judul / nama iklan<input id="title-top" type="text" maxlength="120" placeholder="Contoh: Promo BEARN"></label>
+      <label class="admin-field">Link gambar atau kode embed Dropbox<textarea id="image-top" rows="3" placeholder="Tempel tautan berbagi Dropbox atau kode embed Dropbox di sini"></textarea><small>Gunakan file gambar yang dibagikan dari Dropbox. Sistem akan menyesuaikan ukuran berdasarkan dimensi gambar.</small></label>
+      <label class="admin-field">Link tujuan saat gambar diklik<input id="target-top" type="url" placeholder="https://website-tujuan.com"></label>
+      <label class="admin-field">Teks alternatif gambar<input id="alt-top" type="text" maxlength="160" placeholder="Deskripsi singkat gambar"></label>
+      <div class="ad-preview-wrap"><span>PRATINJAU GAMBAR</span><div class="ad-preview" id="preview-top"><small>Pratinjau akan tampil di sini.</small></div></div>
+      <label class="admin-toggle"><input id="active-top" type="checkbox"> Tampilkan iklan ini di halaman Go</label>
+      <div class="slot-actions"><button class="button button-success save-slot" data-slot="top" type="button">Simpan Iklan Atas</button><button class="button button-danger delete-slot" data-slot="top" type="button">Hapus</button></div>
+    </article>
+    <article class="queue-card ad-slot-card" data-slot="middle">
+      <div class="ad-slot-head"><span class="slot-number">02</span><div><h2>Iklan Tengah</h2><p>Ditampilkan di antara pilihan akses.</p></div><span class="slot-status" id="status-middle">Belum diatur</span></div>
+      <label class="admin-field">Judul / nama iklan<input id="title-middle" type="text" maxlength="120" placeholder="Contoh: Promo BEARN"></label>
+      <label class="admin-field">Link gambar atau kode embed Dropbox<textarea id="image-middle" rows="3" placeholder="Tempel tautan berbagi Dropbox atau kode embed Dropbox di sini"></textarea><small>Gunakan file gambar yang dibagikan dari Dropbox. Sistem akan menyesuaikan ukuran berdasarkan dimensi gambar.</small></label>
+      <label class="admin-field">Link tujuan saat gambar diklik<input id="target-middle" type="url" placeholder="https://website-tujuan.com"></label>
+      <label class="admin-field">Teks alternatif gambar<input id="alt-middle" type="text" maxlength="160" placeholder="Deskripsi singkat gambar"></label>
+      <div class="ad-preview-wrap"><span>PRATINJAU GAMBAR</span><div class="ad-preview" id="preview-middle"><small>Pratinjau akan tampil di sini.</small></div></div>
+      <label class="admin-toggle"><input id="active-middle" type="checkbox"> Tampilkan iklan ini di halaman Go</label>
+      <div class="slot-actions"><button class="button button-success save-slot" data-slot="middle" type="button">Simpan Iklan Tengah</button><button class="button button-danger delete-slot" data-slot="middle" type="button">Hapus</button></div>
+    </article>
+    <article class="queue-card ad-slot-card" data-slot="bottom">
+      <div class="ad-slot-head"><span class="slot-number">03</span><div><h2>Iklan Bawah</h2><p>Ditampilkan di bagian bawah pilihan akses.</p></div><span class="slot-status" id="status-bottom">Belum diatur</span></div>
+      <label class="admin-field">Judul / nama iklan<input id="title-bottom" type="text" maxlength="120" placeholder="Contoh: Promo BEARN"></label>
+      <label class="admin-field">Link gambar atau kode embed Dropbox<textarea id="image-bottom" rows="3" placeholder="Tempel tautan berbagi Dropbox atau kode embed Dropbox di sini"></textarea><small>Gunakan file gambar yang dibagikan dari Dropbox. Sistem akan menyesuaikan ukuran berdasarkan dimensi gambar.</small></label>
+      <label class="admin-field">Link tujuan saat gambar diklik<input id="target-bottom" type="url" placeholder="https://website-tujuan.com"></label>
+      <label class="admin-field">Teks alternatif gambar<input id="alt-bottom" type="text" maxlength="160" placeholder="Deskripsi singkat gambar"></label>
+      <div class="ad-preview-wrap"><span>PRATINJAU GAMBAR</span><div class="ad-preview" id="preview-bottom"><small>Pratinjau akan tampil di sini.</small></div></div>
+      <label class="admin-toggle"><input id="active-bottom" type="checkbox"> Tampilkan iklan ini di halaman Go</label>
+      <div class="slot-actions"><button class="button button-success save-slot" data-slot="bottom" type="button">Simpan Iklan Bawah</button><button class="button button-danger delete-slot" data-slot="bottom" type="button">Hapus</button></div>
+    </article>
+  </section>
+  <section id="accessDenied" class="access-denied" hidden><h2>Akses admin diperlukan</h2><p>Masuk menggunakan akun dengan role admin BEARN.</p><a class="button" href="/dashboard.html">Kembali</a></section>
+</main>
+<script src="/js/page-header.js" defer></script>
+</body></html>
