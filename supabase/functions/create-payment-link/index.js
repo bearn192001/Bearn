@@ -27,6 +27,16 @@ Deno.serve(async (req) => {
   if (!/^[A-Za-z0-9_-]{3,80}$/.test(slug)) return json({ ok: false, message: "Payment Link tidak valid." }, 400);
 
   const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  // Public checkout supports guests. A valid signed-in session is optional and
+  // is recorded only as buyer metadata; it is never required for payment/access.
+  let buyerUserId = null;
+  const bearer = String(req.headers.get("authorization") || "").match(/^Bearer\s+(.+)$/i)?.[1] || "";
+  if (bearer) {
+    try {
+      const { data } = await db.auth.getUser(bearer);
+      buyerUserId = data?.user?.id || null;
+    } catch { buyerUserId = null; }
+  }
   const { data: link, error: linkError } = await db.from("payment_links")
     .select("id,title,slug,price,is_active")
     .eq("slug", slug).eq("is_active", true).maybeSingle();
@@ -38,22 +48,23 @@ Deno.serve(async (req) => {
     return json({ ok: false, message: "Nominal Payment Link tidak valid." }, 400);
   }
 
-  const feeRate = amount < 10000 ? 0.30 : amount <= 30000 ? 0.20 : 0.15;
-  const platformFee = Math.round(amount * feeRate);
-  const creatorNet = amount - platformFee;
-
   let order = null;
   try {
+    // Migration 33's BEFORE INSERT trigger derives the billed amount and
+    // revenue split from payment_links.price. Keep SQL as the single source
+    // of truth instead of duplicating the fee formula here.
     const { data, error } = await db.from("payment_link_orders").insert({
       payment_link_id: link.id,
-      gross_amount: amount,
-      platform_fee: platformFee,
-      creator_net: creatorNet,
+      buyer_user_id: buyerUserId,
       status: "pending",
       provider: "CASHI"
     }).select("id,gross_amount,platform_fee,creator_net").single();
     if (error || !data?.id) throw new Error(`Gagal membuat order di Supabase: ${error?.message || "ID order tidak ditemukan."}`);
     order = data;
+    if (Number(order.gross_amount) !== amount || !Number.isSafeInteger(Number(order.platform_fee)) ||
+        Number(order.creator_net) !== amount - Number(order.platform_fee)) {
+      throw new Error("Nominal atau pembagian pendapatan Payment Link tidak sesuai data database.");
+    }
 
     const merchantOrderId = `BEARNPL-${String(order.id).replaceAll("-", "").toUpperCase()}`;
     const response = await fetch("https://cashi.id/api/create-order", {
