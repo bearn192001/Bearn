@@ -46,8 +46,10 @@ function parseMoney(value) {
   return Number.isSafeInteger(amount) ? amount : NaN;
 }
 function validCashiPaidAmount(expected, paid) {
-  // The buyer is charged base price + the separately displayed Cashi admin fee.
-  return Number.isSafeInteger(expected) && Number.isSafeInteger(paid) && paid === expected;
+  // Cashi's check-status example can report a settled amount above create-order.amount.
+  // Trust only the authenticated provider response and matching order reference;
+  // the creator/platform split always remains based on the saved base price.
+  return Number.isSafeInteger(expected) && Number.isSafeInteger(paid) && paid >= expected;
 }
 async function checkCashiStatus(orderId, apiKey) {
   const response = await fetch(`https://cashi.id/api/check-status/${encodeURIComponent(orderId)}`, {
@@ -83,7 +85,7 @@ Deno.serve(async (req) => {
     .select("id,status,gross_amount,buyer_total_amount,provider,provider_reference,provider_merchant_reference")
     .eq("id", paymentId).maybeSingle();
   if (readError) return json({ ok: false, message: `Gagal membaca order Supabase: ${readError.message}` }, 500);
-  if (!order || order.provider !== "CASHI" || Number(order.gross_amount) !== 2500) return json({ ok: false, message: "Transaksi tidak ditemukan atau tidak valid." }, 404);
+  if (!order || order.provider !== "CASHI" || !Number.isSafeInteger(Number(order.gross_amount)) || Number(order.gross_amount) < 2000) return json({ ok: false, message: "Transaksi tidak ditemukan atau tidak valid." }, 404);
   if (order.status === "paid") return json({ ok: true, status: "paid", verifiedBy: "database" });
 
   const candidates = [...new Set([String(order.provider_reference || "").trim(), String(order.provider_merchant_reference || "").trim()].filter(Boolean))];
@@ -112,12 +114,12 @@ Deno.serve(async (req) => {
     return json({ ok: true, status: order.status, gatewayStatus: gatewayStatus || null, message: "Cashi belum mengonfirmasi pembayaran sebagai SETTLED." });
   }
 
-  const expected = Number(order.buyer_total_amount ?? order.gross_amount);
+  const expected = Number(order.gross_amount);
   const rawPaid = pickAmount(transaction?.amount, transaction?.paid_amount, transaction?.total_amount);
   const paid = parseMoney(rawPaid);
   if (!validCashiPaidAmount(expected, paid)) {
     return json({ ok: false, status: order.status,
-      message: "Nominal transaksi Cashi tidak sama dengan total tagihan termasuk biaya admin.",
+      message: "Nominal penyelesaian Cashi lebih kecil dari nominal order BEARN.",
       expectedAmount: expected, paidAmount: Number.isFinite(paid) ? paid : null,
       maxExpectedAmount: expected }, 409);
   }
