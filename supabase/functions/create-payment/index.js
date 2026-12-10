@@ -30,10 +30,12 @@ Deno.serve(async (req) => {
   if(orderError||!order?.id) return json({ok:false,message:"Gagal membuat order di Supabase: "+(orderError?.message||"ID order tidak ditemukan")},500);
   const requestedAmount=Number(order.gross_amount);
   const payableAmount=Number(order.buyer_total_amount);
-  const expectedAdminFee=Math.ceil(requestedAmount*0.007);
-  if(!Number.isSafeInteger(requestedAmount)||requestedAmount!==2500||!Number.isSafeInteger(payableAmount)||payableAmount!==requestedAmount+expectedAdminFee) {
+  // Cashi receives the exact buyer total stored by the database. Migration 41
+  // aligns this with the link price; do not estimate Cashi's undocumented fee.
+  if(!Number.isSafeInteger(requestedAmount)||requestedAmount<2000||requestedAmount>10000000||
+     !Number.isSafeInteger(payableAmount)||payableAmount!==requestedAmount) {
     await db.from("auto_link_orders").update({status:"failed"}).eq("id",order.id).eq("status","pending");
-    return json({ok:false,message:"Nominal Auto Link pada database bukan Rp2.500. Jalankan migrasi AutoLink Rp2.500 terlebih dahulu."},409);
+    return json({ok:false,message:"Nominal order Auto Link tidak valid atau belum selaras dengan harga link. Periksa dan jalankan migrasi 41."},409);
   }
   const merchantOrderId="BEARNAL-"+String(order.id).replaceAll("-","").toUpperCase();
   try {
@@ -61,11 +63,8 @@ Deno.serve(async (req) => {
       .update({provider_payload:gateway})
       .eq("id",order.id).eq("status","pending");
 
-    const reportedFeeRate=Number(gateway.fee);
-    const cashiFeeRate=Number.isFinite(reportedFeeRate)&&reportedFeeRate>=0&&reportedFeeRate<=0.7?reportedFeeRate:0.7;
-    const adminFee=expectedAdminFee;
     return json({ok:true,paymentId:order.id,orderId:providerReference,
-      amount:payableAmount,requestedAmount,adminFee,cashiFeeRate,
+      amount:payableAmount,requestedAmount,adminFee:0,cashiFee:gateway.fee??null,
       platformFee:Number(order.platform_fee),creatorNet:Number(order.creator_net),qrUrl,checkoutUrl,
       expiresAt:gateway.expires_at??null},201);
   } catch(error) {
