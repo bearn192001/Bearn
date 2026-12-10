@@ -17,12 +17,20 @@ function safeEqual(a, b) {
   return diff === 0;
 }
 function parseMoney(value) {
-  if (typeof value === "number") return Number.isFinite(value) ? value : NaN;
-  let normalized = String(value ?? "").trim().replace(/[\sRp]/gi, "");
-  if (!normalized) return NaN;
-  if (/^\d{1,3}([.,]\d{3})+$/.test(normalized)) normalized = normalized.replace(/[.,]/g, "");
-  else normalized = normalized.replace(/,/g, "");
-  return Number(normalized);
+  if (typeof value === "number") return Number.isSafeInteger(value) ? value : NaN;
+  let text = String(value ?? "").trim().replace(/[\s\u00a0]/g, "").replace(/^(?:IDR|Rp)/i, "");
+  if (!text) return NaN;
+  if (/^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(text)) {
+    text = text.replace(/\./g, "").replace(/,\d{1,2}$/, "");
+  } else if (/^\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/.test(text)) {
+    text = text.replace(/,/g, "").replace(/\.\d{1,2}$/, "");
+  } else if (/^\d+[.,]\d{1,2}$/.test(text)) {
+    text = text.replace(/[.,]\d{1,2}$/, "");
+  } else {
+    text = text.replace(/[.,]/g, "");
+  }
+  const amount = Number(text);
+  return Number.isSafeInteger(amount) ? amount : NaN;
 }
 function validCashiPaidAmount(expected, paid) {
   const feeCeiling = Math.ceil(expected * 0.007);
