@@ -2,7 +2,9 @@ import { init } from '/js/core.js';
 import { param } from '/js/flow-common.js';
 
 const $ = (id) => document.getElementById(id);
+const accessKey = (slug) => `bearn:payment-link-access:${slug}`;
 let paymentId = '';
+let returningSlug = '';
 let verifying = false;
 
 function setError(message) {
@@ -18,14 +20,12 @@ function setError(message) {
 function appendLinkedText(container, value) {
   container.replaceChildren();
   const text = String(value || '');
-  // Render plain text only, converting HTTP(S) and www. addresses into safe links.
   const urlPattern = /https?:\/\/[^\s<>"']+|www\.[^\s<>"']+/gi;
   let cursor = 0;
   for (const match of text.matchAll(urlPattern)) {
     const rawUrl = match[0];
     const start = match.index ?? 0;
     if (start > cursor) container.append(document.createTextNode(text.slice(cursor, start)));
-
     let cleanUrl = rawUrl;
     let trailing = '';
     while (/[.,!?;:)]$/.test(cleanUrl)) {
@@ -46,6 +46,75 @@ function appendLinkedText(container, value) {
   if (cursor < text.length) container.append(document.createTextNode(text.slice(cursor)));
 }
 
+function showPurchasedContent(data, returning = false) {
+  $('verificationState').hidden = true;
+  $('verificationError').hidden = true;
+  $('purchasedContent').hidden = false;
+  $('contentTitle').textContent = data.title || 'Payment Link';
+  appendLinkedText($('contentDescription'), data.description || 'Konten untuk Payment Link ini belum ditambahkan.');
+  const destination = $('contentDestination');
+  if (destination) {
+    const url = String(data.destination_url || '').trim();
+    let safeUrl = '';
+    try {
+      const parsed = new URL(url);
+      if (['http:', 'https:'].includes(parsed.protocol)) safeUrl = parsed.href;
+    } catch {}
+    destination.hidden = !safeUrl;
+    if (safeUrl) destination.href = safeUrl;
+  }
+  $('statusMark').textContent = '✓';
+  $('statusMark').classList.remove('error-mark');
+  $('statusEyebrow').textContent = returning ? 'PURCHASE ACCESS RESTORED' : 'PAYMENT CONFIRMED';
+  $('paidTitle').textContent = 'Akses berhasil dibuka';
+  $('paidDescription').textContent = returning
+    ? 'Pembelian sebelumnya ditemukan. Kamu dapat melihat konten ini kembali.'
+    : 'Pembayaran berhasil diverifikasi. Konten Payment Link sudah siap dibuka.';
+  $('dashboardLink').hidden = false;
+}
+
+async function verifyPaidOrder(client) {
+  if (!paymentId) throw new Error('ID transaksi tidak ditemukan.');
+  const { data, error } = await client.functions.invoke('payment-link-payment-access', {
+    body: { paymentId }
+  });
+  if (error) {
+    let detail = error.message || 'Pembayaran belum terverifikasi.';
+    try {
+      const payload = await error.context?.json?.();
+      if (payload?.message) detail = payload.message;
+    } catch {}
+    throw new Error(detail);
+  }
+  if (!data?.ok) throw new Error(data?.message || 'Pembayaran belum terverifikasi.');
+  if (data.accessToken && data.slug) {
+    try { localStorage.setItem(accessKey(data.slug), data.accessToken); } catch {}
+  }
+  showPurchasedContent(data, false);
+}
+
+async function verifyReturningAccess(client) {
+  if (!returningSlug) throw new Error('Slug Payment Link tidak ditemukan.');
+  let accessToken = '';
+  try { accessToken = localStorage.getItem(accessKey(returningSlug)) || ''; } catch {}
+  const { data, error } = await client.functions.invoke('payment-link-content-access', {
+    body: { slug: returningSlug, accessToken }
+  });
+  if (error) {
+    let detail = error.message || 'Akses pembelian belum dapat dipulihkan.';
+    try {
+      const payload = await error.context?.json?.();
+      if (payload?.message) detail = payload.message;
+    } catch {}
+    throw new Error(detail);
+  }
+  if (!data?.ok) {
+    try { localStorage.removeItem(accessKey(returningSlug)); } catch {}
+    throw new Error(data?.message || 'Akses pembelian tidak ditemukan.');
+  }
+  showPurchasedContent(data, true);
+}
+
 async function verifyAndShow() {
   if (verifying) return;
   verifying = true;
@@ -58,34 +127,11 @@ async function verifyAndShow() {
   $('statusMark').classList.remove('error-mark');
 
   try {
-    if (!paymentId) throw new Error('ID transaksi tidak ditemukan.');
-
-    // init() requires the Supabase browser SDK, loaded before this module in the HTML.
     await init();
     const client = window.BEARN?.client;
     if (!client) throw new Error('Koneksi Supabase belum tersedia. Pastikan SDK dan konfigurasi Supabase termuat.');
-
-    const { data, error } = await client.functions.invoke('payment-link-payment-access', {
-      body: { paymentId }
-    });
-    if (error) {
-      let detail = error.message || 'Pembayaran belum terverifikasi.';
-      try {
-        const payload = await error.context?.json?.();
-        if (payload?.message) detail = payload.message;
-      } catch {}
-      throw new Error(detail);
-    }
-    if (!data?.ok) throw new Error(data?.message || 'Pembayaran belum terverifikasi.');
-
-    $('verificationState').hidden = true;
-    $('verificationError').hidden = true;
-    $('purchasedContent').hidden = false;
-    $('contentTitle').textContent = data.title || 'Payment Link';
-    appendLinkedText($('contentDescription'), data.description || 'Konten untuk Payment Link ini belum ditambahkan.');
-    $('statusMark').textContent = '✓';
-    $('statusEyebrow').textContent = 'PAYMENT CONFIRMED';
-    $('dashboardLink').hidden = false;
+    if (paymentId) await verifyPaidOrder(client);
+    else await verifyReturningAccess(client);
   } catch (error) {
     setError(error?.message || 'Verifikasi pembayaran belum berhasil.');
   } finally {
@@ -96,6 +142,7 @@ async function verifyAndShow() {
 
 document.addEventListener('DOMContentLoaded', () => {
   paymentId = param('paid');
+  returningSlug = param('slug');
   $('retryVerification')?.addEventListener('click', verifyAndShow);
   verifyAndShow();
 });

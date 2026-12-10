@@ -154,6 +154,24 @@ async function loadPaymentLink(slug){
  // Public aggregate exposes only the number of verified sales, never buyer/order details.
  const {data:salesCount,error:salesError}=await client.rpc('get_public_payment_link_sales',{p_slug:slug});
  $('plSold').textContent=!salesError&&Number.isFinite(Number(salesCount))?Number(salesCount).toLocaleString('id-ID'):'0';
+
+ // Restore an earlier guest purchase before showing the buy button again.
+ // Logged-in buyers are also checked server-side by the same access endpoint.
+ const storageKey=`bearn:payment-link-access:${slug}`;
+ let savedToken='';
+ try{savedToken=localStorage.getItem(storageKey)||'';}catch{}
+ if(savedToken || (await client.auth.getSession()).data?.session?.user){
+  try{
+   const {data:accessData,error:accessError}=await client.functions.invoke('payment-link-content-access',{
+    body:{slug,accessToken:savedToken}
+   });
+   if(!accessError&&accessData?.ok){
+    location.replace(`/with-payment-link.html?slug=${encodeURIComponent(slug)}`);
+    return;
+   }
+   if(accessData&&!accessData.ok&&savedToken){try{localStorage.removeItem(storageKey);}catch{}}
+  }catch(error){console.warn('[BEARN payment link access restore]',error);}
+ }
  $('paymentLinkCheckout').hidden=false;$('autoCheckout').hidden=true;$('legacyCheckout').hidden=true;
 }
 function openPaymentLinkConfirmation(){
