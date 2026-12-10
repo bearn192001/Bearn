@@ -105,11 +105,14 @@ begin
  if v_role is distinct from 'admin' then raise exception 'Akses ditolak. Hanya admin.'; end if;
  if nullif(trim(p_title),'') is null then raise exception 'Judul wajib diisi.'; end if;
  if p_type='auto' then
+   if p_price is not null and (p_price<2000 or p_price>10000000) then raise exception 'Harga akses Auto Link harus Rp2.000 sampai Rp10.000.000.'; end if;
    update public.auto_links set title=trim(p_title),content_text=coalesce(p_content,content_text),
-     destination_url=coalesce(nullif(trim(p_destination_url),''),destination_url),updated_at=now()
+     destination_url=coalesce(nullif(trim(p_destination_url),''),destination_url),
+     price=case when access_mode in ('paid_direct','choice') then coalesce(p_price,price) else price end,
+     updated_at=now()
    where id=p_link_id and moderation_status<>'deleted';
  elsif p_type='payment' then
-   if p_price is null or p_price<1000 then raise exception 'Harga minimal Rp1.000.'; end if;
+   if p_price is null or p_price<2000 or p_price>10000000 then raise exception 'Harga Payment Link harus Rp2.000 sampai Rp10.000.000 sesuai batas Cashi.'; end if;
    update public.payment_links set title=trim(p_title),description=coalesce(p_description,description),
      destination_url=coalesce(nullif(trim(p_destination_url),''),destination_url),price=p_price
    where id=p_link_id and moderation_status<>'deleted';
