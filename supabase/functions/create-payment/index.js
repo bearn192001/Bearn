@@ -26,20 +26,23 @@ Deno.serve(async (req) => {
   // and creator_net. Do not duplicate the revenue split in Edge Function code.
   const {data:order,error:orderError}=await db.from("auto_link_orders")
     .insert({auto_link_id:link.id,buyer_user_id:buyerUserId,status:"pending",provider:"CASHI"})
-    .select("id,gross_amount,platform_fee,creator_net").single();
+    .select("id,gross_amount,buyer_total_amount,platform_fee,creator_net").single();
   if(orderError||!order?.id) return json({ok:false,message:"Gagal membuat order di Supabase: "+(orderError?.message||"ID order tidak ditemukan")},500);
   const requestedAmount=Number(order.gross_amount);
-  if(!Number.isSafeInteger(requestedAmount)||requestedAmount!==3500) {
+  const payableAmount=Number(order.buyer_total_amount);
+  const expectedAdminFee=Math.ceil(requestedAmount*0.007);
+  if(!Number.isSafeInteger(requestedAmount)||requestedAmount!==2500||!Number.isSafeInteger(payableAmount)||payableAmount!==requestedAmount+expectedAdminFee) {
     await db.from("auto_link_orders").update({status:"failed"}).eq("id",order.id).eq("status","pending");
-    return json({ok:false,message:"Nominal Auto Link pada database tidak sesuai konfigurasi pembayaran."},409);
+    return json({ok:false,message:"Nominal Auto Link pada database bukan Rp2.500. Jalankan migrasi AutoLink Rp2.500 terlebih dahulu."},409);
   }
   const merchantOrderId="BEARNAL-"+String(order.id).replaceAll("-","").toUpperCase();
   try {
     // kode_channel tidak dikirim agar Cashi memakai QRIS Utama default merchant.
-    const response=await fetch("https://cashi.id/api/create-order",{method:"POST",headers:{"x-api-key":cashiKey,"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({amount:requestedAmount,order_id:merchantOrderId}),signal:AbortSignal.timeout(20000)});
+    const response=await fetch("https://cashi.id/api/create-order",{method:"POST",headers:{"x-api-key":cashiKey,"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({amount:payableAmount,order_id:merchantOrderId}),signal:AbortSignal.timeout(20000)});
     const raw=await response.text();
     let gateway={}; try{gateway=raw?JSON.parse(raw):{};}catch{throw new Error("Respons Cashi bukan JSON yang valid.");}
     if(!response.ok||gateway?.success!==true) throw new Error(gateway?.message||gateway?.error||`Cashi menolak pembuatan pembayaran (HTTP ${response.status}).`);
+    if(gateway.amount!==undefined&&Number(gateway.amount)!==payableAmount) throw new Error("Nominal yang dikembalikan Cashi tidak sama dengan total pembayaran BEARN.");
     const providerReference=String(gateway.orderId||gateway.order_id||"").trim();
     const qrUrl=typeof gateway.qrUrl==="string"?gateway.qrUrl:"", checkoutUrl=typeof gateway.checkout_url==="string"?gateway.checkout_url:"";
     if(!providerReference) throw new Error("Respons Cashi tidak berisi orderId.");
@@ -58,14 +61,9 @@ Deno.serve(async (req) => {
       .update({provider_payload:gateway})
       .eq("id",order.id).eq("status","pending");
 
-    const gatewayAmount=Number(gateway.amount);
     const reportedFeeRate=Number(gateway.fee);
     const cashiFeeRate=Number.isFinite(reportedFeeRate)&&reportedFeeRate>=0&&reportedFeeRate<=0.7?reportedFeeRate:0.7;
-    const maxAdminFee=Math.ceil(requestedAmount*0.007);
-    const calculatedAdminFee=Math.ceil(requestedAmount*cashiFeeRate/100);
-    const gatewayExtra=Number.isSafeInteger(gatewayAmount)&&gatewayAmount>requestedAmount?gatewayAmount-requestedAmount:0;
-    const adminFee=gatewayExtra>0&&gatewayExtra<=maxAdminFee?gatewayExtra:calculatedAdminFee;
-    const payableAmount=requestedAmount+adminFee;
+    const adminFee=expectedAdminFee;
     return json({ok:true,paymentId:order.id,orderId:providerReference,
       amount:payableAmount,requestedAmount,adminFee,cashiFeeRate,
       platformFee:Number(order.platform_fee),creatorNet:Number(order.creator_net),qrUrl,checkoutUrl,
