@@ -10,6 +10,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f5f7fb">
   <title>Go — BEARN</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
   <link rel="stylesheet" href="/css/go.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="module" src="/js/go.js"></script>
@@ -17,11 +18,18 @@
 <body>
   <div data-component="navbar"></div>
   <main class="app narrow go-shell">
-    <section class="hero">
-      <span class="eyebrow">BEARN GO</span>
+    <section class="hero go-hero">
+      <span class="eyebrow"><i class="fa-solid fa-bolt" aria-hidden="true"></i> BEARN GO</span>
       <h1 id="goTitle">Membuka Auto Link</h1>
-      <p class="muted" id="goSubtitle">Memeriksa akses link Anda…</p>
+      <div class="go-status" id="goStatus" role="status" aria-live="polite">
+        <span class="go-spinner" aria-hidden="true"></span>
+        <p class="muted" id="goSubtitle">Memeriksa akses link Anda…</p>
+      </div>
     </section>
+    <div class="access-choice-hint" id="accessChoiceHint" hidden>
+      <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+      <span>Pilih salah satu cara akses di bawah ini: <strong>Akses Langsung</strong> atau <strong>Buka dengan Free</strong>.</span>
+    </div>
 
     <section class="endorse-form" data-endorse-slot="top" aria-label="Area promosi pertama"></section>
 
@@ -43,11 +51,11 @@
 
     <section class="access-option access-paid" id="paidOption" hidden aria-label="Akses langsung berbayar">
       <div class="access-copy">
-        <span class="access-kicker">AKSES LANGSUNG · Rp2.500</span>
+        <span class="access-kicker"><i class="fa-solid fa-bolt" aria-hidden="true"></i> AKSES LANGSUNG</span>
         <h2>Buka Link Sekarang</h2>
         <p>Akses langsung setelah pembayaran berhasil. Tanpa tahapan Tag.</p>
       </div>
-      <a class="btn access-button" id="paidStart" href="/payment.html?type=auto"><span class="access-button-icon" aria-hidden="true">⚡</span> Akses Langsung <strong>Rp2.500</strong></a>
+      <a class="btn access-button" id="paidStart" href="/payment.html?type=auto"><i class="fa-solid fa-bolt" aria-hidden="true"></i> Akses Langsung</a>
     </section>
 
     <section class="endorse-form" data-endorse-slot="middle" aria-label="Area promosi kedua"></section>
@@ -58,7 +66,7 @@
         <h2>Lanjut dengan Free</h2>
         <p>Buka link secara gratis dengan menyelesaikan tahapan Tag 1, Tag 2, dan Tag 3.</p>
       </div>
-      <a class="btn access-button" id="freeStart" href="#"><span class="access-button-icon" aria-hidden="true">🎁</span> Buka dengan Free</a>
+      <a class="btn access-button" id="freeStart" href="#"><i class="fa-solid fa-gift" aria-hidden="true"></i> Buka dengan Free</a>
     </section>
 
     <section class="access-option access-instant" id="instantOption" hidden aria-label="Akses langsung">
@@ -67,7 +75,7 @@
         <h2>Buka Tujuan Sekarang</h2>
         <p>Auto Link ini bisa dibuka langsung. Silakan klik tombol di bawah untuk membukanya.</p>
       </div>
-      <a class="btn access-button" id="instantStart" href="#"><span class="access-button-icon" aria-hidden="true">↗</span> Buka Link</a>
+      <a class="btn access-button" id="instantStart" href="#"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Buka Link</a>
     </section>
 
     <section class="endorse-form" data-endorse-slot="bottom" aria-label="Area promosi ketiga"></section>
