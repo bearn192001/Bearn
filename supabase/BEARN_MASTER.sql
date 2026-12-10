@@ -210,8 +210,9 @@ create table if not exists public.auto_link_orders (
   auto_link_id uuid not null references public.auto_links(id) on delete restrict,
   buyer_user_id uuid references auth.users(id) on delete set null,
   buyer_email text,
-  gross_amount bigint not null default 3500 check(gross_amount=3500),
-  creator_net bigint not null default 3500 check(creator_net>=0),
+  gross_amount bigint not null default 2500,
+  buyer_total_amount bigint not null default 2500,
+  creator_net bigint not null default 2000 check(creator_net>=0),
   status text not null default 'pending' check(status in ('pending','paid','failed','expired','refunded')),
   provider text,
   provider_reference text unique,
@@ -355,15 +356,15 @@ grant update (title, destination_url, is_published, access_mode, price, updated_
 grant delete on table public.auto_links to authenticated;
 
 -- 2) Correct the direct Auto Link sale split for new orders.
--- Buyer pays Rp3,500; owner receives Rp2,000; BEARN receives Rp1,500.
+-- Buyer pays Rp2,500; owner receives Rp2,000; BEARN receives Rp500.
 alter table public.auto_link_orders
   add column if not exists platform_fee bigint;
 update public.auto_link_orders
   set platform_fee = gross_amount - creator_net
   where platform_fee is null;
-alter table public.auto_link_orders alter column gross_amount set default 3500;
+alter table public.auto_link_orders alter column gross_amount set default 2500;
 alter table public.auto_link_orders alter column creator_net set default 2000;
-alter table public.auto_link_orders alter column platform_fee set default 1500;
+alter table public.auto_link_orders alter column platform_fee set default 500;
 alter table public.auto_link_orders alter column platform_fee set not null;
 
 do $$
@@ -379,12 +380,26 @@ begin
   end if;
 end $$;
 
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'auto_link_buyer_total_amount_check'
+      and conrelid = 'public.auto_link_orders'::regclass
+  ) then
+    alter table public.auto_link_orders
+      add constraint auto_link_buyer_total_amount_check
+      check (buyer_total_amount >= gross_amount);
+  end if;
+end $$;
+
 create or replace function public.set_auto_link_order_amounts()
 returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
 begin
-  new.gross_amount := 3500;
-  new.platform_fee := 1500;
+  new.gross_amount := 2500;
+  new.platform_fee := 500;
   new.creator_net := 2000;
+  new.buyer_total_amount := 2518;
   return new;
 end;
 $$;
@@ -650,7 +665,7 @@ $$;
 grant execute on function public.get_dashboard_metrics() to authenticated;
 
 -- NOTE: Existing paid Auto Link orders are kept as historical records. The new
--- Rp2,000 / Rp1,500 split applies to new order inserts; no existing wallet balance
+-- Rp2,000 / Rp500 split applies to new order inserts; no existing wallet balance
 -- is silently rewritten by this migration.
 
 
