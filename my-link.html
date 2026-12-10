@@ -14,7 +14,7 @@
     <input type="hidden" id="editLinkId"><input type="hidden" id="editLinkKind">
     <label class="edit-field">Judul<input id="editLinkName" type="text" maxlength="120" required placeholder="Masukkan judul link"></label>
     <label class="edit-field">Teks konten<textarea id="editLinkContent" rows="6" required placeholder="Masukkan teks konten"></textarea></label>
-    <label class="edit-field" id="editPriceField">Harga<input id="editLinkPrice" type="number" min="1000" step="1" inputmode="numeric" placeholder="Contoh: 10000"></label>
+    <label class="edit-field" id="editPriceField">Harga<input id="editLinkPrice" type="number" min="2000" max="10000000" step="1" inputmode="numeric" placeholder="Contoh: 10000"></label>
     <label class="edit-field" id="editTypeField">Jenis<select id="editLinkType"><option value="free_tags">Gratis</option><option value="paid_direct">Akses</option></select></label>
     <div id="editLinkMessage" class="edit-message" role="status"></div>
     <div class="edit-dialog-actions"><button type="button" class="edit-cancel" id="linkEditCancel">Batal</button><button type="submit" class="edit-save" id="linkEditSave">Update</button></div>
