@@ -10,6 +10,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f5f7fb">
   <title>Akses Payment Link — BEARN</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <link rel="stylesheet" href="/css/with-payment-link.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="module" src="/js/with-payment-link.js"></script>
@@ -31,7 +32,10 @@
         <span class="content-tag">PAYMENT LINK</span>
         <h1 id="contentTitle"></h1>
         <div id="contentDescription" class="content-description"></div>
-        <p class="content-footnote">Pembayaran berhasil diverifikasi. Simpan halaman ini agar konten dapat dibuka kembali selama link masih aktif.</p>
+        <a id="contentDestination" class="destination-btn btn primary-btn" href="#" target="_blank" rel="noopener noreferrer" hidden>
+          <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Buka Link Tujuan
+        </a>
+        <p class="content-footnote">Konten hanya tersedia untuk pembeli yang pembayarannya sudah terverifikasi. Akses pembelian tersimpan di perangkat ini agar dapat dibuka kembali selama link masih aktif.</p>
       </article>
 
       <div id="verificationError" class="verification-error" hidden>
