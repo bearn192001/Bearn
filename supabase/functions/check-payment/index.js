@@ -96,7 +96,7 @@ Deno.serve(async (req) => {
     const result = await checkCashiStatus(candidate, cashiApiKey);
     if (!result.ok) { lastMessage = result.message; continue; }
     const returnedId = String(result.transaction.order_id ?? result.transaction.orderId ?? result.payload.order_id ?? result.payload.orderId ?? "").trim();
-    if (returnedId && !candidates.includes(returnedId)) { lastMessage = "Order ID dari Cashi tidak cocok dengan referensi transaksi BEARN."; continue; }
+    if (!returnedId || !candidates.includes(returnedId)) { lastMessage = "Order ID dari Cashi kosong atau tidak cocok dengan referensi transaksi BEARN."; continue; }
     transaction = result.transaction;
     gatewayStatus = String(transaction.status ?? result.payload.status ?? "").toUpperCase();
     if (gatewayStatus === "SETTLED") break;
@@ -114,14 +114,15 @@ Deno.serve(async (req) => {
     return json({ ok: true, status: order.status, gatewayStatus: gatewayStatus || null, message: "Cashi belum mengonfirmasi pembayaran sebagai SETTLED." });
   }
 
-  const expected = Number(order.gross_amount);
+  // Compare against the immutable buyer total for this order. Older pending
+  // orders may have a historical buyer_total_amount different from gross_amount.
+  const expected = Number(order.buyer_total_amount ?? order.gross_amount);
   const rawPaid = pickAmount(transaction?.amount, transaction?.paid_amount, transaction?.total_amount);
   const paid = parseMoney(rawPaid);
   if (!validCashiPaidAmount(expected, paid)) {
     return json({ ok: false, status: order.status,
-      message: "Nominal penyelesaian Cashi lebih kecil dari nominal order BEARN.",
-      expectedAmount: expected, paidAmount: Number.isFinite(paid) ? paid : null,
-      maxExpectedAmount: expected }, 409);
+      message: "Nominal penyelesaian Cashi lebih kecil dari total pembayaran order BEARN.",
+      expectedAmount: expected, paidAmount: Number.isFinite(paid) ? paid : null }, 409);
   }
 
   const { error: updateError } = await db.from("auto_link_orders")
