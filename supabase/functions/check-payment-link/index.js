@@ -89,8 +89,8 @@ Deno.serve(async (req) => {
       }
       const tx = unwrap(payload);
       const returnedId = String(tx.order_id ?? tx.orderId ?? payload.order_id ?? payload.orderId ?? "").trim();
-      if (returnedId && !refs.includes(returnedId)) {
-        lastMessage = "Order ID dari Cashi tidak cocok dengan referensi BEARN.";
+      if (!returnedId || !refs.includes(returnedId)) {
+        lastMessage = "Order ID dari Cashi kosong atau tidak cocok dengan referensi BEARN.";
         continue;
       }
       transaction = tx;
