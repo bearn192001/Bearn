@@ -33,8 +33,10 @@ function parseMoney(value) {
   return Number.isSafeInteger(amount) ? amount : NaN;
 }
 function validCashiPaidAmount(expected, paid) {
-  const feeCeiling = Math.ceil(expected * 0.007);
-  return Number.isSafeInteger(expected) && Number.isSafeInteger(paid) && paid >= expected && paid <= expected + feeCeiling;
+  // Cashi's signed PAYMENT_SETTLED payload is authoritative; the sample
+  // check-status response can exceed create-order.amount. Never credit more
+  // than the stored creator_net/platform split when an overpayment is reported.
+  return Number.isSafeInteger(expected) && Number.isSafeInteger(paid) && paid >= expected;
 }
 async function verifySignature(rawBody, signature, secret) {
   const key = await crypto.subtle.importKey(
@@ -101,8 +103,9 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false }
   });
 
-  // Auto Link orders use fixed Rp2,500. Payment Link orders use the
-  // creator-defined price snapshot stored when the order was created.
+  // Both order types are matched against the immutable amount snapshot saved
+  // when the order was created. Auto Link price comes from auto_links.price;
+  // Payment Link price comes from payment_links.price.
   let order = null;
   let orderType = "";
   let lookupError = null;
@@ -110,7 +113,6 @@ Deno.serve(async (req) => {
     const result = await db.from("auto_link_orders")
       .select("id,status,gross_amount,buyer_total_amount,provider")
       .eq("provider", "CASHI")
-      .eq("gross_amount", 2500)
       .eq(column, orderId)
       .maybeSingle();
     if (result.error) { lookupError = result.error; break; }
@@ -139,24 +141,22 @@ Deno.serve(async (req) => {
 
   const rawPaidAmount = [data.amount, data.paid_amount, data.total_amount, payload?.amount]
     .find(value => value !== undefined && value !== null && String(value).trim() !== "");
-  const expectedAmount = Number(order.buyer_total_amount ?? order.gross_amount);
+  const expectedAmount = Number(order.gross_amount);
   const paidAmount = parseMoney(rawPaidAmount);
   if (rawPaidAmount === undefined) {
     return json({ ok: true, pendingVerification: true, reason: "amount_missing_check_status_required", orderId });
   }
-  const amountMatches = orderType === "auto"
-    ? Number.isSafeInteger(expectedAmount) && Number.isSafeInteger(paidAmount) && paidAmount === expectedAmount
-    : validCashiPaidAmount(expectedAmount, paidAmount);
+  const amountMatches = validCashiPaidAmount(expectedAmount, paidAmount);
   if (!amountMatches) {
     console.warn("Cashi webhook amount mismatch", { orderId, expectedAmount, paidAmount: Number.isFinite(paidAmount) ? paidAmount : null });
-    return json({ ok: false, message: "Nominal transaksi Cashi tidak sama dengan total tagihan termasuk biaya admin." }, 400);
+    return json({ ok: false, message: "Nominal penyelesaian Cashi lebih kecil dari nominal order BEARN." }, 400);
   }
 
   const table = orderType === "auto" ? "auto_link_orders" : "payment_link_orders";
   const { data: updated, error: updateError } = await db.from(table)
     .update({ status: "paid", paid_at: new Date().toISOString() })
     .eq("id", order.id)
-    .neq("status", "paid")
+    .in("status", ["pending", "failed", "expired"])
     .select("id,status")
     .maybeSingle();
 
