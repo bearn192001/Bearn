@@ -2,10 +2,9 @@ import { init } from '/js/core.js';
 import { param, message, money } from '/js/flow-common.js';
 
 const $ = (id) => document.getElementById(id);
-const AUTO_AMOUNT = 2500;
 const paymentLinkFeeRate = amount => amount < 10000 ? 0.30 : amount <= 30000 ? 0.20 : 0.15;
 const paymentLinkFee = amount => Math.round(amount * paymentLinkFeeRate(amount));
-let payableAmount = AUTO_AMOUNT;
+let payableAmount = 0;
 let activePaymentId = '';
 let statusTimer = null;
 let statusBusy = false;
@@ -79,6 +78,18 @@ async function initAutoCheckout(slug, client) {
   activeClient = client;
   $('autoCheckout').hidden = false;
   $('legacyCheckout').hidden = true;
+  const { data: autoLink, error: autoLinkError } = await client.from('auto_links')
+    .select('title,slug,price,access_mode,is_published').eq('slug', slug).maybeSingle();
+  const configuredAutoPrice = Number(autoLink?.price);
+  if (autoLinkError || !autoLink || !autoLink.is_published || !['paid_direct', 'choice'].includes(autoLink.access_mode) ||
+      !Number.isSafeInteger(configuredAutoPrice) || configuredAutoPrice < 2000 || configuredAutoPrice > 10000000) {
+    throw new Error('Auto Link tidak tersedia atau nominal aksesnya belum valid.');
+  }
+  payableAmount = configuredAutoPrice;
+  const prePrice = document.querySelector('.price-line strong');
+  if (prePrice) prePrice.textContent = money(configuredAutoPrice);
+  const footnote = document.querySelector('.payment-footnote');
+  if (footnote) footnote.textContent = `Harga akses ${money(configuredAutoPrice)}. Periksa total akhir yang ditampilkan oleh Cashi sebelum menyelesaikan pembayaran.`;
   $('startAutoPayment').addEventListener('click', async () => {
     if ($('startAutoPayment').disabled) return;
     $('startAutoPayment').disabled = true;
@@ -96,13 +107,15 @@ async function initAutoCheckout(slug, client) {
         new Promise(resolve => setTimeout(resolve, 3000))
       ]);
       activePaymentId = payment.paymentId;
-      // Tampilkan nominal yang dikembalikan Cashi (bisa termasuk biaya gateway),
-      // bukan hanya nominal dasar AutoLink BEARN.
-      payableAmount = Number.isSafeInteger(Number(payment.amount)) && Number(payment.amount) >= AUTO_AMOUNT
-        ? Number(payment.amount) : AUTO_AMOUNT;
+      // Cashi create-order echoes the requested base amount. Any provider-side
+      // difference is shown and collected by Cashi, not guessed by BEARN here.
+      payableAmount = Number.isSafeInteger(Number(payment.amount)) && Number(payment.amount) >= 2000
+        ? Number(payment.amount) : Number(payment.requestedAmount);
+      const requested = Number(payment.requestedAmount) || configuredAutoPrice;
+      if (payableAmount !== requested) throw new Error('Nominal dari server tidak sama dengan harga akses Auto Link.');
       $('qrisAmount').textContent = money(payableAmount);
-      $('qrisBaseAmount').textContent = money(Number(payment.requestedAmount) || AUTO_AMOUNT);
-      $('qrisAdminFee').textContent = money(Number(payment.adminFee) || Math.max(0, payableAmount - AUTO_AMOUNT));
+      $('qrisBaseAmount').textContent = money(requested);
+      $('qrisAdminFee').textContent = money(0);
       $('paymentOrderId').textContent = payment.orderId || payment.paymentId;
       const checkoutLink = $('paymentCheckoutLink');
       checkoutLink.hidden = !payment.checkoutUrl;
@@ -145,7 +158,7 @@ async function loadPaymentLink(slug){
  if(statusData?.status==='not_found')throw new Error('Payment Link tidak ditemukan.');
  const {data,error}=await client.from('payment_links').select('title,slug,price,is_active').eq('slug',slug).maybeSingle();
  if(error||!data||!data.is_active)throw new Error('Payment Link tidak ditemukan atau sudah tidak aktif.');
- const price=Number(data.price);if(!Number.isSafeInteger(price)||price<1000)throw new Error('Nominal Payment Link tidak valid.');
+ const price=Number(data.price);if(!Number.isSafeInteger(price)||price<2000||price>10000000)throw new Error('Nominal Payment Link harus Rp2.000 sampai Rp10.000.000.');
  plInfo=data;
  $('plTitle').textContent=data.title;
  $('plAmount').textContent=money(price);
@@ -154,24 +167,6 @@ async function loadPaymentLink(slug){
  // Public aggregate exposes only the number of verified sales, never buyer/order details.
  const {data:salesCount,error:salesError}=await client.rpc('get_public_payment_link_sales',{p_slug:slug});
  $('plSold').textContent=!salesError&&Number.isFinite(Number(salesCount))?Number(salesCount).toLocaleString('id-ID'):'0';
-
- // Restore an earlier guest purchase before showing the buy button again.
- // Logged-in buyers are also checked server-side by the same access endpoint.
- const storageKey=`bearn:payment-link-access:${slug}`;
- let savedToken='';
- try{savedToken=localStorage.getItem(storageKey)||'';}catch{}
- if(savedToken || (await client.auth.getSession()).data?.session?.user){
-  try{
-   const {data:accessData,error:accessError}=await client.functions.invoke('payment-link-content-access',{
-    body:{slug,accessToken:savedToken}
-   });
-   if(!accessError&&accessData?.ok){
-    location.replace(`/with-payment-link.html?slug=${encodeURIComponent(slug)}`);
-    return;
-   }
-   if(accessData&&!accessData.ok&&savedToken){try{localStorage.removeItem(storageKey);}catch{}}
-  }catch(error){console.warn('[BEARN payment link access restore]',error);}
- }
  $('paymentLinkCheckout').hidden=false;$('autoCheckout').hidden=true;$('legacyCheckout').hidden=true;
 }
 function openPaymentLinkConfirmation(){
@@ -205,7 +200,7 @@ async function startPaymentLinkPayment(){
   plPaymentId=data.paymentId;plPayable=Number(data.amount)||Number(data.requestedAmount);
   $('plPayable').textContent=money(plPayable);
   $('plBaseAmount').textContent=money(Number(data.requestedAmount)||Number(plInfo.price));
-  $('plAdminFee').textContent=money(Number(data.adminFee)||Math.max(0,plPayable-Number(plInfo.price)));
+  $('plAdminFee').textContent=money(0);
   $('plOrderId').textContent=data.orderId||data.paymentId;
   $('plCheckoutUrl').hidden=!data.checkoutUrl;if(data.checkoutUrl)$('plCheckoutUrl').href=data.checkoutUrl;
   $('plQr').hidden=!data.qrUrl;$('plQrFallback').hidden=!!data.qrUrl;
@@ -251,10 +246,10 @@ async function initLegacyPayment(type, slug, client) {
   if (error || !data || (type === 'auto' && !data.is_published) || (type === 'payment' && !data.is_active)) {
     message('legacyPaymentMessage', 'Link pembayaran tidak ditemukan atau sudah tidak aktif.'); return;
   }
-  const amount = type === 'auto' ? AUTO_AMOUNT : Number(data.price);
+  const amount = Number(data.price);
   const feeRate = type === 'payment' ? paymentLinkFeeRate(amount) : 0;
-  const fee = type === 'auto' ? 1500 : paymentLinkFee(amount);
-  const net = type === 'auto' ? 2000 : amount - fee;
+  const fee = type === 'auto' ? Math.round(amount * 0.20) : paymentLinkFee(amount);
+  const net = amount - fee;
   $('checkoutType').textContent = type === 'auto' ? 'AUTO LINK DIRECT' : 'PAYMENT LINK';
   $('checkoutTitle').textContent = data.title;
   $('checkoutDescription').textContent = data.description || '';
@@ -272,7 +267,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const type = param('type');
   const slug = param('slug');
   const client = window.BEARN?.client;
-  if (type === 'auto' && slug && client) await initAutoCheckout(slug, client);
+  if (type === 'auto' && slug && client) { try { await initAutoCheckout(slug, client); } catch (error) { $('autoCheckout').hidden = false; $('autoPaymentError').textContent = error.message || 'Auto Link gagal dimuat.'; $('autoPaymentError').hidden = false; } }
   else if (type === 'payment' && slug && client) {
     try {
       await loadPaymentLink(slug);

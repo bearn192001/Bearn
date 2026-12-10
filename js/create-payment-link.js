@@ -59,7 +59,7 @@ async function submitRequest(event){
 }
 async function createLink(event){
   event.preventDefault();const form=event.currentTarget,button=$('createPaymentButton'),d=new FormData(form),title=String(d.get('title')||'').trim(),description=String(d.get('description')||'').trim(),price=Number(d.get('price'));
-  if(!title||!Number.isSafeInteger(price)||price<1000||price>1000000000){statusMessage('paymentCreateMessage','Judul wajib diisi dan nominal harus antara Rp1.000 hingga Rp1.000.000.000.');return;}
+  if(!title||!Number.isSafeInteger(price)||price<2000||price>10000000){statusMessage('paymentCreateMessage','Judul wajib diisi dan nominal harus antara Rp2.000 hingga Rp10.000.000.');return;}
   button.disabled=true;button.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Membuat Payment Link…';
   try{
     const {data:userData,error:userError}=await client.auth.getUser();if(userError||!userData?.user)throw new Error('Sesi login tidak tersedia. Silakan login kembali.');
