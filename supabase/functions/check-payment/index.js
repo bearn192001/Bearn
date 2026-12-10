@@ -27,9 +27,23 @@ function pickAmount(...values) {
   return values.find(value => value !== undefined && value !== null && String(value).trim() !== "");
 }
 function parseMoney(value) {
-  if (typeof value === "number") return Number.isFinite(value) ? value : NaN;
-  const normalized = String(value ?? "").trim().replace(/[\sRp]/gi, "").replace(/,/g, "");
-  return normalized ? Number(normalized) : NaN;
+  if (typeof value === "number") return Number.isSafeInteger(value) ? value : NaN;
+  let text = String(value ?? "").trim().replace(/[\s\u00a0]/g, "").replace(/^(?:IDR|Rp)/i, "");
+  if (!text) return NaN;
+  // Indonesian thousands format: 3.525 or 3.525,00 -> 3525.
+  if (/^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(text)) {
+    text = text.replace(/\./g, "").replace(/,\d{1,2}$/, "");
+  // International format: 3,525.00 -> 3525.
+  } else if (/^\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/.test(text)) {
+    text = text.replace(/,/g, "").replace(/\.\d{1,2}$/, "");
+  // Decimal-only formats (e.g. 3525.00 or 3525,00).
+  } else if (/^\d+[.,]\d{1,2}$/.test(text)) {
+    text = text.replace(/[.,]\d{1,2}$/, "");
+  } else {
+    text = text.replace(/[.,]/g, "");
+  }
+  const amount = Number(text);
+  return Number.isSafeInteger(amount) ? amount : NaN;
 }
 function validCashiPaidAmount(expected, paid) {
   // Cashi documents a 0.7% admin fee. Accept the requested amount itself,
