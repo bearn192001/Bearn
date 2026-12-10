@@ -101,6 +101,8 @@ async function initAutoCheckout(slug, client) {
       payableAmount = Number.isSafeInteger(Number(payment.amount)) && Number(payment.amount) >= AUTO_AMOUNT
         ? Number(payment.amount) : AUTO_AMOUNT;
       $('qrisAmount').textContent = money(payableAmount);
+      $('qrisBaseAmount').textContent = money(Number(payment.requestedAmount) || AUTO_AMOUNT);
+      $('qrisAdminFee').textContent = money(Number(payment.adminFee) || Math.max(0, payableAmount - AUTO_AMOUNT));
       $('paymentOrderId').textContent = payment.orderId || payment.paymentId;
       const checkoutLink = $('paymentCheckoutLink');
       checkoutLink.hidden = !payment.checkoutUrl;
@@ -183,7 +185,10 @@ async function startPaymentLinkPayment(){
   }
   if(!data?.ok)throw new Error(data?.message||'Gagal membuat QRIS Payment Link.');
   plPaymentId=data.paymentId;plPayable=Number(data.amount)||Number(data.requestedAmount);
-  $('plPayable').textContent=money(plPayable);$('plOrderId').textContent=data.orderId||data.paymentId;
+  $('plPayable').textContent=money(plPayable);
+  $('plBaseAmount').textContent=money(Number(data.requestedAmount)||Number(plInfo.price));
+  $('plAdminFee').textContent=money(Number(data.adminFee)||Math.max(0,plPayable-Number(plInfo.price)));
+  $('plOrderId').textContent=data.orderId||data.paymentId;
   $('plCheckoutUrl').hidden=!data.checkoutUrl;if(data.checkoutUrl)$('plCheckoutUrl').href=data.checkoutUrl;
   $('plQr').hidden=!data.qrUrl;$('plQrFallback').hidden=!!data.qrUrl;
   if(data.qrUrl){$('plQr').src=data.qrUrl;$('plQr').onerror=()=>{$('plQr').hidden=true;$('plQrFallback').hidden=false;$('plQrFallback').textContent='QRIS tidak dapat ditampilkan. Gunakan checkout Cashi.';};}
