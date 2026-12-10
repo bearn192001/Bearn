@@ -3,7 +3,7 @@
 All payment processing runs through Supabase Edge Functions. Cloudflare Pages serves the website only; it must not create orders, check Cashi status, release paid content, or receive the Cashi webhook.
 
 ## Database
-For an existing database, ensure migrations `19_cashi_auto_link_payments.sql`, `20_cashi_payment_payload.sql`, and `33_payment_link_cashi_checkout.sql` are applied after their prerequisite migrations. Do not rerun the master SQL on a database that already received incremental migrations.
+For an existing database, ensure migrations `19_cashi_auto_link_payments.sql`, `20_cashi_payment_payload.sql`, `33_payment_link_cashi_checkout.sql`, `40_auto_link_price_2500.sql`, and `41_cashi_amount_alignment.sql` are applied after their prerequisite migrations. Do not rerun the master SQL on a database that already received incremental migrations.
 
 ## Supabase Secrets
 Set `CASHI_API_KEY` and `CASHI_WEBHOOK_SECRET` in Supabase Secrets. Supabase provides `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to deployed Edge Functions. Never put service-role or Cashi API keys in browser JavaScript or Cloudflare Pages.
@@ -45,8 +45,8 @@ No payment flow should call Cloudflare `/api/*` handlers. The old Cloudflare pay
 1. Deploy all seven functions above.
 2. Set both Cashi secrets in Supabase.
 3. Configure the Cashi webhook to the Supabase URL above only.
-4. Test Auto Link Rp3,500; confirm creator earning Rp2,000 exactly once.
-5. Test Payment Link at its saved price; confirm creator earning 90% exactly once.
+4. Test Auto Link at its saved `auto_links.price` (default Rp2,500); confirm the creator receives 80% and BEARN receives 20% exactly once.
+5. Test Payment Link at its saved price; confirm the creator receives the correct net amount for the configured Payment Link fee tier, exactly once.
 6. Test pending, settled, failed, expired, and repeated webhook delivery.
 7. Confirm unpaid orders cannot access destination URLs.
 8. Confirm browser create/check/access calls go to `*.supabase.co/functions/v1/*`, not Cloudflare `/api/*`.
@@ -54,8 +54,8 @@ No payment flow should call Cloudflare `/api/*` handlers. The old Cloudflare pay
 A live Cashi transaction, production webhook signature, Supabase secrets, and wallet credit cannot be proven from this ZIP alone; those checks require the deployed Supabase and Cashi environments.
 
 ## Cashi admin fee and IDR amount handling
-The checkout now keeps the saved Auto Link / Payment Link price as the base amount and displays Cashi's documented fee rate (up to 0.7%) as a separate buyer-side admin fee. The browser receives `requestedAmount`, `adminFee`, and `amount` (the buyer-facing total) from the create-order Edge Function response. The platform fee / creator net calculations remain separate and are not increased by the Cashi admin fee.
+The checkout sends the saved Auto Link / Payment Link price as the exact `amount` to Cashi `create-order`. Do not calculate a buyer-side fee from the response `fee` field: the supplied Cashi documentation does not define that field as a percentage formula. The documented `create-order` response echoes the requested amount, while the documented `check-status` example can report a larger settled amount. Payment verification therefore requires Cashi `SETTLED`, a matching stored order reference, and a settled amount at least equal to the requested base amount. Creator earnings and BEARN platform revenue remain calculated only from the stored base price; any provider-side difference is not credited as creator revenue.
 
-Both status verifiers and the signed webhook parse Indonesian and international formatted IDR strings (for example `3.525`, `3.525,00`, `3,525.00`, and `Rp 3.525`) as integer Rupiah. Payment Link status verification uses the amount returned by Cashi `check-status`; it does not treat the original create-order amount as proof that the buyer paid.
+Both status verifiers and the signed webhook parse Indonesian and international formatted IDR strings (for example `3.525`, `3.525,00`, `3,525.00`, and `Rp 3.525`) as integer Rupiah. Payment Link and Auto Link status verification use Cashi `check-status` or a valid signed webhook; neither treats the original create-order response as proof that the buyer paid.
 
-No new SQL migration is required for this code-only fix. Redeploy the five changed functions (`create-payment`, `check-payment`, `create-payment-link`, `check-payment-link`, and `cashi-webhook`) and publish the updated `payment.html`, `js/payment.js`, and `css/payment.css` to Cloudflare Pages.
+Apply migration `41_cashi_amount_alignment.sql`. Redeploy the six changed functions (`create-payment`, `check-payment`, `auto-link-payment-access`, `create-payment-link`, `check-payment-link`, and `cashi-webhook`) and publish the updated `payment.html`, `js/payment.js`, and admin validation scripts to Cloudflare Pages.
