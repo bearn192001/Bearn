@@ -52,3 +52,10 @@ No payment flow should call Cloudflare `/api/*` handlers. The old Cloudflare pay
 8. Confirm browser create/check/access calls go to `*.supabase.co/functions/v1/*`, not Cloudflare `/api/*`.
 
 A live Cashi transaction, production webhook signature, Supabase secrets, and wallet credit cannot be proven from this ZIP alone; those checks require the deployed Supabase and Cashi environments.
+
+## Cashi admin fee and IDR amount handling
+The checkout now keeps the saved Auto Link / Payment Link price as the base amount and displays Cashi's documented fee rate (up to 0.7%) as a separate buyer-side admin fee. The browser receives `requestedAmount`, `adminFee`, and `amount` (the buyer-facing total) from the create-order Edge Function response. The platform fee / creator net calculations remain separate and are not increased by the Cashi admin fee.
+
+Both status verifiers and the signed webhook parse Indonesian and international formatted IDR strings (for example `3.525`, `3.525,00`, `3,525.00`, and `Rp 3.525`) as integer Rupiah. Payment Link status verification uses the amount returned by Cashi `check-status`; it does not treat the original create-order amount as proof that the buyer paid.
+
+No new SQL migration is required for this code-only fix. Redeploy the five changed functions (`create-payment`, `check-payment`, `create-payment-link`, `check-payment-link`, and `cashi-webhook`) and publish the updated `payment.html`, `js/payment.js`, and `css/payment.css` to Cloudflare Pages.
