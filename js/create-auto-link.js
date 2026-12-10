@@ -93,7 +93,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     submit.disabled=true;submit.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Membuat link…';
     try{
       const newSlug=slug();
-      const row={user_id:u.id,title,slug:newSlug,destination_url:firstUrl,content_text:content,access_mode:mode,price:['paid_direct','choice'].includes(mode)?3500:0,is_published:true,password_enabled:enabled.checked};
+      const row={user_id:u.id,title,slug:newSlug,destination_url:firstUrl,content_text:content,access_mode:mode,price:['paid_direct','choice'].includes(mode)?2500:0,is_published:true,password_enabled:enabled.checked};
       if(enabled.checked)Object.assign(row,await makePasswordRecord(password.value));
       let error=null;
       for(let attempt=0;attempt<8;attempt++){

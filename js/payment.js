@@ -2,7 +2,7 @@ import { init } from '/js/core.js';
 import { param, message, money } from '/js/flow-common.js';
 
 const $ = (id) => document.getElementById(id);
-const AUTO_AMOUNT = 3500;
+const AUTO_AMOUNT = 2500;
 const paymentLinkFeeRate = amount => amount < 10000 ? 0.30 : amount <= 30000 ? 0.20 : 0.15;
 const paymentLinkFee = amount => Math.round(amount * paymentLinkFeeRate(amount));
 let payableAmount = AUTO_AMOUNT;

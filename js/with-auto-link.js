@@ -42,7 +42,7 @@ async function showPaidAutoLink(client, paymentId, slug, paidAmount, message, co
   if (!result?.ok) throw new Error(result?.message || 'Pembayaran belum terverifikasi.');
   if (result.slug !== slug) throw new Error('Auto Link tidak cocok dengan transaksi pembayaran.');
   document.title = `${result.title || 'Auto Link'} — BEARN`;
-  message.textContent = `Pembayaran ${new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(paidAmount || 3500))} terverifikasi. Akses Auto Link berhasil dibuka:`;
+  message.textContent = `Pembayaran ${new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(paidAmount || 2500))} terverifikasi. Akses Auto Link berhasil dibuka:`;
   appendLinkedText(content, String(result.content_text || ''));
   content.hidden = false;
   if (result.destination_url) {
@@ -62,7 +62,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const button = document.getElementById('openDestination');
   try {
     if (paidPaymentId) {
-      await showPaidAutoLink(client, paidPaymentId, slug, Number(params.get('amount')) || 3500, message, content, button);
+      await showPaidAutoLink(client, paidPaymentId, slug, Number(params.get('amount')) || 2500, message, content, button);
       return;
     }
     if (!token) { message.textContent = 'Sesi akses tidak ditemukan. Silakan mulai kembali dari halaman Go.'; return; }
