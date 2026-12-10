@@ -22,14 +22,14 @@ All payment server operations are routed through Supabase Edge Functions. Cloudf
 - Updated Cashi deployment instructions to use the Supabase webhook URL only.
 
 ## Existing payment rules retained
-- Auto Link Direct Access: Rp3,500 gross; Rp1,500 platform fee; Rp2,000 creator earning.
+- Auto Link Direct Access: Rp2,500 base price; Rp500 platform fee; Rp2,000 creator earning. Buyer admin fee is added separately to the Cashi order total (Rp2,518 at 0.7%).
 - Payment Link: saved link price; tiered platform fee: 30% below Rp10,000; 20% from Rp10,000 through Rp30,000; 15% above Rp30,000 (including above Rp100,000).
-- Cashi fee tolerance remains capped at 0.7%.
+- Auto Link verification requires the exact buyer total including the separate 0.7% admin fee; Payment Link keeps its existing gateway-fee tolerance.
 - `paid` status requires a signed settled webhook with matching amount or successful Cashi `check-status`.
 - Existing `credit_paid_link_order()` trigger remains responsible for idempotent creator wallet credit.
 
 ## Deployment requirements
-1. Ensure prerequisite migrations including 19, 20, and 33 are applied.
+1. Ensure prerequisite migrations including 19, 20, 33, and the new 40_auto_link_price_2500.sql are applied.
 2. Set `CASHI_API_KEY` and `CASHI_WEBHOOK_SECRET` in Supabase Secrets.
 3. Deploy `create-payment`, `check-payment`, `auto-link-payment-access`, `create-payment-link`, `check-payment-link`, `payment-link-payment-access`, and `cashi-webhook`.
 4. Set Cashi webhook to `https://YOUR_PROJECT_REF.supabase.co/functions/v1/cashi-webhook` only.
