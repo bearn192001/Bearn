@@ -59,16 +59,15 @@ Deno.serve(async (req) => {
       .eq("id",order.id).eq("status","pending");
 
     const gatewayAmount=Number(gateway.amount);
-    const cashiFeeRate=Number(gateway.fee);
-    // Cashi documents a 0.7% admin fee. Its check-status response may report
-    // the final QRIS amount (base + fee/unique amount); never show an amount
-    // outside the tolerance accepted by check-payment.
-    const maxPayable=requestedAmount+Math.ceil(requestedAmount*0.007);
-    const calculatedPayable=Math.ceil(requestedAmount*1.007);
-    const payableAmount=Number.isSafeInteger(gatewayAmount)&&gatewayAmount>=requestedAmount&&gatewayAmount<=maxPayable
-      ? gatewayAmount : calculatedPayable;
+    const reportedFeeRate=Number(gateway.fee);
+    const cashiFeeRate=Number.isFinite(reportedFeeRate)&&reportedFeeRate>=0&&reportedFeeRate<=0.7?reportedFeeRate:0.7;
+    const maxAdminFee=Math.ceil(requestedAmount*0.007);
+    const calculatedAdminFee=Math.ceil(requestedAmount*cashiFeeRate/100);
+    const gatewayExtra=Number.isSafeInteger(gatewayAmount)&&gatewayAmount>requestedAmount?gatewayAmount-requestedAmount:0;
+    const adminFee=gatewayExtra>0&&gatewayExtra<=maxAdminFee?gatewayExtra:calculatedAdminFee;
+    const payableAmount=requestedAmount+adminFee;
     return json({ok:true,paymentId:order.id,orderId:providerReference,
-      amount:payableAmount,requestedAmount,cashiFeeRate:gateway.fee??0.7,
+      amount:payableAmount,requestedAmount,adminFee,cashiFeeRate,
       platformFee:Number(order.platform_fee),creatorNet:Number(order.creator_net),qrUrl,checkoutUrl,
       expiresAt:gateway.expires_at??null},201);
   } catch(error) {
