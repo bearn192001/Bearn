@@ -87,6 +87,9 @@ Deno.serve(async (req) => {
     if (!providerReference || (!qrUrl && !checkoutUrl)) {
       throw new Error("Respons Cashi tidak berisi referensi atau QRIS/checkout URL.");
     }
+    if (gateway.amount !== undefined && Number(gateway.amount) !== amount) {
+      throw new Error("Nominal pada respons create-order Cashi tidak sama dengan harga Payment Link.");
+    }
 
     const { data: saved, error: saveError } = await db.from("payment_link_orders")
       .update({
@@ -100,13 +103,8 @@ Deno.serve(async (req) => {
       throw new Error(`Pembayaran dibuat tetapi referensi Cashi gagal disimpan: ${saveError?.message || "Order tidak lagi pending."}`);
     }
 
-    // Cashi's documented create-order response returns the requested amount.
-    // The `fee` field is provider metadata, not a documented percentage formula.
-    // Do not add an estimated fee to the buyer-facing amount after QRIS creation.
-    if (gateway.amount !== undefined && Number(gateway.amount) !== amount) {
-      throw new Error("Nominal pada respons create-order Cashi tidak sama dengan harga Payment Link.");
-    }
-
+    // Cashi's `fee` is provider metadata; its formula is not documented.
+    // Do not add an estimated fee to the buyer-facing amount.
     return json({
       ok: true, paymentId: order.id, orderId: providerReference,
       amount, requestedAmount: amount, adminFee: 0, cashiFee: gateway.fee ?? null,
