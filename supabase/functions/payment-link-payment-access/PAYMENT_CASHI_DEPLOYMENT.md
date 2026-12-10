@@ -32,7 +32,7 @@ supabase functions deploy cashi-webhook
 Configure exactly this URL in Cashi:
 `https://YOUR_PROJECT_REF.supabase.co/functions/v1/cashi-webhook`
 
-Do not configure Cloudflare `/api/cashi-webhook` and do not configure two destinations for the same merchant. The function validates `X-Gateway-Signature` against the raw request body using HMAC-SHA256 and `CASHI_WEBHOOK_SECRET`. If webhook amount is omitted, the order stays pending until Cashi `check-status` confirms `SETTLED` and the amount.
+Do not configure Cloudflare `/api/cashi-webhook` and do not configure two destinations for the same merchant. The function validates `X-Gateway-Signature` against the raw request body using HMAC-SHA256 and `CASHI_WEBHOOK_SECRET`. If webhook amount is omitted, as in Cashi's documented webhook example, a valid signature plus exact stored order reference and `PAYMENT_SETTLED` / `SETTLED` marks the order paid. If an amount is included, a value below the stored buyer total is rejected.
 
 ## Frontend routing
 The browser invokes Supabase Edge Functions using `supabase.functions.invoke()`:
@@ -42,7 +42,7 @@ The browser invokes Supabase Edge Functions using `supabase.functions.invoke()`:
 No payment flow should call Cloudflare `/api/*` handlers. The old Cloudflare payment create/status/access and webhook handlers are removed from this package.
 
 ## Production checklist
-1. Deploy all seven functions above.
+1. Deploy the seven functions above; after this patch, redeploy `create-payment`, `check-payment`, `create-payment-link`, `check-payment-link`, and `cashi-webhook` (the access functions are unchanged).
 2. Set both Cashi secrets in Supabase.
 3. Configure the Cashi webhook to the Supabase URL above only.
 4. Test Auto Link at its saved `auto_links.price` (default Rp2,500); confirm the creator receives 80% and BEARN receives 20% exactly once.
@@ -58,4 +58,4 @@ The checkout sends the saved Auto Link / Payment Link price as the exact `amount
 
 Both status verifiers and the signed webhook parse Indonesian and international formatted IDR strings (for example `3.525`, `3.525,00`, `3,525.00`, and `Rp 3.525`) as integer Rupiah. Payment Link and Auto Link status verification use Cashi `check-status` or a valid signed webhook; neither treats the original create-order response as proof that the buyer paid.
 
-Apply migration `41_cashi_amount_alignment.sql`. Redeploy the six changed functions (`create-payment`, `check-payment`, `auto-link-payment-access`, `create-payment-link`, `check-payment-link`, and `cashi-webhook`) and publish the updated `payment.html`, `js/payment.js`, and admin validation scripts to Cloudflare Pages.
+Apply migration `41_cashi_amount_alignment.sql` if it has not already been applied. Redeploy the five payment functions changed in this patch (`create-payment`, `check-payment`, `create-payment-link`, `check-payment-link`, and `cashi-webhook`) and publish the updated `payment.html` to Cloudflare Pages. `js/payment.js` and the access functions are unchanged in this patch.
