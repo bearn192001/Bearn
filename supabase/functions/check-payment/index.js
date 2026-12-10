@@ -46,11 +46,8 @@ function parseMoney(value) {
   return Number.isSafeInteger(amount) ? amount : NaN;
 }
 function validCashiPaidAmount(expected, paid) {
-  // Cashi documents a 0.7% admin fee. Accept the requested amount itself,
-  // or the requested amount plus at most that fee; do not add the fee twice.
-  const feeCeiling = Math.ceil(expected * 0.007);
-  return Number.isSafeInteger(expected) && Number.isSafeInteger(paid) &&
-    paid >= expected && paid <= expected + feeCeiling;
+  // The buyer is charged base price + the separately displayed Cashi admin fee.
+  return Number.isSafeInteger(expected) && Number.isSafeInteger(paid) && paid === expected;
 }
 async function checkCashiStatus(orderId, apiKey) {
   const response = await fetch(`https://cashi.id/api/check-status/${encodeURIComponent(orderId)}`, {
@@ -83,10 +80,10 @@ Deno.serve(async (req) => {
 
   const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: order, error: readError } = await db.from("auto_link_orders")
-    .select("id,status,gross_amount,provider,provider_reference,provider_merchant_reference")
+    .select("id,status,gross_amount,buyer_total_amount,provider,provider_reference,provider_merchant_reference")
     .eq("id", paymentId).maybeSingle();
   if (readError) return json({ ok: false, message: `Gagal membaca order Supabase: ${readError.message}` }, 500);
-  if (!order || order.provider !== "CASHI" || Number(order.gross_amount) !== 3500) return json({ ok: false, message: "Transaksi tidak ditemukan atau tidak valid." }, 404);
+  if (!order || order.provider !== "CASHI" || Number(order.gross_amount) !== 2500) return json({ ok: false, message: "Transaksi tidak ditemukan atau tidak valid." }, 404);
   if (order.status === "paid") return json({ ok: true, status: "paid", verifiedBy: "database" });
 
   const candidates = [...new Set([String(order.provider_reference || "").trim(), String(order.provider_merchant_reference || "").trim()].filter(Boolean))];
@@ -115,14 +112,14 @@ Deno.serve(async (req) => {
     return json({ ok: true, status: order.status, gatewayStatus: gatewayStatus || null, message: "Cashi belum mengonfirmasi pembayaran sebagai SETTLED." });
   }
 
-  const expected = Number(order.gross_amount);
+  const expected = Number(order.buyer_total_amount ?? order.gross_amount);
   const rawPaid = pickAmount(transaction?.amount, transaction?.paid_amount, transaction?.total_amount);
   const paid = parseMoney(rawPaid);
   if (!validCashiPaidAmount(expected, paid)) {
     return json({ ok: false, status: order.status,
-      message: "Nominal transaksi Cashi tidak cocok dengan tagihan setelah memperhitungkan biaya admin maksimal 0,7%.",
+      message: "Nominal transaksi Cashi tidak sama dengan total tagihan termasuk biaya admin.",
       expectedAmount: expected, paidAmount: Number.isFinite(paid) ? paid : null,
-      maxExpectedAmount: expected + Math.ceil(expected * 0.007) }, 409);
+      maxExpectedAmount: expected }, 409);
   }
 
   const { error: updateError } = await db.from("auto_link_orders")
