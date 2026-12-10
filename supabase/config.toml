@@ -29,3 +29,7 @@ entrypoint = "./functions/payment-link-payment-access/index.js"
 [functions.auto-link-payment-access]
 verify_jwt = false
 entrypoint = "./functions/auto-link-payment-access/index.js"
+
+[functions.payment-link-content-access]
+verify_jwt = false
+entrypoint = "./functions/payment-link-content-access/index.js"
