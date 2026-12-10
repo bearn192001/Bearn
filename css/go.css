@@ -18,3 +18,68 @@
 .join-banner{display:flex;align-items:flex-start;gap:17px;margin-top:24px;padding:22px;border:1px solid #dce5df;border-radius:12px;background:linear-gradient(135deg,#f5faf6 0%,#f7f9fc 100%)}.join-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:11px;background:#e4f2e8;color:#187344;font-size:22px}.join-banner h2{margin:7px 0 8px;font-size:19px;letter-spacing:-.4px;color:#1f3528}.join-banner p{max-width:650px;margin:0 0 15px;color:#64748b;font-size:12px;line-height:1.7}.join-btn{min-height:40px;background:#176b3b;border-color:#176b3b;color:#fff}
 .go-message{min-height:20px;margin-top:14px;font-size:13px}[hidden]{display:none!important}.go-shell .hero p.go-success{color:#2563eb;font-weight:700}
 @media(max-width:600px){.go-shell{padding-top:13px}.go-shell .hero{padding-top:19px}.endorse-form{max-width:100%;margin:3px auto 17px}.endorse-empty{min-height:22px;padding:2px 8px}.endorse-image{max-height:none}.password-form-panel{padding:16px}.password-input-row{flex-direction:column}.password-submit{width:100%}.access-option{align-items:stretch;flex-direction:column;gap:14px;padding:17px}.access-button{width:100%;min-width:0}.join-banner{padding:18px;gap:12px}.join-icon{width:37px;height:37px;flex-basis:37px}.join-banner h2{font-size:17px}.join-btn{width:100%}}
+
+
+/* BEARN GO — premium centered layout */
+.go-shell{max-width:790px;padding-top:34px;padding-bottom:76px}
+.go-shell .go-hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:34px 16px 26px;margin:0 auto 14px}
+.go-hero .eyebrow{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid #dfe7ff;border-radius:999px;background:#f1f5ff;color:#3157d5;font-size:10px;letter-spacing:1.35px}
+.go-hero h1{max-width:100%;margin:17px 0 10px;font-size:clamp(25px,4vw,34px);line-height:1.2;letter-spacing:-1px;color:#17233b}
+.go-status{display:flex;align-items:center;justify-content:center;gap:11px;min-height:28px}
+.go-status p{margin:0;font-size:13px;line-height:1.6;color:#68758b}
+.go-spinner{width:19px;height:19px;flex:0 0 19px;border:2px solid #dbe4ff;border-top-color:#365ee8;border-right-color:#365ee8;border-radius:50%;animation:goSpin .78s linear infinite}
+.go-status.is-done .go-spinner{display:none}
+@keyframes goSpin{to{transform:rotate(360deg)}}
+.access-choice-hint{display:flex;align-items:center;justify-content:center;gap:9px;width:fit-content;max-width:100%;margin:0 auto 20px;padding:9px 15px;border:1px solid #f1d36d;border-radius:10px;background:linear-gradient(180deg,#fff9df,#fff4c5);color:#805b0b;font-size:11px;line-height:1.55;text-align:center;box-shadow:0 4px 12px rgba(161,116,10,.06)}
+.access-choice-hint>i{font-size:14px;color:#b7830b}
+.access-choice-hint strong{font-weight:800;color:#654600}
+.endorse-form{width:100%;max-width:690px;margin:12px auto 22px}
+.endorse-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:142px;padding:22px 18px;border:1px dashed #d5ddeb;border-radius:16px;background:linear-gradient(145deg,#fff 0%,#f8faff 100%);color:#69758a;text-align:center}
+.endorse-empty .empty-ad-icon{display:grid;place-items:center;width:38px;height:38px;border:1px solid #e1e8f4;border-radius:12px;background:#f1f5fb;color:#7a8aa5;font-size:16px}
+.endorse-empty strong{font-size:13px;font-weight:800;color:#33415b;letter-spacing:.05px}
+.endorse-empty small{font-size:11px;line-height:1.5;color:#8994a7}
+.endorse-cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:34px;margin-top:2px;padding:8px 14px;border:1px solid #dbe4ff;border-radius:9px;background:#f0f4ff;color:#3157d5;font-size:11px;font-weight:800;transition:background .2s,transform .2s}
+.endorse-cta:hover{background:#e5ecff;transform:translateY(-1px)}
+.password-form-panel{margin:8px 0 22px;padding:25px;border:1px solid #e1e7f0;border-radius:17px;background:#fff;box-shadow:0 12px 32px rgba(23,32,51,.055)}
+.form-heading{text-align:center;margin-bottom:20px}
+.form-kicker{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border-radius:999px;background:#f1f5ff;color:#526baf}
+.form-heading h2{margin:12px 0 7px;font-size:20px;color:#1c2940}
+.form-heading p{font-size:12px}
+.password-form-panel label{font-size:12px;color:#43516a}
+.password-input-row{gap:9px}
+.password-input-row input{min-height:47px;border-radius:11px;background:#fbfcff}
+.password-submit{min-height:47px;border-radius:11px;background:#365ee8;box-shadow:0 5px 13px rgba(54,94,232,.18)}
+.password-submit:disabled{opacity:.65;cursor:wait}
+.access-option{position:relative;overflow:hidden;gap:20px;margin:0 0 16px;padding:22px 23px;border-radius:16px;box-shadow:0 8px 22px rgba(23,32,51,.035)}
+.access-option:before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:currentColor;opacity:.45}
+.access-copy h2{font-size:18px}
+.access-copy p{font-size:12px}
+.access-button{min-height:44px;min-width:190px;border-radius:11px;font-size:12px;transition:transform .18s,box-shadow .18s}
+.access-button:hover{transform:translateY(-1px);box-shadow:0 7px 15px rgba(23,32,51,.12)}
+.access-button i{font-size:13px}
+.access-free{background:linear-gradient(120deg,#fff9e7,#fffdf5)}
+.access-paid,.access-instant{background:linear-gradient(120deg,#eefaf3,#fbfffc)}
+.join-banner{border-radius:17px;box-shadow:0 8px 24px rgba(23,32,51,.035)}
+.go-toast-region{position:fixed;z-index:1000;left:50%;bottom:24px;display:flex;flex-direction:column;gap:9px;width:min(440px,calc(100vw - 28px));transform:translateX(-50%);pointer-events:none}
+.go-toast{display:flex;align-items:center;gap:11px;padding:13px 15px;border:1px solid rgba(255,255,255,.12);border-radius:13px;background:#17233b;color:#fff;box-shadow:0 14px 38px rgba(12,22,43,.24);font-size:12px;line-height:1.5;animation:goToastIn .25s ease-out}
+.go-toast-icon{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.13);font-size:14px}
+.go-toast.success .go-toast-icon{background:rgba(34,197,94,.18);color:#75e0a0}
+.go-toast.error .go-toast-icon{background:rgba(248,113,113,.18);color:#ff9b9b}
+.go-toast.warning .go-toast-icon{background:rgba(250,204,21,.18);color:#ffe17a}
+.go-toast.info .go-toast-icon{background:rgba(96,165,250,.18);color:#9ac8ff}
+@keyframes goToastIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){
+ .go-shell{padding-top:17px}
+ .go-shell .go-hero{padding:25px 5px 20px;margin-bottom:8px}
+ .go-hero h1{font-size:25px}
+ .go-status p{font-size:12px}
+ .access-choice-hint{width:100%;padding:9px 11px;margin-bottom:15px}
+ .endorse-form{margin:9px auto 17px}
+ .endorse-empty{min-height:132px;padding:18px 14px}
+ .password-form-panel{padding:19px 16px;border-radius:15px}
+ .access-option{padding:19px 17px;border-radius:14px}
+ .access-button{width:100%}
+ .go-toast-region{bottom:15px}
+}
+
+.password-feedback{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
