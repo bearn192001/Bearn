@@ -38,8 +38,9 @@ function parseMoney(value) {
   return Number.isSafeInteger(amount) ? amount : NaN;
 }
 function validPaid(expected, paid) {
-  return Number.isSafeInteger(expected) && Number.isSafeInteger(paid) &&
-    paid >= expected && paid <= expected + Math.ceil(expected * 0.007);
+  // The Cashi docs show check-status.amount may exceed create-order.amount.
+  // Do not invent a percentage cap from the undocumented `fee` field.
+  return Number.isSafeInteger(expected) && Number.isSafeInteger(paid) && paid >= expected;
 }
 
 Deno.serve(async (req) => {
@@ -120,7 +121,7 @@ Deno.serve(async (req) => {
   const paid = parseMoney(rawPaid);
   if (!validPaid(expected, paid)) {
     return json({ ok: false, status: order.status,
-      message: "Nominal pembayaran Cashi tidak cocok dengan tagihan setelah memperhitungkan biaya admin maksimal 0,7%.",
+      message: "Nominal penyelesaian Cashi lebih kecil dari nominal order Payment Link.",
       expectedAmount: expected, paidAmount: Number.isFinite(paid) ? paid : null }, 409);
   }
 
