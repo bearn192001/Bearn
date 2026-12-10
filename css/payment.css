@@ -142,3 +142,5 @@ body{background:radial-gradient(circle at 8% 2%,#e3f1ff 0,transparent 28%),linea
 .pl-method-card li{padding:4px 0;font-size:12px;line-height:1.6}
 .pl-method-footnote{margin:10px 2px 0;color:#7b899d;font-size:11px;line-height:1.6}
 @media(max-width:560px){.pl-method-card{padding:15px 13px}.pl-method-guides>h3{font-size:15px}}
+
+.cashi-fee-breakdown{width:min(100%,390px);margin:12px auto 8px;padding:10px 13px;border:1px solid rgba(219,235,255,.25);border-radius:12px;background:rgba(255,255,255,.09);text-align:left}.cashi-fee-breakdown>div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;color:#e6f1ff;font-size:12px}.cashi-fee-breakdown b{color:#fff;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}.qris-amount-card>small{line-height:1.5}
