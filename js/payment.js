@@ -107,15 +107,18 @@ async function initAutoCheckout(slug, client) {
         new Promise(resolve => setTimeout(resolve, 3000))
       ]);
       activePaymentId = payment.paymentId;
-      // Cashi create-order echoes the requested base amount. Any provider-side
-      // difference is shown and collected by Cashi, not guessed by BEARN here.
-      payableAmount = Number.isSafeInteger(Number(payment.amount)) && Number(payment.amount) >= 2000
-        ? Number(payment.amount) : Number(payment.requestedAmount);
+      // `amount` is the actual buyer total confirmed by Cashi. `requestedAmount`
+      // remains the creator's base price and is used for the revenue split.
       const requested = Number(payment.requestedAmount) || configuredAutoPrice;
-      if (payableAmount !== requested) throw new Error('Nominal dari server tidak sama dengan harga akses Auto Link.');
+      payableAmount = Number(payment.amount);
+      const additionalCashiFee = Number(payment.adminFee);
+      if (!Number.isSafeInteger(payableAmount) || payableAmount < requested ||
+          !Number.isSafeInteger(additionalCashiFee) || payableAmount - requested !== additionalCashiFee) {
+        throw new Error('Total pembayaran dari server tidak valid. Silakan buat QRIS baru.');
+      }
       $('qrisAmount').textContent = money(payableAmount);
       $('qrisBaseAmount').textContent = money(requested);
-      $('qrisAdminFee').textContent = money(0);
+      $('qrisAdminFee').textContent = money(additionalCashiFee);
       $('paymentOrderId').textContent = payment.orderId || payment.paymentId;
       const checkoutLink = $('paymentCheckoutLink');
       checkoutLink.hidden = !payment.checkoutUrl;
