@@ -2,6 +2,28 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const cors = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
 const json = (body, status=200) => new Response(JSON.stringify(body), {status, headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
+
+// Cashi may serialize IDR as either a plain integer (2500), a decimal string
+// ("2500.00"), or Indonesian thousands formatting ("2.500" / "2.500,00").
+// Number("2.500") incorrectly becomes 2.5, which caused valid orders to be
+// rejected even though the gateway amount represented Rp2.500.
+function parseCashiAmount(value) {
+  if (typeof value === "number") return Number.isSafeInteger(value) ? value : NaN;
+  let text = String(value ?? "").trim().replace(/[\s\u00a0]/g, "").replace(/^(?:IDR|Rp)/i, "");
+  if (!text) return NaN;
+  if (/^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(text)) {
+    text = text.replace(/\./g, "").replace(/,\d{1,2}$/, "");
+  } else if (/^\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/.test(text)) {
+    text = text.replace(/,/g, "").replace(/\.\d{1,2}$/, "");
+  } else if (/^\d+[.,]\d{1,2}$/.test(text)) {
+    text = text.replace(/[.,]\d{1,2}$/, "");
+  } else {
+    text = text.replace(/[.,]/g, "");
+  }
+  const amount = Number(text);
+  return Number.isSafeInteger(amount) ? amount : NaN;
+}
+
 Deno.serve(async (req) => {
   if (req.method==="OPTIONS") return new Response("ok",{headers:cors});
   if (req.method!=="POST") return json({ok:false,message:"Method tidak diizinkan."},405);
@@ -44,7 +66,12 @@ Deno.serve(async (req) => {
     const raw=await response.text();
     let gateway={}; try{gateway=raw?JSON.parse(raw):{};}catch{throw new Error("Respons Cashi bukan JSON yang valid.");}
     if(!response.ok||gateway?.success!==true) throw new Error(gateway?.message||gateway?.error||`Cashi menolak pembuatan pembayaran (HTTP ${response.status}).`);
-    if(gateway.amount!==undefined&&Number(gateway.amount)!==payableAmount) throw new Error("Nominal yang dikembalikan Cashi tidak sama dengan total pembayaran BEARN.");
+    if(gateway.amount!==undefined&&gateway.amount!==null&&String(gateway.amount).trim()!=="") {
+      const returnedAmount=parseCashiAmount(gateway.amount);
+      if(!Number.isSafeInteger(returnedAmount)||returnedAmount!==payableAmount) {
+        throw new Error(`Nominal Cashi tidak cocok. BEARN mengirim Rp${payableAmount.toLocaleString("id-ID")}, Cashi mengembalikan ${String(gateway.amount)}. Order dibatalkan agar nominal yang berbeda tidak diteruskan.`);
+      }
+    }
     const providerReference=String(gateway.orderId||gateway.order_id||"").trim();
     const qrUrl=typeof gateway.qrUrl==="string"?gateway.qrUrl:"", checkoutUrl=typeof gateway.checkout_url==="string"?gateway.checkout_url:"";
     if(!providerReference) throw new Error("Respons Cashi tidak berisi orderId.");
