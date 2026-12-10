@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
     .eq("id", paymentId)
     .maybeSingle();
   if (orderError) return json({ ok: false, message: "Gagal membaca transaksi BEARN." }, 500);
-  if (!order || order.provider !== "CASHI" || order.status !== "paid" || Number(order.gross_amount) !== 3500) {
+  if (!order || order.provider !== "CASHI" || order.status !== "paid" || Number(order.gross_amount) !== 2500) {
     return json({ ok: false, message: "Pembayaran belum terverifikasi." }, 403);
   }
 
