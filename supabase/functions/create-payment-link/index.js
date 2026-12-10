@@ -44,8 +44,8 @@ Deno.serve(async (req) => {
   if (!link) return json({ ok: false, message: "Payment Link tidak ditemukan atau sudah tidak aktif." }, 404);
 
   const amount = Number(link.price);
-  if (!Number.isSafeInteger(amount) || amount < 1000 || amount > 1000000000) {
-    return json({ ok: false, message: "Nominal Payment Link tidak valid." }, 400);
+  if (!Number.isSafeInteger(amount) || amount < 2000 || amount > 10000000) {
+    return json({ ok: false, message: "Nominal Payment Link harus Rp2.000 sampai Rp10.000.000." }, 400);
   }
 
   let order = null;
@@ -100,20 +100,16 @@ Deno.serve(async (req) => {
       throw new Error(`Pembayaran dibuat tetapi referensi Cashi gagal disimpan: ${saveError?.message || "Order tidak lagi pending."}`);
     }
 
-    const gatewayAmount = Number(gateway.amount);
-    const reportedFeeRate = Number(gateway.fee);
-    const cashiFeeRate = Number.isFinite(reportedFeeRate) && reportedFeeRate >= 0 && reportedFeeRate <= 0.7
-      ? reportedFeeRate : 0.7;
-    const maxAdminFee = Math.ceil(amount * 0.007);
-    const calculatedAdminFee = Math.ceil(amount * cashiFeeRate / 100);
-    const gatewayExtra = Number.isSafeInteger(gatewayAmount) && gatewayAmount > amount
-      ? gatewayAmount - amount : 0;
-    const adminFee = gatewayExtra > 0 && gatewayExtra <= maxAdminFee ? gatewayExtra : calculatedAdminFee;
-    const payable = amount + adminFee;
+    // Cashi's documented create-order response returns the requested amount.
+    // The `fee` field is provider metadata, not a documented percentage formula.
+    // Do not add an estimated fee to the buyer-facing amount after QRIS creation.
+    if (gateway.amount !== undefined && Number(gateway.amount) !== amount) {
+      throw new Error("Nominal pada respons create-order Cashi tidak sama dengan harga Payment Link.");
+    }
 
     return json({
       ok: true, paymentId: order.id, orderId: providerReference,
-      amount: payable, requestedAmount: amount, adminFee, cashiFeeRate,
+      amount, requestedAmount: amount, adminFee: 0, cashiFee: gateway.fee ?? null,
       platformFee: Number(order.platform_fee), creatorNet: Number(order.creator_net),
       qrUrl, checkoutUrl, expiresAt: gateway.expires_at || null
     }, 201);
