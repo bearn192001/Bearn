@@ -33,9 +33,9 @@
           <h1>Akses Langsung Auto Link</h1>
           <p>Bayar satu kali untuk membuka akses Auto Link yang kamu pilih.</p>
         </div>
-        <div class="price-line"><span>Total pembayaran</span><strong>Rp3.500</strong></div>
-        <button id="startAutoPayment" class="pay-button" type="button"><span class="pay-icon">▣</span> Bayar Rp3.500 <span aria-hidden="true">→</span></button>
-        <p class="payment-footnote"><span>🔒</span> Pembayaran diproses aman melalui Cashi QRIS Utama.</p>
+        <div class="price-line"><span>Harga akses</span><strong>Rp2.500</strong></div>
+        <button id="startAutoPayment" class="pay-button" type="button"><span class="pay-icon">▣</span> Lanjut ke pembayaran <span aria-hidden="true">→</span></button>
+        <p class="payment-footnote"><span>🔒</span> Harga akses Rp2.500. Biaya admin Cashi ditambahkan pada total QRIS sebelum pembayaran.</p>
         <a class="guide-link" href="https://whatsapp.com/channel/0029Vb8bHHqGZNCnJhHlma1c" target="_blank" rel="noopener noreferrer" aria-label="Tonton video panduan di saluran WhatsApp BEARN">
           <video class="guide-video" src="/assets/bearn-payment-guide.mp4" poster="/assets/bearn-payment-banner.webp" autoplay muted loop playsinline preload="auto"></video>
           <div class="guide-caption"><span class="play-mark">▶</span><span><strong>Tonton Video Panduan BEARN</strong><small>Pelajari cara menggunakan fitur BEARN melalui saluran WhatsApp resmi.</small></span><span class="guide-arrow">↗</span></div>
@@ -55,7 +55,7 @@
       <section id="qrisPanel" class="premium-card qris-panel" hidden>
         <div class="qris-topline"><span class="secure-dot"></span> PEMBAYARAN QRIS TERJAGA</div>
         <div class="qris-title"><span class="eyebrow">SCAN & PAY</span><h1>Selesaikan Pembayaran</h1><p>Gunakan aplikasi bank atau e-wallet yang mendukung QRIS.</p></div>
-        <div class="qris-amount-card"><span>Total pembayaran</span><strong id="qrisAmount">Rp3.525</strong><div class="cashi-fee-breakdown"><div><span>Harga akses</span><b id="qrisBaseAmount">Rp3.500</b></div><div><span>Biaya admin Cashi</span><b id="qrisAdminFee">Rp25</b></div></div><small>Biaya admin ditambahkan kepada pembeli (maksimal 0,7%).</small></div>
+        <div class="qris-amount-card"><span>Total pembayaran</span><strong id="qrisAmount">Rp2.518</strong><div class="cashi-fee-breakdown"><div><span>Harga akses</span><b id="qrisBaseAmount">Rp2.500</b></div><div><span>Biaya admin Cashi</span><b id="qrisAdminFee">Rp18</b></div></div><small>Biaya admin ditambahkan kepada pembeli (maksimal 0,7%).</small></div>
         <div class="qr-frame"><div class="qr-brand">QRIS <span>by Cashi</span></div><img id="paymentQr" alt="QRIS pembayaran BEARN"><div id="qrFallback" hidden>QRIS belum dapat ditampilkan. Silakan gunakan halaman checkout Cashi.</div></div>
         <a id="paymentCheckoutLink" class="check-button" href="#" target="_blank" rel="noopener noreferrer" hidden>Buka Halaman Pembayaran Cashi ↗</a>
         <div class="order-meta"><span>ID Transaksi</span><strong id="paymentOrderId">—</strong></div>
@@ -82,7 +82,7 @@
       </section>
 
       <section id="paidPanel" class="premium-card paid-panel" hidden aria-live="polite">
-        <div class="paid-check">✓</div><span class="eyebrow">PAYMENT VERIFIED</span><h2>Pembayaran Berhasil!</h2><p>Pembayaran Rp3.500 sudah terverifikasi. Kamu akan segera dialihkan ke halaman akses Auto Link.</p><div class="redirect-loader"><span></span></div><small>Mengalihkan ke halaman akses…</small>
+        <div class="paid-check">✓</div><span class="eyebrow">PAYMENT VERIFIED</span><h2>Pembayaran Berhasil!</h2><p>Pembayaran Rp2.500 sudah terverifikasi. Kamu akan segera dialihkan ke halaman akses Auto Link.</p><div class="redirect-loader"><span></span></div><small>Mengalihkan ke halaman akses…</small>
       </section>
       <p id="autoPaymentError" class="error-banner" role="alert" hidden></p>
     </section>
