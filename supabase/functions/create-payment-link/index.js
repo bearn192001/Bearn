@@ -101,13 +101,19 @@ Deno.serve(async (req) => {
     }
 
     const gatewayAmount = Number(gateway.amount);
-    const maxPayable = amount + Math.ceil(amount * 0.007);
-    const payable = Number.isSafeInteger(gatewayAmount) && gatewayAmount >= amount && gatewayAmount <= maxPayable
-      ? gatewayAmount : Math.ceil(amount * 1.007);
+    const reportedFeeRate = Number(gateway.fee);
+    const cashiFeeRate = Number.isFinite(reportedFeeRate) && reportedFeeRate >= 0 && reportedFeeRate <= 0.7
+      ? reportedFeeRate : 0.7;
+    const maxAdminFee = Math.ceil(amount * 0.007);
+    const calculatedAdminFee = Math.ceil(amount * cashiFeeRate / 100);
+    const gatewayExtra = Number.isSafeInteger(gatewayAmount) && gatewayAmount > amount
+      ? gatewayAmount - amount : 0;
+    const adminFee = gatewayExtra > 0 && gatewayExtra <= maxAdminFee ? gatewayExtra : calculatedAdminFee;
+    const payable = amount + adminFee;
 
     return json({
       ok: true, paymentId: order.id, orderId: providerReference,
-      amount: payable, requestedAmount: amount,
+      amount: payable, requestedAmount: amount, adminFee, cashiFeeRate,
       platformFee: Number(order.platform_fee), creatorNet: Number(order.creator_net),
       qrUrl, checkoutUrl, expiresAt: gateway.expires_at || null
     }, 201);
