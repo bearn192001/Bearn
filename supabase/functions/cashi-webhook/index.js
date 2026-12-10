@@ -34,8 +34,7 @@ function parseMoney(value) {
 }
 function validCashiPaidAmount(expected, paid) {
   const feeCeiling = Math.ceil(expected * 0.007);
-  return Number.isSafeInteger(expected) && Number.isSafeInteger(paid) &&
-    paid >= expected && paid <= expected + feeCeiling;
+  return Number.isSafeInteger(expected) && Number.isSafeInteger(paid) && paid >= expected && paid <= expected + feeCeiling;
 }
 async function verifySignature(rawBody, signature, secret) {
   const key = await crypto.subtle.importKey(
@@ -102,16 +101,16 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false }
   });
 
-  // Auto Link orders use fixed Rp3,500. Payment Link orders use the
+  // Auto Link orders use fixed Rp2,500. Payment Link orders use the
   // creator-defined price snapshot stored when the order was created.
   let order = null;
   let orderType = "";
   let lookupError = null;
   for (const column of ["provider_merchant_reference", "provider_reference"]) {
     const result = await db.from("auto_link_orders")
-      .select("id,status,gross_amount,provider")
+      .select("id,status,gross_amount,buyer_total_amount,provider")
       .eq("provider", "CASHI")
-      .eq("gross_amount", 3500)
+      .eq("gross_amount", 2500)
       .eq(column, orderId)
       .maybeSingle();
     if (result.error) { lookupError = result.error; break; }
@@ -140,14 +139,17 @@ Deno.serve(async (req) => {
 
   const rawPaidAmount = [data.amount, data.paid_amount, data.total_amount, payload?.amount]
     .find(value => value !== undefined && value !== null && String(value).trim() !== "");
-  const expectedAmount = Number(order.gross_amount);
+  const expectedAmount = Number(order.buyer_total_amount ?? order.gross_amount);
   const paidAmount = parseMoney(rawPaidAmount);
   if (rawPaidAmount === undefined) {
     return json({ ok: true, pendingVerification: true, reason: "amount_missing_check_status_required", orderId });
   }
-  if (!validCashiPaidAmount(expectedAmount, paidAmount)) {
+  const amountMatches = orderType === "auto"
+    ? Number.isSafeInteger(expectedAmount) && Number.isSafeInteger(paidAmount) && paidAmount === expectedAmount
+    : validCashiPaidAmount(expectedAmount, paidAmount);
+  if (!amountMatches) {
     console.warn("Cashi webhook amount mismatch", { orderId, expectedAmount, paidAmount: Number.isFinite(paidAmount) ? paidAmount : null });
-    return json({ ok: false, message: "Nominal transaksi Cashi tidak cocok dengan tagihan setelah memperhitungkan biaya admin maksimal 0,7%." }, 400);
+    return json({ ok: false, message: "Nominal transaksi Cashi tidak sama dengan total tagihan termasuk biaya admin." }, 400);
   }
 
   const table = orderType === "auto" ? "auto_link_orders" : "payment_link_orders";
