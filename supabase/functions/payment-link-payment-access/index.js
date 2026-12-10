@@ -11,6 +11,20 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store, private" }
 });
 
+function base64url(bytes) {
+  let binary = "";
+  for (const byte of new Uint8Array(bytes)) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+async function signAccessPayload(payload, secret) {
+  const encoded = base64url(new TextEncoder().encode(JSON.stringify(payload)));
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const signature = base64url(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(encoded)));
+  return `v1.${encoded}.${signature}`;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ ok: false, message: "Method tidak diizinkan." }, 405);
@@ -39,9 +53,17 @@ Deno.serve(async (req) => {
   if (linkError) return json({ ok: false, message: "Gagal membaca Payment Link." }, 500);
   if (!link || !link.is_active) return json({ ok: false, message: "Payment Link tidak ditemukan atau sudah tidak aktif." }, 404);
 
+  const accessSecret = Deno.env.get("PAYMENT_LINK_ACCESS_SECRET") || serviceKey;
+  const accessToken = await signAccessPayload({
+    orderId: order.id,
+    paymentLinkId: link.id,
+    slug: link.slug,
+    version: 1
+  }, accessSecret);
+
   return json({
     ok: true, title: link.title, description: link.description || "",
     destination_url: link.destination_url || null, slug: link.slug,
-    amount: Number(order.gross_amount)
+    amount: Number(order.gross_amount), accessToken
   });
 });
