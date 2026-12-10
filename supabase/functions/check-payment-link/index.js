@@ -22,12 +22,20 @@ function unwrap(payload) {
   return current || {};
 }
 function parseMoney(value) {
-  if (typeof value === "number") return Number.isFinite(value) ? value : NaN;
-  let s = String(value ?? "").trim().replace(/[\sRp]/gi, "");
-  if (!s) return NaN;
-  if (/^\d{1,3}([.,]\d{3})+$/.test(s)) s = s.replace(/[.,]/g, "");
-  else s = s.replace(/,/g, "");
-  return Number(s);
+  if (typeof value === "number") return Number.isSafeInteger(value) ? value : NaN;
+  let text = String(value ?? "").trim().replace(/[\s\u00a0]/g, "").replace(/^(?:IDR|Rp)/i, "");
+  if (!text) return NaN;
+  if (/^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(text)) {
+    text = text.replace(/\./g, "").replace(/,\d{1,2}$/, "");
+  } else if (/^\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/.test(text)) {
+    text = text.replace(/,/g, "").replace(/\.\d{1,2}$/, "");
+  } else if (/^\d+[.,]\d{1,2}$/.test(text)) {
+    text = text.replace(/[.,]\d{1,2}$/, "");
+  } else {
+    text = text.replace(/[.,]/g, "");
+  }
+  const amount = Number(text);
+  return Number.isSafeInteger(amount) ? amount : NaN;
 }
 function validPaid(expected, paid) {
   return Number.isSafeInteger(expected) && Number.isSafeInteger(paid) &&
@@ -106,8 +114,7 @@ Deno.serve(async (req) => {
   }
 
   const rawPaid = [
-    transaction?.amount, transaction?.paid_amount, transaction?.total_amount,
-    order.provider_payload?.amount, order.provider_payload?.data?.amount
+    transaction?.amount, transaction?.paid_amount, transaction?.total_amount
   ].find(v => v !== undefined && v !== null && String(v).trim() !== "");
   const expected = Number(order.gross_amount);
   const paid = parseMoney(rawPaid);
