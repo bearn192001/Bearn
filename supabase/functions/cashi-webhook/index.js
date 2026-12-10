@@ -139,17 +139,22 @@ Deno.serve(async (req) => {
   }
   if (order.status === "paid") return json({ ok: true, alreadyPaid: true, paymentId: order.id, type: orderType });
 
+  // Cashi's documented webhook example guarantees order_id and status, but
+  // does not include amount. A valid HMAC + exact stored order reference +
+  // PAYMENT_SETTLED/SETTLED is therefore sufficient when amount is omitted.
+  // If Cashi does include an amount, reject underpayment; do not infer a fee
+  // percentage or cap a higher provider-reported settled amount.
   const rawPaidAmount = [data.amount, data.paid_amount, data.total_amount, payload?.amount]
     .find(value => value !== undefined && value !== null && String(value).trim() !== "");
-  const expectedAmount = Number(order.gross_amount);
-  const paidAmount = parseMoney(rawPaidAmount);
-  if (rawPaidAmount === undefined) {
-    return json({ ok: true, pendingVerification: true, reason: "amount_missing_check_status_required", orderId });
-  }
-  const amountMatches = validCashiPaidAmount(expectedAmount, paidAmount);
-  if (!amountMatches) {
-    console.warn("Cashi webhook amount mismatch", { orderId, expectedAmount, paidAmount: Number.isFinite(paidAmount) ? paidAmount : null });
-    return json({ ok: false, message: "Nominal penyelesaian Cashi lebih kecil dari nominal order BEARN." }, 400);
+  const expectedAmount = Number(orderType === "auto"
+    ? (order.buyer_total_amount ?? order.gross_amount)
+    : order.gross_amount);
+  if (rawPaidAmount !== undefined) {
+    const paidAmount = parseMoney(rawPaidAmount);
+    if (!validCashiPaidAmount(expectedAmount, paidAmount)) {
+      console.warn("Cashi webhook amount mismatch", { orderId, expectedAmount, paidAmount: Number.isFinite(paidAmount) ? paidAmount : null });
+      return json({ ok: false, message: "Nominal penyelesaian Cashi lebih kecil dari total pembayaran order BEARN." }, 400);
+    }
   }
 
   const table = orderType === "auto" ? "auto_link_orders" : "payment_link_orders";
