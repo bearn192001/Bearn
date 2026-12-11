@@ -433,28 +433,64 @@ Deno.serve(async (req) => {
     [providerReference, merchantReference].filter(Boolean)
   );
 
-  // Request Cashi status
-  let result;
+  // Cashi documentation exposes check-status/:orderId. Depending on the
+  // merchant account, that identifier may be the returned Cashi orderId or
+  // the merchant order_id sent during create-order. Try both saved references.
+  const statusReferences = [
+    ...new Set([providerReference, merchantReference].filter(Boolean))
+  ];
 
-  try {
-    result = await checkCashiStatus(
-      providerReference,
-      cashiApiKey
-    );
-  } catch (error) {
-    console.error("check-payment Cashi request failed", {
+  let result = null;
+  let lastStatusError = null;
+
+  for (const reference of statusReferences) {
+    try {
+      const candidate = await checkCashiStatus(reference, cashiApiKey);
+      if (!candidate.ok) {
+        lastStatusError = candidate;
+        continue;
+      }
+
+      const candidateReturnedId = extractReturnedId(
+        candidate.payload,
+        candidate.transaction
+      );
+
+      // The status endpoint must identify the same Cashi/merchant order.
+      if (
+        candidateReturnedId &&
+        !allowedReturnedIds.has(candidateReturnedId)
+      ) {
+        lastStatusError = {
+          ok: false,
+          httpStatus: 409,
+          message: "Order ID dari Cashi tidak cocok dengan referensi transaksi BEARN."
+        };
+        continue;
+      }
+
+      result = candidate;
+      break;
+    } catch (error) {
+      lastStatusError = {
+        ok: false,
+        message: error instanceof Error ? error.message : String(error)
+      };
+    }
+  }
+
+  if (!result) {
+    console.error("check-payment Cashi status lookup failed", {
       paymentId,
-      providerReference,
-      message: error instanceof Error
-        ? error.message
-        : String(error)
+      referencesTried: statusReferences,
+      message: lastStatusError?.message || "No matching Cashi order response"
     });
 
     return json({
       ok: false,
       status: order.status,
-      message:
-        "Tidak dapat menghubungi server Cashi. Silakan coba lagi."
+      message: lastStatusError?.message ||
+        "Tidak dapat menemukan transaksi pada endpoint check-status Cashi."
     }, 502);
   }
 
