@@ -31,28 +31,21 @@ function parseCashiAmount(value) {
   return Number.isSafeInteger(amount) ? amount : NaN;
 }
 
-// Cashi's response fee is documented as 0.7. Treat it as a percentage only
-// to bound an increased returned amount; do not calculate/guess the payable
-// amount ourselves. The actual payable total must come from Cashi's response.
+// Cashi's returned amount is the authoritative buyer checkout total.
+// The provider-side surcharge is not safely derivable from its `fee` metadata.
+// Do not guess a percentage or reject a valid amount returned by Cashi.
 function validateGatewayAmount(requestedAmount, gateway) {
   const raw = gateway?.amount;
   if (raw === undefined || raw === null || String(raw).trim() === "") {
     return { ok: true, payableAmount: requestedAmount, feeAmount: 0 };
   }
+
   const returnedAmount = parseCashiAmount(raw);
-  if (!Number.isSafeInteger(returnedAmount) || returnedAmount < requestedAmount) {
-    return { ok: false, reason: "Nominal Cashi tidak valid atau lebih kecil dari harga akses." };
+  if (!Number.isSafeInteger(requestedAmount) || requestedAmount < 2000 ||
+      !Number.isSafeInteger(returnedAmount) || returnedAmount < requestedAmount) {
+    return { ok: false, reason: "Nominal yang dikembalikan Cashi tidak valid atau lebih kecil dari harga akses." };
   }
-  const feeRate = Number(gateway?.fee);
-  if (returnedAmount > requestedAmount) {
-    if (!Number.isFinite(feeRate) || feeRate <= 0 || feeRate > 10) {
-      return { ok: false, reason: "Cashi mengembalikan total berbeda tanpa informasi biaya yang valid." };
-    }
-    const maxFee = Math.ceil(requestedAmount * feeRate / 100) + 1;
-    if (returnedAmount - requestedAmount > maxFee) {
-      return { ok: false, reason: "Selisih nominal Cashi melebihi batas biaya yang diinformasikan Cashi." };
-    }
-  }
+
   return {
     ok: true,
     payableAmount: returnedAmount,
