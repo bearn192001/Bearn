@@ -133,15 +133,13 @@ Deno.serve(async (req) => {
       }, 409);
     }
 
-    // BEARN buyer pays the AutoLink price plus the documented maximum
-    // Cashi admin surcharge (0.7%). Keep creator/platform revenue split on
-    // requestedAmount; only buyer_total_amount includes this surcharge.
-    const adminFee = Math.ceil(requestedAmount * 0.007);
-    const chargeAmount = requestedAmount + adminFee;
-    if (!Number.isSafeInteger(chargeAmount) || chargeAmount > 10000000) {
-      await db.from("auto_link_orders").update({ status: "failed" }).eq("id", order.id).eq("status", "pending");
-      return json({ ok: false, message: "Total pembayaran setelah biaya admin melebihi batas Cashi Rp10.000.000." }, 400);
-    }
+    // Cashi applies/settles its own fee. Send the AutoLink base price exactly
+    // once; do NOT add 0.7% here, otherwise the gateway fee can be counted twice.
+    // Cashi's check-status amount may include its own surcharge (e.g. 50078
+    // for a create-order amount of 50000), so buyer_total_amount stores the
+    // amount submitted to Cashi, not a locally guessed fee-inclusive amount.
+    const chargeAmount = requestedAmount;
+    const adminFee = 0;
 
     const merchantOrderId = "BEARNAL-" + String(order.id).replaceAll("-", "").toUpperCase();
     stage = "cashi_create_order";
