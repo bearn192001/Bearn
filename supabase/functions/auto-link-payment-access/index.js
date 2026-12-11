@@ -26,9 +26,10 @@ Deno.serve(async (req) => {
   try { body = await req.json(); }
   catch { return json({ ok: false, message: "Data permintaan tidak valid." }, 400); }
 
-  const paymentId = String(body?.paymentId || "").trim();
+  const paymentId = String(body?.paymentId || body?.id || "").trim();
   const slug = String(body?.slug || "").trim();
-  if (!/^[0-9a-f-]{36}$/i.test(paymentId) || !/^[A-Za-z0-9_-]{3,80}$/.test(slug)) {
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (!uuidPattern.test(paymentId) || !/^[A-Za-z0-9_-]{3,80}$/.test(slug)) {
     return json({ ok: false, message: "ID pembayaran atau slug AutoLink tidak valid." }, 400);
   }
 
