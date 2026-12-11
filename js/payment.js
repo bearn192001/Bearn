@@ -107,8 +107,8 @@ async function initAutoCheckout(slug, client) {
         new Promise(resolve => setTimeout(resolve, 3000))
       ]);
       activePaymentId = payment.paymentId;
-      // `amount` is the actual buyer total confirmed by Cashi. `requestedAmount`
-      // remains the creator's base price and is used for the revenue split.
+      // BEARN sends the base price once. Cashi applies any provider fee in its
+      // own checkout/settlement; do not add the 0.7% again in the browser.
       const requested = Number(payment.requestedAmount) || configuredAutoPrice;
       payableAmount = Number(payment.amount);
       const additionalCashiFee = Number(payment.adminFee);
