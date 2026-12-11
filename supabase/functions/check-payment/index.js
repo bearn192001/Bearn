@@ -1,6 +1,6 @@
 // Supabase Edge Function: check-payment
 // Cashi docs: GET /api/check-status/:orderId; SETTLED is accepted only for
-// a stored BEARN reference and a matching paid amount.
+// a stored Cashi provider reference and a matching paid amount.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const cors = {
@@ -25,6 +25,13 @@ function unwrap(payload) {
 }
 function pickAmount(...values) {
   return values.find(value => value !== undefined && value !== null && String(value).trim() !== "");
+}
+function pickNonEmptyString(...values) {
+  for (const value of values) {
+    const text = String(value ?? "").trim();
+    if (text) return text;
+  }
+  return "";
 }
 function parseMoney(value) {
   if (typeof value === "number") return Number.isSafeInteger(value) ? value : NaN;
@@ -88,17 +95,56 @@ Deno.serve(async (req) => {
   if (!order || order.provider !== "CASHI" || !Number.isSafeInteger(Number(order.gross_amount)) || Number(order.gross_amount) < 2000) return json({ ok: false, message: "Transaksi tidak ditemukan atau tidak valid." }, 404);
   if (order.status === "paid") return json({ ok: true, status: "paid", verifiedBy: "database" });
 
-  const candidates = [...new Set([String(order.provider_reference || "").trim(), String(order.provider_merchant_reference || "").trim()].filter(Boolean))];
-  if (!candidates.length) return json({ ok: true, status: order.status, message: "Referensi transaksi Cashi belum tersimpan pada order BEARN." });
+  // Cashi create-order returns its provider ID as `orderId`. That is the ID
+  // required in GET /api/check-status/:orderId. The check-status response may
+  // echo our merchant ID as `order_id`; it is not necessarily the same value
+  // as the provider ID. Prefer the provider ID for the request and retain the
+  // merchant reference as an allowed response identifier.
+  const providerReference = String(order.provider_reference || "").trim();
+  const merchantReference = String(order.provider_merchant_reference || "").trim();
+  const allowedReturnedIds = new Set([providerReference, merchantReference].filter(Boolean));
+  if (!providerReference && !merchantReference) {
+    return json({ ok: true, status: order.status, message: "Referensi transaksi Cashi belum tersimpan pada order BEARN." });
+  }
 
+  const lookupReferences = providerReference
+    ? [providerReference]
+    : [merchantReference];
   let transaction = null, gatewayStatus = "", lastMessage = "";
-  for (const candidate of candidates) {
-    const result = await checkCashiStatus(candidate, cashiApiKey);
+  for (const lookupReference of lookupReferences) {
+    const result = await checkCashiStatus(lookupReference, cashiApiKey);
     if (!result.ok) { lastMessage = result.message; continue; }
-    const returnedId = String(result.transaction.order_id ?? result.transaction.orderId ?? result.payload.order_id ?? result.payload.orderId ?? "").trim();
-    if (!returnedId || !candidates.includes(returnedId)) { lastMessage = "Order ID dari Cashi kosong atau tidak cocok dengan referensi transaksi BEARN."; continue; }
+
+    // Cashi's documented response uses `order_id`; some gateway responses
+    // expose `orderId`, and wrappers may place either field at different levels.
+    // Select the first NON-EMPTY value (not merely the first non-null value).
+    const returnedId = pickNonEmptyString(
+      result.transaction.order_id,
+      result.transaction.orderId,
+      result.payload?.data?.order_id,
+      result.payload?.data?.orderId,
+      result.payload?.result?.order_id,
+      result.payload?.result?.orderId,
+      result.payload?.order_id,
+      result.payload?.orderId
+    );
+
+    // If Cashi echoes an identifier, it must match one of the two references
+    // saved by BEARN. If it omits the identifier entirely, the response is
+    // still bound to the exact provider order ID used in the authenticated
+    // check-status request; amount and SETTLED checks below remain mandatory.
+    if (returnedId && !allowedReturnedIds.has(returnedId)) {
+      lastMessage = "Order ID dari Cashi tidak cocok dengan referensi transaksi BEARN.";
+      continue;
+    }
+
     transaction = result.transaction;
-    gatewayStatus = String(transaction.status ?? result.payload.status ?? "").toUpperCase();
+    gatewayStatus = pickNonEmptyString(
+      transaction.status,
+      result.payload?.data?.status,
+      result.payload?.result?.status,
+      result.payload?.status
+    ).toUpperCase();
     if (gatewayStatus === "SETTLED") break;
   }
 
