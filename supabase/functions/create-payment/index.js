@@ -70,12 +70,22 @@ Deno.serve(async (req) => {
     if (!cashiKey) return json({ ok: false, message: "CASHI_API_KEY belum dipasang pada Supabase Secrets." }, 503);
 
     stage = "parse_request";
-    let body;
-    try { body = await req.json(); }
-    catch { return json({ ok: false, message: "Data permintaan tidak valid." }, 400); }
-    const slug = String(body?.slug || "").trim();
+    let body = {};
+    try {
+      const rawBody = await req.text();
+      body = rawBody ? JSON.parse(rawBody) : {};
+      if (!body || typeof body !== "object" || Array.isArray(body)) body = {};
+    } catch (error) {
+      console.warn("create-payment invalid request JSON", {
+        contentType: req.headers.get("content-type") || null,
+        message: String(error?.message || "invalid JSON").slice(0, 180)
+      });
+      return json({ ok: false, stage: "parse_request", message: "Data permintaan tidak valid. Kirim JSON dengan format { slug: \"kode-autolink\" }." }, 400);
+    }
+    const slug = String(body?.slug || body?.autoLinkSlug || new URL(req.url).searchParams.get("slug") || "").trim();
     if (!/^[A-Za-z0-9_-]{3,80}$/.test(slug)) {
-      return json({ ok: false, message: "Auto Link tidak valid." }, 400);
+      console.warn("create-payment invalid slug", { slugLength: slug.length, hasSlug: Boolean(slug) });
+      return json({ ok: false, stage: "validate_slug", message: "Auto Link tidak valid. Pastikan slug dikirim dalam body JSON dengan properti slug." }, 400);
     }
 
     stage = "initialize_supabase";
@@ -123,6 +133,16 @@ Deno.serve(async (req) => {
       }, 409);
     }
 
+    // BEARN buyer pays the AutoLink price plus the documented maximum
+    // Cashi admin surcharge (0.7%). Keep creator/platform revenue split on
+    // requestedAmount; only buyer_total_amount includes this surcharge.
+    const adminFee = Math.ceil(requestedAmount * 0.007);
+    const chargeAmount = requestedAmount + adminFee;
+    if (!Number.isSafeInteger(chargeAmount) || chargeAmount > 10000000) {
+      await db.from("auto_link_orders").update({ status: "failed" }).eq("id", order.id).eq("status", "pending");
+      return json({ ok: false, message: "Total pembayaran setelah biaya admin melebihi batas Cashi Rp10.000.000." }, 400);
+    }
+
     const merchantOrderId = "BEARNAL-" + String(order.id).replaceAll("-", "").toUpperCase();
     stage = "cashi_create_order";
     const response = await fetch("https://cashi.id/api/create-order", {
@@ -132,7 +152,7 @@ Deno.serve(async (req) => {
         "Content-Type": "application/json",
         "Accept": "application/json"
       },
-      body: JSON.stringify({ amount: requestedAmount, order_id: merchantOrderId }),
+      body: JSON.stringify({ amount: chargeAmount, order_id: merchantOrderId }),
       signal: AbortSignal.timeout(20000)
     });
     const raw = await response.text();
@@ -151,18 +171,19 @@ Deno.serve(async (req) => {
       throw new Error(gateway?.message || gateway?.error || `Cashi menolak pembuatan pembayaran (HTTP ${response.status}).`);
     }
 
-    const amountCheck = validateGatewayAmount(requestedAmount, gateway);
-    if (!amountCheck.ok) {
+    const amountCheck = validateGatewayAmount(chargeAmount, gateway);
+    if (!amountCheck.ok || amountCheck.payableAmount !== chargeAmount) {
       console.warn("create-payment Cashi amount rejected", {
         orderId: merchantOrderId,
-        requestedAmount,
+        baseAmount: requestedAmount,
+        expectedChargeAmount: chargeAmount,
         returnedAmount: gateway?.amount ?? null,
-        fee: gateway?.fee ?? null,
-        reason: amountCheck.reason
+        feePercent: gateway?.fee ?? null,
+        reason: amountCheck.reason || "Cashi returned a different amount"
       });
-      throw new Error(`${amountCheck.reason} BEARN mengirim Rp${requestedAmount.toLocaleString("id-ID")}, Cashi mengembalikan ${String(gateway?.amount ?? "nominal kosong")}.`);
+      throw new Error(`Nominal Cashi tidak cocok. Harga akses Rp${requestedAmount.toLocaleString("id-ID")} + biaya admin Rp${adminFee.toLocaleString("id-ID")} = Rp${chargeAmount.toLocaleString("id-ID")}, tetapi Cashi mengembalikan ${String(gateway?.amount ?? "nominal kosong")}.`);
     }
-    const payableAmount = amountCheck.payableAmount;
+    const payableAmount = chargeAmount;
 
     const providerReference = String(gateway.orderId || gateway.order_id || "").trim();
     const qrUrl = typeof gateway.qrUrl === "string" ? gateway.qrUrl : "";
@@ -198,6 +219,7 @@ Deno.serve(async (req) => {
     console.log("create-payment order created", {
       orderId,
       requestedAmount,
+      adminFee,
       payableAmount,
       cashiFee: gateway?.fee ?? null,
       cashiAmount: gateway?.amount ?? null
@@ -209,7 +231,7 @@ Deno.serve(async (req) => {
       orderId: providerReference,
       amount: payableAmount,
       requestedAmount,
-      adminFee: amountCheck.feeAmount,
+      adminFee,
       cashiFee: gateway.fee ?? null,
       platformFee: Number(order.platform_fee),
       creatorNet: Number(order.creator_net),
