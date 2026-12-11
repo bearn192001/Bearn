@@ -2,8 +2,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 // Supabase Edge Function: check-payment
-// Cashi:
-// GET https://cashi.id/api/check-status/:orderId
+// Cashi: GET /api/check-status/:orderId
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -22,11 +21,61 @@ const json = (body, status = 200) =>
     }
   });
 
+function pickString(...values) {
+  for (const value of values) {
+    if (value === undefined || value === null) continue;
+
+    const result = String(value).trim();
+    if (result) return result;
+  }
+
+  return "";
+}
+
+function parseMoney(value) {
+  if (typeof value === "number") {
+    return Number.isSafeInteger(value) ? value : NaN;
+  }
+
+  let text = String(value ?? "")
+    .trim()
+    .replace(/[\s\u00a0]/g, "")
+    .replace(/^(?:IDR|Rp)/i, "");
+
+  if (!text) return NaN;
+
+  if (/^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(text)) {
+    text = text.replace(/\./g, "").replace(/,\d{1,2}$/, "");
+  } else if (/^\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/.test(text)) {
+    text = text.replace(/,/g, "").replace(/\.\d{1,2}$/, "");
+  } else if (/^\d+[.,]\d{1,2}$/.test(text)) {
+    text = text.replace(/[.,]\d{1,2}$/, "");
+  } else {
+    text = text.replace(/[.,]/g, "");
+  }
+
+  const amount = Number(text);
+  return Number.isSafeInteger(amount) ? amount : NaN;
+}
+
+function validCashiPaidAmount(expected, paid) {
+  return (
+    Number.isSafeInteger(expected) &&
+    Number.isSafeInteger(paid) &&
+    expected >= 2000 &&
+    paid >= expected
+  );
+}
+
 function unwrap(payload) {
   let current = payload;
 
-  for (let i = 0; i < 6; i++) {
-    if (!current || typeof current !== "object") break;
+  for (let i = 0; i < 8; i++) {
+    if (
+      !current ||
+      typeof current !== "object" ||
+      Array.isArray(current)
+    ) break;
 
     if (
       current.data &&
@@ -52,67 +101,6 @@ function unwrap(payload) {
   }
 
   return current || {};
-}
-
-function pickValue(...values) {
-  return values.find(
-    value =>
-      value !== undefined &&
-      value !== null &&
-      String(value).trim() !== ""
-  );
-}
-
-function pickString(...values) {
-  for (const value of values) {
-    if (value === undefined || value === null) continue;
-
-    const result = String(value).trim();
-    if (result) return result;
-  }
-
-  return "";
-}
-
-function parseMoney(value) {
-  if (typeof value === "number") {
-    return Number.isSafeInteger(value) ? value : NaN;
-  }
-
-  let text = String(value ?? "")
-    .trim()
-    .replace(/[\s\u00a0]/g, "")
-    .replace(/^(?:IDR|Rp)/i, "");
-
-  if (!text) return NaN;
-
-  // Indonesian format: 50.078 or 50.078,00
-  if (/^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(text)) {
-    text = text.replace(/\./g, "").replace(/,\d{1,2}$/, "");
-  }
-  // International format: 50,078.00
-  else if (/^\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/.test(text)) {
-    text = text.replace(/,/g, "").replace(/\.\d{1,2}$/, "");
-  }
-  // Decimal format: 50078.00 or 50078,00
-  else if (/^\d+[.,]\d{1,2}$/.test(text)) {
-    text = text.replace(/[.,]\d{1,2}$/, "");
-  } else {
-    text = text.replace(/[.,]/g, "");
-  }
-
-  const amount = Number(text);
-
-  return Number.isSafeInteger(amount) ? amount : NaN;
-}
-
-function validCashiPaidAmount(expected, paid) {
-  return (
-    Number.isSafeInteger(expected) &&
-    Number.isSafeInteger(paid) &&
-    expected >= 2000 &&
-    paid >= expected
-  );
 }
 
 function extractReturnedId(payload, transaction) {
@@ -143,24 +131,100 @@ function extractGatewayStatus(payload, transaction) {
   ).toUpperCase();
 }
 
-function extractPaidAmount(transaction, payload) {
-  return pickValue(
-    transaction?.amount,
-    transaction?.paid_amount,
-    transaction?.paidAmount,
-    transaction?.total_amount,
-    transaction?.totalAmount,
-    transaction?.settled_amount,
-    transaction?.settledAmount,
-    transaction?.payment_amount,
-    transaction?.paymentAmount,
-    payload?.data?.amount,
-    payload?.data?.paid_amount,
-    payload?.data?.paidAmount,
-    payload?.result?.amount,
-    payload?.result?.paid_amount,
-    payload?.amount
-  );
+// Read nominal fields from nested Cashi responses.
+// Prefer explicit paid/settled fields over generic amount fields.
+function extractPaidAmount(payload, expected) {
+  const paidKeys = new Set([
+    "settled_amount",
+    "settledAmount",
+    "paid_amount",
+    "paidAmount",
+    "payment_amount",
+    "paymentAmount",
+    "transaction_amount",
+    "transactionAmount",
+    "total_paid",
+    "totalPaid"
+  ]);
+
+  const amountKeys = new Set([
+    "amount",
+    "total_amount",
+    "totalAmount"
+  ]);
+
+  const candidates = [];
+  const visited = new WeakSet();
+
+  function scan(value, path = "response", depth = 0) {
+    if (
+      !value ||
+      typeof value !== "object" ||
+      depth > 10 ||
+      visited.has(value)
+    ) return;
+
+    visited.add(value);
+
+    if (Array.isArray(value)) {
+      value.forEach((item, index) => {
+        scan(item, `${path}[${index}]`, depth + 1);
+      });
+      return;
+    }
+
+    for (const [key, item] of Object.entries(value)) {
+      const currentPath = `${path}.${key}`;
+
+      if (
+        (paidKeys.has(key) || amountKeys.has(key)) &&
+        (typeof item === "number" || typeof item === "string")
+      ) {
+        const parsed = parseMoney(item);
+
+        if (Number.isSafeInteger(parsed)) {
+          candidates.push({
+            field: currentPath,
+            key,
+            value: item,
+            parsed,
+            priority: paidKeys.has(key) ? 1 : 2
+          });
+        }
+      }
+
+      if (item && typeof item === "object") {
+        scan(item, currentPath, depth + 1);
+      }
+    }
+  }
+
+  scan(payload);
+
+  // Prefer explicit paid amount fields. Within the same
+  // priority, choose the first amount that covers the order.
+  const validCandidates = candidates
+    .filter(item => item.parsed >= expected)
+    .sort((a, b) => a.priority - b.priority);
+
+  console.log("CASHI AMOUNT CANDIDATES", {
+    expectedAmount: expected,
+    candidates
+  });
+
+  if (validCandidates.length) {
+    return {
+      amount: validCandidates[0].parsed,
+      field: validCandidates[0].field,
+      candidates
+    };
+  }
+
+  return {
+    amount: NaN,
+    field: null,
+    candidates
+  };
 }
 
 async function checkCashiStatus(orderId, apiKey) {
@@ -230,12 +294,9 @@ Deno.serve(async (req) => {
     }, 405);
   }
 
-  const supabaseUrl =
-    Deno.env.get("SUPABASE_URL") || "";
-
+  const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
   const serviceKey =
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-
   const cashiApiKey =
     Deno.env.get("CASHI_API_KEY") || "";
 
@@ -253,7 +314,6 @@ Deno.serve(async (req) => {
     }, 503);
   }
 
-  // 1. Read request
   let body;
 
   try {
@@ -280,7 +340,6 @@ Deno.serve(async (req) => {
     }, 400);
   }
 
-  // 2. Initialize Supabase
   const db = createClient(
     supabaseUrl,
     serviceKey,
@@ -292,7 +351,7 @@ Deno.serve(async (req) => {
     }
   );
 
-  // 3. Read BEARN order
+  // Read BEARN order
   const { data: order, error: readError } = await db
     .from("auto_link_orders")
     .select(`
@@ -339,7 +398,6 @@ Deno.serve(async (req) => {
     }, 409);
   }
 
-  // 4. Already paid
   if (order.status === "paid") {
     return json({
       ok: true,
@@ -348,7 +406,7 @@ Deno.serve(async (req) => {
     });
   }
 
-  // 5. Read Cashi references
+  // Cashi provider order ID and BEARN merchant order ID
   const providerReference = String(
     order.provider_reference || ""
   ).trim();
@@ -375,7 +433,7 @@ Deno.serve(async (req) => {
     [providerReference, merchantReference].filter(Boolean)
   );
 
-  // 6. Check Cashi status
+  // Request Cashi status
   let result;
 
   try {
@@ -395,7 +453,8 @@ Deno.serve(async (req) => {
     return json({
       ok: false,
       status: order.status,
-      message: "Tidak dapat menghubungi server Cashi. Silakan coba lagi."
+      message:
+        "Tidak dapat menghubungi server Cashi. Silakan coba lagi."
     }, 502);
   }
 
@@ -414,10 +473,10 @@ Deno.serve(async (req) => {
     }, 502);
   }
 
-  const transaction = result.transaction;
   const payload = result.payload;
+  const transaction = result.transaction;
 
-  // 7. Verify returned transaction ID
+  // Verify returned reference if Cashi provides one
   const returnedId = extractReturnedId(
     payload,
     transaction
@@ -442,7 +501,7 @@ Deno.serve(async (req) => {
     }, 409);
   }
 
-  // 8. Read gateway status
+  // Gateway status
   const gatewayStatus = extractGatewayStatus(
     payload,
     transaction
@@ -456,7 +515,7 @@ Deno.serve(async (req) => {
     expectedAmount: expected
   });
 
-  // 9. Handle unsuccessful payment statuses
+  // Handle failed or expired payment
   if (
     ["FAILED", "EXPIRED", "CANCELLED", "CANCELED"].includes(
       gatewayStatus
@@ -494,7 +553,7 @@ Deno.serve(async (req) => {
     });
   }
 
-  // 10. Pending or unknown status
+  // Payment is not settled yet
   if (gatewayStatus !== "SETTLED") {
     return json({
       ok: true,
@@ -505,41 +564,47 @@ Deno.serve(async (req) => {
     });
   }
 
-  // 11. Verify paid amount
-  // Example in Cashi documentation:
-  // Create Order: 50000
-  // Check Status: 50078
-  //
-  // BEARN compares the settled amount against gross_amount.
-  // Provider fee is not added manually here.
+  // Verify settled amount against BEARN base price.
+  // Cashi documentation example:
+  // Create amount: 50000
+  // Settled amount: 50078
 
-  const rawPaid = extractPaidAmount(
-    transaction,
-    payload
+  const amountResult = extractPaidAmount(
+    payload,
+    expected
   );
 
-  const paid = parseMoney(rawPaid);
+  const paid = amountResult.amount;
 
-  console.log("check-payment amount verification", {
+  console.log("CASHI AMOUNT VERIFICATION", {
     paymentId,
     providerReference,
+    gatewayStatus,
     expectedAmount: expected,
-    rawPaidAmount: rawPaid ?? null,
-    parsedPaidAmount: Number.isFinite(paid) ? paid : null
+    paidAmount: Number.isFinite(paid) ? paid : null,
+    selectedField: amountResult.field,
+    candidates: amountResult.candidates
   });
 
   if (!validCashiPaidAmount(expected, paid)) {
+    console.error("CASHI PAYMENT AMOUNT INVALID", {
+      paymentId,
+      providerReference,
+      expectedAmount: expected,
+      candidates: amountResult.candidates
+    });
+
     return json({
       ok: false,
       status: order.status,
       message:
-        "Nominal penyelesaian Cashi lebih kecil dari harga dasar order BEARN atau nominal tidak terbaca.",
+        "Nominal pembayaran Cashi tidak terbaca atau lebih kecil dari harga dasar BEARN.",
       expectedAmount: expected,
       paidAmount: Number.isFinite(paid) ? paid : null
     }, 409);
   }
 
-  // 12. Mark order as paid
+  // Mark order as paid
   const { error: updateError } = await db
     .from("auto_link_orders")
     .update({
@@ -562,7 +627,7 @@ Deno.serve(async (req) => {
     }, 500);
   }
 
-  // 13. Confirm database status
+  // Confirm database status
   const { data: confirmed, error: confirmError } = await db
     .from("auto_link_orders")
     .select("status")
@@ -595,7 +660,8 @@ Deno.serve(async (req) => {
     paymentId,
     providerReference,
     expectedAmount: expected,
-    paidAmount: paid
+    paidAmount: paid,
+    selectedField: amountResult.field
   });
 
   return json({
