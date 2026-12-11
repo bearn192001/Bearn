@@ -167,9 +167,12 @@ Deno.serve(async (req) => {
     return json({ ok: true, status: order.status, gatewayStatus: gatewayStatus || null, message: "Cashi belum mengonfirmasi pembayaran sebagai SETTLED." });
   }
 
-  // Compare against the immutable buyer total for this order. Older pending
-  // orders may have a historical buyer_total_amount different from gross_amount.
-  const expected = Number(order.buyer_total_amount ?? order.gross_amount);
+  // Cashi's documented check-status amount can include its own provider-side
+  // fee (the docs example: create amount 50000, settled amount 50078).
+  // The amount BEARN actually submitted to create-order is gross_amount.
+  // Do not compare against buyer_total_amount: an earlier BEARN build added
+  // 0.7% locally and double-counted the Cashi fee.
+  const expected = Number(order.gross_amount);
   const rawPaid = pickAmount(transaction?.amount, transaction?.paid_amount, transaction?.total_amount);
   const paid = parseMoney(rawPaid);
   if (!validCashiPaidAmount(expected, paid)) {
