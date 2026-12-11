@@ -84,8 +84,15 @@ Deno.serve(async (req) => {
 
   let body;
   try { body = await req.json(); } catch { return json({ ok: false, message: "Data permintaan tidak valid." }, 400); }
-  const paymentId = String(body?.paymentId || "").trim();
-  if (!/^[0-9a-f-]{36}$/i.test(paymentId)) return json({ ok: false, message: "ID pembayaran tidak valid." }, 400);
+  const paymentId = String(body?.paymentId || body?.id || "").trim();
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (!uuidPattern.test(paymentId)) {
+    return json({
+      ok: false,
+      message: "ID pembayaran tidak valid. Gunakan paymentId UUID dari respons create-payment, bukan orderId Cashi.",
+      receivedType: paymentId ? "non_uuid" : "missing"
+    }, 400);
+  }
 
   const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: order, error: readError } = await db.from("auto_link_orders")
