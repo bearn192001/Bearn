@@ -209,7 +209,7 @@ function extractPaidAmount(payload, expected) {
       ) {
         const parsed = parseMoney(item);
 
-        if (Number.isSafeInteger(parsed)) {
+        if (String(item).trim() !== "") {
           candidates.push({
             field: currentPath,
             key,
@@ -425,7 +425,10 @@ Deno.serve(async (req) => {
 
   // Cashi create-order.amount is the AutoLink base price. Cashi applies
   // its own fee in checkout/settlement; do not add an estimated fee here.
-  const expected = Number(order.gross_amount);
+  // buyer_total_amount is the immutable total returned by Cashi create-order
+  // (including any provider-side amount adjustment). Fall back to base price
+  // only for legacy rows where the snapshot is absent.
+  const expected = Number(order.buyer_total_amount ?? order.gross_amount);
 
   if (
     !Number.isSafeInteger(expected) ||
@@ -661,6 +664,21 @@ Deno.serve(async (req) => {
     candidates: amountResult.candidates
   });
 
+  if (!amountResult.candidates.length) {
+    // The live Cashi check-status response may contain only SETTLED,
+    // provider_tx_id and is_final. Do not reject a paid buyer or mark the
+    // order paid from an unsigned status-only response. The signed webhook
+    // is the authoritative fallback and will update this order asynchronously.
+    return json({
+      ok: true,
+      status: order.status,
+      gatewayStatus,
+      verificationPending: true,
+      message:
+        "Cashi sudah menyatakan SETTLED, tetapi respons status tidak menyertakan nominal. BEARN menunggu konfirmasi webhook Cashi yang tanda tangannya tervalidasi."
+    });
+  }
+
   if (!validCashiPaidAmount(expected, paid)) {
     console.error("CASHI PAYMENT AMOUNT INVALID", {
       paymentId,
@@ -673,7 +691,7 @@ Deno.serve(async (req) => {
       ok: false,
       status: order.status,
       message:
-        "Nominal pembayaran Cashi tidak terbaca atau lebih kecil dari harga dasar BEARN.",
+        "Nominal pembayaran Cashi lebih kecil dari total tagihan BEARN.",
       expectedAmount: expected,
       paidAmount: Number.isFinite(paid) ? paid : null
     }, 409);
