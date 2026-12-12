@@ -55,6 +55,14 @@ async function checkAutoPayment(manual = false) {
     }
     if (!result?.ok) throw new Error(result?.message || 'Belum dapat memeriksa status pembayaran.');
     if (result.status === 'paid') {
+      // Check Status may report the final settled amount including a Cashi
+      // surcharge that was not present in the Create Order response.
+      const settledAmount = Number(result.paidAmount);
+      if (Number.isSafeInteger(settledAmount) && settledAmount >= payableAmount) {
+        payableAmount = settledAmount;
+        $('qrisAmount').textContent = money(payableAmount);
+        $('qrisAdminFee').textContent = money(payableAmount - Number($('qrisBaseAmount').dataset.amount || payableAmount));
+      }
       redirecting = true; stopStatusPolling(); showAutoPanel('paidPanel');
       $('paymentMessage').textContent = 'Pembayaran terverifikasi. Mengalihkan…';
       const paidDescription = $('paidPanel').querySelector('p');
@@ -107,18 +115,19 @@ async function initAutoCheckout(slug, client) {
         new Promise(resolve => setTimeout(resolve, 3000))
       ]);
       activePaymentId = payment.paymentId;
-      // BEARN sends the base price once. Cashi applies any provider fee in its
-      // own checkout/settlement; do not add the 0.7% again in the browser.
+      // Display the amount Cashi actually returned. The gateway fee field is
+      // retained for diagnostics only because Cashi docs do not define its unit.
       const requested = Number(payment.requestedAmount) || configuredAutoPrice;
       payableAmount = Number(payment.amount);
       const additionalCashiFee = Number(payment.adminFee);
       if (!Number.isSafeInteger(payableAmount) || payableAmount < requested ||
           !Number.isSafeInteger(additionalCashiFee) || payableAmount - requested !== additionalCashiFee) {
-        throw new Error('Total pembayaran dari server tidak valid. Silakan buat QRIS baru.');
+        throw new Error('Total pembayaran dari Cashi tidak valid. Silakan buat QRIS baru.');
       }
       $('qrisAmount').textContent = money(payableAmount);
       $('qrisBaseAmount').textContent = money(requested);
-      $('qrisAdminFee').textContent = money(additionalCashiFee);
+      $('qrisBaseAmount').dataset.amount = String(requested);
+      $('qrisAdminFee').textContent = additionalCashiFee > 0 ? money(additionalCashiFee) : 'Sesuai checkout Cashi';
       $('paymentOrderId').textContent = payment.orderId || payment.paymentId;
       const checkoutLink = $('paymentCheckoutLink');
       checkoutLink.hidden = !payment.checkoutUrl;
