@@ -248,28 +248,36 @@ Deno.serve(async (req) => {
     paymentId = order.id;
 
     const requestedAmount = Number(order.gross_amount);
-    const initialBuyerTotal = Number(order.buyer_total_amount);
-    const expectedCashiFee = Math.round(requestedAmount * 0.007);
 
     if (
       !Number.isSafeInteger(requestedAmount) ||
       requestedAmount < 2000 ||
-      requestedAmount > 10000000 ||
-      !Number.isSafeInteger(initialBuyerTotal) ||
-      initialBuyerTotal !== requestedAmount + expectedCashiFee ||
-      initialBuyerTotal > 10000000
+      requestedAmount > 10000000
     ) {
-      await db
-        .from("auto_link_orders")
+      await db.from("auto_link_orders")
         .update({ status: "failed" })
         .eq("id", paymentId)
         .eq("status", "pending");
 
       return json({
         ok: false,
-        message:
-          "Nominal order BEARN tidak sesuai harga dasar + biaya Cashi 0,7%. Periksa dan jalankan migrasi 42."
+        message: "Harga dasar AutoLink tidak valid untuk Cashi."
       }, 409);
+    }
+
+    // Cashi's API expects the link/base amount in create-order.amount.
+    // Its `fee` response is provider metadata, not a second amount to add
+    // to the create-order request. The final settled amount can differ.
+    const initialBuyerTotal = requestedAmount;
+
+    const { error: normalizeAmountError } = await db
+      .from("auto_link_orders")
+      .update({ buyer_total_amount: requestedAmount })
+      .eq("id", paymentId)
+      .eq("status", "pending");
+
+    if (normalizeAmountError) {
+      throw new Error("Gagal menyelaraskan nominal order BEARN sebelum membuat order Cashi.");
     }
 
     // 6. Create Cashi order
@@ -289,7 +297,7 @@ Deno.serve(async (req) => {
           "Accept": "application/json"
         },
         body: JSON.stringify({
-          amount: initialBuyerTotal,
+          amount: requestedAmount,
           order_id: merchantOrderId
         }),
         signal: AbortSignal.timeout(20000)
@@ -344,7 +352,7 @@ Deno.serve(async (req) => {
       });
 
       throw new Error(
-        "Nominal Create Order Cashi tidak sesuai dengan total harga + biaya Cashi."
+        "Nominal Create Order Cashi tidak sama dengan harga dasar AutoLink yang dikirim."
       );
     }
 
@@ -378,7 +386,7 @@ Deno.serve(async (req) => {
     const { data: updatedOrder, error: updateError } = await db
       .from("auto_link_orders")
       .update({
-        buyer_total_amount: initialBuyerTotal,
+        buyer_total_amount: requestedAmount,
         provider_reference: providerReference,
         provider_merchant_reference: merchantOrderId
       })
@@ -421,7 +429,7 @@ Deno.serve(async (req) => {
       paymentId,
       providerReference,
       baseAmount: requestedAmount,
-      buyerTotalAmount: initialBuyerTotal,
+      buyerTotalAmount: requestedAmount,
       cashiAmount: gateway.amount ?? null,
       cashiFee: gateway.fee ?? null
     });
@@ -430,9 +438,9 @@ Deno.serve(async (req) => {
       ok: true,
       paymentId,
       orderId: providerReference,
-      amount: initialBuyerTotal,
+      amount: requestedAmount,
       requestedAmount,
-      adminFee: initialBuyerTotal - requestedAmount,
+      adminFee: 0,
       cashiFee: gateway.fee ?? null,
       platformFee: Number(order.platform_fee),
       creatorNet: Number(order.creator_net),
