@@ -395,11 +395,26 @@ end $$;
 
 create or replace function public.set_auto_link_order_amounts()
 returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
+declare
+  v_price bigint;
+  v_mode text;
+  v_published boolean;
 begin
-  new.gross_amount := 2500;
-  new.platform_fee := 500;
-  new.creator_net := 2000;
-  new.buyer_total_amount := 2518;
+  select price, access_mode, is_published
+    into v_price, v_mode, v_published
+  from public.auto_links
+  where id = new.auto_link_id;
+
+  if v_price is null or v_price < 2000 or v_price > 10000000
+     or v_mode not in ('paid_direct', 'choice') or v_published is distinct from true then
+    raise exception 'Auto Link tidak tersedia atau nominal akses harus Rp2.000 sampai Rp10.000.000.';
+  end if;
+
+  new.gross_amount := v_price;
+  new.platform_fee := round(v_price * 0.20)::bigint;
+  new.creator_net := v_price - new.platform_fee;
+  new.buyer_total_amount := v_price;
+  if new.provider is null then new.provider := 'CASHI'; end if;
   return new;
 end;
 $$;
