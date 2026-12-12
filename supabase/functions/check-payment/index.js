@@ -385,9 +385,9 @@ Deno.serve(async (req) => {
     }, 404);
   }
 
-  // Cashi receives the buyer total (base price + 0.7% fee), not only
-  // the creator/platform gross price.
-  const expected = Number(order.buyer_total_amount ?? order.gross_amount);
+  // Cashi create-order.amount is the AutoLink base price. Cashi applies
+  // its own fee in checkout/settlement; do not add an estimated fee here.
+  const expected = Number(order.gross_amount);
 
   if (
     !Number.isSafeInteger(expected) ||
@@ -396,7 +396,7 @@ Deno.serve(async (req) => {
   ) {
     return json({
       ok: false,
-      message: "Total pembayaran BEARN (termasuk biaya Cashi) tidak valid."
+      message: "Harga dasar AutoLink pada order BEARN tidak valid."
     }, 409);
   }
 
