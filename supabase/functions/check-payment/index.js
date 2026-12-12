@@ -103,6 +103,33 @@ function unwrap(payload) {
   return current || {};
 }
 
+// Diagnostic only: capture the response structure without logging personal data,
+// API credentials, checkout URLs, or arbitrary response values.
+function summarizeCashiResponseShape(payload) {
+  const fields = [];
+  const visited = new WeakSet();
+
+  function walk(value, path = "response", depth = 0) {
+    if (!value || typeof value !== "object" || depth > 8 || visited.has(value)) return;
+    visited.add(value);
+
+    if (Array.isArray(value)) {
+      value.slice(0, 10).forEach((item, index) => walk(item, `${path}[${index}]`, depth + 1));
+      return;
+    }
+
+    for (const [key, item] of Object.entries(value)) {
+      const fieldPath = `${path}.${key}`;
+      const kind = item === null ? "null" : Array.isArray(item) ? "array" : typeof item;
+      fields.push({ path: fieldPath, type: kind });
+      if (item && typeof item === "object") walk(item, fieldPath, depth + 1);
+    }
+  }
+
+  walk(payload);
+  return fields.slice(0, 160);
+}
+
 function extractReturnedId(payload, transaction) {
   return pickString(
     transaction?.order_id,
@@ -256,6 +283,17 @@ async function checkCashiStatus(orderId, apiKey) {
   }
 
   const transaction = unwrap(payload);
+
+  console.log("CASHI CHECK STATUS RESPONSE SHAPE", {
+    httpStatus: response.status,
+    topLevelKeys: payload && typeof payload === "object" && !Array.isArray(payload)
+      ? Object.keys(payload)
+      : [],
+    unwrappedKeys: transaction && typeof transaction === "object"
+      ? Object.keys(transaction)
+      : [],
+    fields: summarizeCashiResponseShape(payload)
+  });
 
   const success =
     payload?.success === true ||
