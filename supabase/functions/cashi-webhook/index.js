@@ -146,9 +146,9 @@ Deno.serve(async (req) => {
   // percentage or cap a higher provider-reported settled amount.
   const rawPaidAmount = [data.amount, data.paid_amount, data.total_amount, payload?.amount]
     .find(value => value !== undefined && value !== null && String(value).trim() !== "");
-  const expectedAmount = Number(orderType === "auto"
-    ? (order.buyer_total_amount ?? order.gross_amount)
-    : order.gross_amount);
+  // Cashi create-order.amount is the base amount; the gateway may add
+  // its own fee to the amount ultimately settled by the buyer.
+  const expectedAmount = Number(order.gross_amount);
   if (rawPaidAmount !== undefined) {
     const paidAmount = parseMoney(rawPaidAmount);
     if (!validCashiPaidAmount(expectedAmount, paidAmount)) {
