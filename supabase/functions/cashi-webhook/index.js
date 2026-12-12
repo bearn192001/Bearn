@@ -158,15 +158,8 @@ Deno.serve(async (req) => {
   }
 
   const table = orderType === "auto" ? "auto_link_orders" : "payment_link_orders";
-  const paidAmountForUpdate = rawPaidAmount !== undefined
-    ? parseMoney(rawPaidAmount)
-    : null;
-  const paidUpdate = { status: "paid", paid_at: new Date().toISOString() };
-  if (orderType === "auto" && Number.isSafeInteger(paidAmountForUpdate)) {
-    paidUpdate.buyer_total_amount = paidAmountForUpdate;
-  }
   const { data: updated, error: updateError } = await db.from(table)
-    .update(paidUpdate)
+    .update({ status: "paid", paid_at: new Date().toISOString() })
     .eq("id", order.id)
     .in("status", ["pending", "failed", "expired"])
     .select("id,status")
