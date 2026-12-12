@@ -89,7 +89,7 @@ async function initAutoCheckout(slug, client) {
   const prePrice = document.querySelector('.price-line strong');
   if (prePrice) prePrice.textContent = money(configuredAutoPrice);
   const footnote = document.querySelector('.payment-footnote');
-  if (footnote) footnote.textContent = `Harga akses ${money(configuredAutoPrice)}. Jika Cashi mengenakan biaya layanan, nominalnya akan ditampilkan pada halaman pembayaran Cashi.`;
+  if (footnote) footnote.textContent = `Harga akses ${money(configuredAutoPrice)}. Periksa total akhir yang ditampilkan oleh Cashi sebelum menyelesaikan pembayaran.`;
   $('startAutoPayment').addEventListener('click', async () => {
     if ($('startAutoPayment').disabled) return;
     $('startAutoPayment').disabled = true;
@@ -107,17 +107,18 @@ async function initAutoCheckout(slug, client) {
         new Promise(resolve => setTimeout(resolve, 3000))
       ]);
       activePaymentId = payment.paymentId;
-      // Cashi create-order.amount is the AutoLink base price. Any gateway
-      // service fee is calculated/displayed by Cashi at checkout.
+      // BEARN sends the base price once. Cashi applies any provider fee in its
+      // own checkout/settlement; do not add the 0.7% again in the browser.
       const requested = Number(payment.requestedAmount) || configuredAutoPrice;
       payableAmount = Number(payment.amount);
-      if (!Number.isSafeInteger(payableAmount) || payableAmount !== requested ||
-          requested !== configuredAutoPrice) {
-        throw new Error('Nominal order Cashi tidak sama dengan harga AutoLink. Silakan coba lagi.');
+      const additionalCashiFee = Number(payment.adminFee);
+      if (!Number.isSafeInteger(payableAmount) || payableAmount < requested ||
+          !Number.isSafeInteger(additionalCashiFee) || payableAmount - requested !== additionalCashiFee) {
+        throw new Error('Total pembayaran dari server tidak valid. Silakan buat QRIS baru.');
       }
       $('qrisAmount').textContent = money(payableAmount);
       $('qrisBaseAmount').textContent = money(requested);
-      $('qrisAdminFee').textContent = 'Sesuai biaya Cashi';
+      $('qrisAdminFee').textContent = money(additionalCashiFee);
       $('paymentOrderId').textContent = payment.orderId || payment.paymentId;
       const checkoutLink = $('paymentCheckoutLink');
       checkoutLink.hidden = !payment.checkoutUrl;
