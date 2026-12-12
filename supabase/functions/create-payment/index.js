@@ -61,30 +61,40 @@ function validateGatewayAmount(requestedAmount, gateway) {
 
   const rawAmount = gateway?.amount;
 
-  // Amount pada dokumentasi Create Order adalah nominal
-  // yang dikirim dalam request.
+  // Cashi's create-order sample echoes the requested amount, while its
+  // check-status sample can report a higher settled amount. Treat a higher
+  // returned amount as the provider's payable total (fee already included).
+  // Never calculate an assumed 0.7% surcharge: the docs do not define that
+  // as a formula for the amount field.
   if (
-    rawAmount !== undefined &&
-    rawAmount !== null &&
-    String(rawAmount).trim() !== ""
+    rawAmount === undefined ||
+    rawAmount === null ||
+    String(rawAmount).trim() === ""
   ) {
-    const returnedAmount = parseCashiAmount(rawAmount);
+    return {
+      ok: true,
+      payableAmount: requestedAmount,
+      amountSource: "request"
+    };
+  }
 
-    if (
-      !Number.isSafeInteger(returnedAmount) ||
-      returnedAmount !== requestedAmount
-    ) {
-      return {
-        ok: false,
-        reason: "Nominal respons Create Order tidak sesuai.",
-        returnedAmount
-      };
-    }
+  const returnedAmount = parseCashiAmount(rawAmount);
+
+  if (
+    !Number.isSafeInteger(returnedAmount) ||
+    returnedAmount < requestedAmount
+  ) {
+    return {
+      ok: false,
+      reason: "Nominal respons Cashi lebih kecil dari harga dasar atau tidak valid.",
+      returnedAmount
+    };
   }
 
   return {
     ok: true,
-    payableAmount: requestedAmount
+    payableAmount: returnedAmount,
+    amountSource: "cashi_response"
   };
 }
 
@@ -248,36 +258,26 @@ Deno.serve(async (req) => {
     paymentId = order.id;
 
     const requestedAmount = Number(order.gross_amount);
+    const initialBuyerTotal = Number(order.buyer_total_amount);
 
     if (
       !Number.isSafeInteger(requestedAmount) ||
       requestedAmount < 2000 ||
-      requestedAmount > 10000000
+      requestedAmount > 10000000 ||
+      !Number.isSafeInteger(initialBuyerTotal) ||
+      initialBuyerTotal !== requestedAmount
     ) {
-      await db.from("auto_link_orders")
+      await db
+        .from("auto_link_orders")
         .update({ status: "failed" })
         .eq("id", paymentId)
         .eq("status", "pending");
 
       return json({
         ok: false,
-        message: "Harga dasar AutoLink tidak valid untuk Cashi."
+        message:
+          "Nominal order BEARN tidak sesuai harga AutoLink. Periksa trigger dan migrasi 41."
       }, 409);
-    }
-
-    // Cashi's API expects the link/base amount in create-order.amount.
-    // Its `fee` response is provider metadata, not a second amount to add
-    // to the create-order request. The final settled amount can differ.
-    const initialBuyerTotal = requestedAmount;
-
-    const { error: normalizeAmountError } = await db
-      .from("auto_link_orders")
-      .update({ buyer_total_amount: requestedAmount })
-      .eq("id", paymentId)
-      .eq("status", "pending");
-
-    if (normalizeAmountError) {
-      throw new Error("Gagal menyelaraskan nominal order BEARN sebelum membuat order Cashi.");
     }
 
     // 6. Create Cashi order
@@ -339,22 +339,25 @@ Deno.serve(async (req) => {
     stage = "validate_cashi_response";
 
     const amountCheck = validateGatewayAmount(
-      initialBuyerTotal,
+      requestedAmount,
       gateway
     );
 
     if (!amountCheck.ok) {
       console.error("Cashi amount mismatch", {
         paymentId,
-        requestedAmount: initialBuyerTotal,
+        requestedAmount,
         returnedAmount: gateway?.amount ?? null,
         reason: amountCheck.reason
       });
 
       throw new Error(
-        "Nominal Create Order Cashi tidak sama dengan harga dasar AutoLink yang dikirim."
+        "Nominal Create Order Cashi tidak sesuai dengan harga AutoLink."
       );
     }
+
+    const payableAmount = amountCheck.payableAmount;
+    const cashiFeeAmount = payableAmount - requestedAmount;
 
     const providerReference = String(
       gateway.orderId || gateway.order_id || ""
@@ -386,7 +389,7 @@ Deno.serve(async (req) => {
     const { data: updatedOrder, error: updateError } = await db
       .from("auto_link_orders")
       .update({
-        buyer_total_amount: requestedAmount,
+        buyer_total_amount: payableAmount,
         provider_reference: providerReference,
         provider_merchant_reference: merchantOrderId
       })
@@ -428,8 +431,9 @@ Deno.serve(async (req) => {
     console.log("create-payment order created", {
       paymentId,
       providerReference,
-      baseAmount: requestedAmount,
-      buyerTotalAmount: requestedAmount,
+      requestedAmount,
+      payableAmount,
+      cashiFeeAmount,
       cashiAmount: gateway.amount ?? null,
       cashiFee: gateway.fee ?? null
     });
@@ -438,9 +442,9 @@ Deno.serve(async (req) => {
       ok: true,
       paymentId,
       orderId: providerReference,
-      amount: requestedAmount,
+      amount: payableAmount,
       requestedAmount,
-      adminFee: 0,
+      adminFee: cashiFeeAmount,
       cashiFee: gateway.fee ?? null,
       platformFee: Number(order.platform_fee),
       creatorNet: Number(order.creator_net),
