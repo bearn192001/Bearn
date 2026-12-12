@@ -402,6 +402,8 @@ Deno.serve(async (req) => {
     return json({
       ok: true,
       status: "paid",
+      paidAmount: Number(order.buyer_total_amount) || expected,
+      additionalCashiAmount: Math.max(0, (Number(order.buyer_total_amount) || expected) - expected),
       verifiedBy: "database"
     });
   }
@@ -645,6 +647,7 @@ Deno.serve(async (req) => {
     .from("auto_link_orders")
     .update({
       status: "paid",
+      buyer_total_amount: paid,
       paid_at: new Date().toISOString()
     })
     .eq("id", order.id)
@@ -705,6 +708,7 @@ Deno.serve(async (req) => {
     status: "paid",
     verifiedBy: "cashi_check_status",
     expectedAmount: expected,
-    paidAmount: paid
+    paidAmount: paid,
+    additionalCashiAmount: paid - expected
   });
 });
