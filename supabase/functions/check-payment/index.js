@@ -385,7 +385,9 @@ Deno.serve(async (req) => {
     }, 404);
   }
 
-  const expected = Number(order.gross_amount);
+  // Cashi receives the buyer total (base price + 0.7% fee), not only
+  // the creator/platform gross price.
+  const expected = Number(order.buyer_total_amount ?? order.gross_amount);
 
   if (
     !Number.isSafeInteger(expected) ||
@@ -394,7 +396,7 @@ Deno.serve(async (req) => {
   ) {
     return json({
       ok: false,
-      message: "Nominal order BEARN tidak valid."
+      message: "Total pembayaran BEARN (termasuk biaya Cashi) tidak valid."
     }, 409);
   }
 
@@ -402,8 +404,6 @@ Deno.serve(async (req) => {
     return json({
       ok: true,
       status: "paid",
-      paidAmount: Number(order.buyer_total_amount) || expected,
-      additionalCashiAmount: Math.max(0, (Number(order.buyer_total_amount) || expected) - expected),
       verifiedBy: "database"
     });
   }
@@ -602,10 +602,9 @@ Deno.serve(async (req) => {
     });
   }
 
-  // Verify settled amount against BEARN base price.
-  // Cashi documentation example:
-  // Create amount: 50000
-  // Settled amount: 50078
+  // Verify the settled amount against the immutable buyer total:
+  // AutoLink base price + the 0.7% Cashi fee saved at order creation.
+  // Cashi may report a slightly higher settled amount than create-order.amount.
 
   const amountResult = extractPaidAmount(
     payload,
@@ -647,7 +646,6 @@ Deno.serve(async (req) => {
     .from("auto_link_orders")
     .update({
       status: "paid",
-      buyer_total_amount: paid,
       paid_at: new Date().toISOString()
     })
     .eq("id", order.id)
@@ -708,7 +706,6 @@ Deno.serve(async (req) => {
     status: "paid",
     verifiedBy: "cashi_check_status",
     expectedAmount: expected,
-    paidAmount: paid,
-    additionalCashiAmount: paid - expected
+    paidAmount: paid
   });
 });
